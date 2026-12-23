@@ -580,11 +580,11 @@ function makePlayer(team,slot,num,you){
     const up=new THREE.Group(),lo=new THREE.Group();up.position.set(x,y,0);to.add(up);to.add(lo);put(up,up0);put(lo,lo0);return {up,lo,a,b,x,v:new V3(),pole:new V3(0,0,1)};
   };
   const arm=x=>{
-    const o=x<0?-1:1,hand=[[ball3(.026,0,-.008,0,1,1,.8,8),S],[ball3(.043,0,-.06,.002,.98,1.18,.42,11),S]];
-    [[-.03,.03],[-.0105,.036],[.0105,.034],[.03,.027]].forEach(([fx,l],i)=>{const g=ball3(.0105,0,-l,0,1,l/.0105*1.05,.95,6);g.rotateX(-.2);g.rotateZ(fx*4);g.translate(fx,-.098,.003);hand.push([g,S])});
-    {const g=ball3(.0125,0,-.028,0,1,2.6,1,6);g.rotateX(-.25);g.rotateZ(o*.75);g.translate(o*.03,-.04,.006);hand.push([g,S])}
-    const lo=[[ball3(.042,0,0,0,1,1,1,12),S],[turned([[.0225,-.335],[.031,-.23],[.043,-.09],[.041,0]],14),S],[ball3(.0235,0,-.332,0,1,1,1,8),S]];
-    if((x<0)===(slot%2===0))lo.push([turned([[.034,-.3],[.036,-.28],[.036,-.25],[.034,-.23]],14),T.tr]);
+    const o=x<0?-1:1,hand=[[turned([[.0315,.045],[.0315,0],[.033,-.03],[.03,-.07]],12),S],[ball3(.06,0,-.085,.002,.98,1.18,.56,11),S]];
+    [[-.03,.03],[-.0105,.036],[.0105,.034],[.03,.027]].forEach(([fx,l],i)=>{const g=ball3(.0158,0,-l*1.4,0,1,l*1.4/.0158*1.05,1.05,6);g.rotateX(-.2);g.rotateZ(fx*4.6);g.translate(fx*1.42,-.139,.004);hand.push([g,S])});
+    {const g=ball3(.0185,0,-.04,0,1,2.5,1,6);g.rotateX(-.25);g.rotateZ(o*.75);g.translate(o*.042,-.056,.008);hand.push([g,S])}
+    const lo=[[ball3(.042,0,0,0,1,1,1,12),S],[turned([[.031,-.335],[.036,-.23],[.045,-.09],[.042,0]],14),S],[ball3(.031,0,-.332,0,1,1,1,8),S]];
+    if((x<0)===(slot%2===0))lo.push([turned([[.037,-.305],[.0395,-.285],[.0405,-.25],[.0385,-.23]],14),T.tr]);
     const l=limb(spine,x,.715,.33,.32,[[ball3(.063,0,-.005,0,1,1.05,1.05,16),S],[turned([[.04,-.33],[.045,-.24],[.052,-.12],[.055,0]],14),S]],lo);l.cur=new V3(x,.1,.05);l.hand=new THREE.Group();l.hand.position.y=-.332;l.lo.add(l.hand);put(l.hand,hand);return l};
   const leg=x=>{
     const o=x<0?-1:1,l=limb(pelvis,x,0,.43,.42,
@@ -630,7 +630,7 @@ function fpArm(x){
   [[-.028,.03,.12],[-.0095,.034,.04],[.0095,.032,-.04],[.027,.026,-.13]].forEach(([fx,l,ry])=>{
     parts.push([bone(.0088,l,fx*1.04,-.001,-.083,ry,-.2),S],[bone(.0079,l*.85,fx*1.18-Math.sin(ry)*.012,-.0115,-.083-l*.86,ry,-.62),S])});
   parts.push([bone(.0105,.034,-o*.042,-.006,-.026,o*.85,-.15),S],[bone(.0092,.026,-o*.062,-.013,-.05,o*.45,-.4),S]);
-  mesh(hand,parts);fp.add(hand);
+  mesh(hand,parts);hand.scale.setScalar(1.15);fp.add(hand);
   a.visible=false;fp.add(a);return {a,fore,hand,o,sh:new V3(x*.9,-.62,.08),cur:new V3(x*.6,-.45,-.35),v:new V3(),w:new V3(),wv:new V3(),q:new THREE.Quaternion()};
 }
 const armL=fpArm(-.24),armR=fpArm(.24);
@@ -1029,7 +1029,7 @@ const guide=s=>s.kind==='uu'?1-sm((layK(s)-.6)/.2):1-sm((layK(s)-.34)/.24),lastH
 function startFinish(p,kind){
   if(ball.holder!==p||p.shoot)return false;
   const d=rimDist(p);if(d>finishRange(p,kind))return false;
-  const dunk=kind==='dunk',dx=p.pos.x-RIM.x,dz=Math.max(.4,p.pos.z-RIM.z),l=Math.hypot(dx,dz),r=dunk?(human(p)?.6:.48):1.15;
+  const dunk=kind==='dunk',dx=p.pos.x-RIM.x,dz=Math.max(.4,p.pos.z-RIM.z),l=Math.hypot(dx,dz),r=dunk?(human(p)?.6:.36):1.15;
   const x1=RIM.x+dx/l*r,z1=RIM.z+dz/l*r,go=Math.hypot(x1-p.pos.x,z1-p.pos.z);
   const T=dunk?clamp(go/5.2,.64,.76):clamp(go/4.8,.46,.62);
   p.shoot={kind,t:0,t0:0,T,ideal:T,two:false,wm:false,jt:T-(dunk?.46:.3),jumped:false,x0:p.pos.x,z0:p.pos.z,cx:(p.pos.x+x1)/2,cz:(p.pos.z+z1)/2,x1,z1,
@@ -1067,13 +1067,17 @@ function upgradeLayup(p,pick){
     const s=-near;sh.s=s;sh.x1=s*.95;sh.z1=RIM.z+.75;sh.cx=-s*.75;sh.cz=RIM.z+1.05;sh.T=sh.t+.68;
     for(const q of P)if(q.team!==p.team&&!human(q)&&q.stun<=0&&dXZ(q.pos,p.pos)<2.2&&(q.contest||rnd()<.4))q.contest={p,at:sh.t+.06};   /* they go for the fake */
   }
-  sh.ideal=sh.T;sh.jt=Math.max(sh.t,sh.T-(kind==='uu'?.52:.38));if(sh.jumped)p.jv=Math.max(p.jv,kind==='uu'?3.5:3.1);
+  sh.ideal=sh.T;sh.jt=Math.max(sh.t,sh.T-(kind==='uu'?.52:.38));if(sh.jumped){
+    if(human(p))p.jv=Math.max(p.jv,kind==='uu'?3.5:3.1);
+    else{const u=(sh.T-sh.t)*.6,h=Math.max(.52-p.jy,.04);sh.g=2*h/(u*u);p.jv=sh.g*u}}   /* already up: float to the finish, no second push off the air */
   stat('lay_'+kind+p.team);if(human(p)){pop(NAME[kind],'',"#ffd23f");sfx.squeak()}
 }
 function finishPath(p){
   const s=p.shoot,u=clamp((s.t-s.t0)/(s.T-s.t0),0,1),a=(1-u)*(1-u),b=2*u*(1-u),c=u*u;
   p.pos.x=a*s.x0+b*s.cx+c*s.x1;p.pos.z=a*s.z0+b*s.cz+c*s.z1;
 }
+/* take-off speed of the others: about 0.9 m on a dunk, half a metre on a layup */
+const LEAP={dunk:4.4,lay:3.05,fancy:3.25};
 function updateShooter(p,dt){
   const sh=p.shoot;sh.t+=dt;
   if(sh.step&&sh.step.left>0){const h=Math.min(dt,sh.step.left),k=h/STEP*(.6+.8*sh.step.left/STEP);sh.step.left-=h;p.pos.x=clamp(p.pos.x+sh.step.x*k,-7.35,7.35);p.pos.z=clamp(p.pos.z+sh.step.z*k,.3,CD-.25)}
@@ -1083,7 +1087,7 @@ function updateShooter(p,dt){
     return;
   }
   if(sh.auto&&sh.t>(human(p)?.2:.12)){sh.auto=false;if(human(p)){sh.free=true;upgradeLayup(p,nearestDef(p)[0]<1.5||rnd()<.35?'uu':'jelly')}else upgradeLayup(p)}
-  if(!sh.jumped&&sh.t>=sh.jt){sh.jumped=true;p.jv=sh.kind==='dunk'?(human(p)?5:4.8):sh.kind==='lay'?3.4:3.7}
+  if(!sh.jumped&&sh.t>=sh.jt){sh.jumped=true;p.jv=human(p)?(sh.kind==='dunk'?5:sh.kind==='lay'?3.4:3.7):LEAP[sh.kind]||LEAP.fancy}
   if(sh.t>=sh.T)sh.kind==='dunk'?finishDunk(p):finishLayup(p);
 }
 /* Your BLOCK. It counts at the moment the shot leaves the hand: how long ago you tapped, and how far away you are.
@@ -2044,7 +2048,7 @@ function update(dt){
     if(p.you&&p.blk){p.blk.t+=dt;if(p.blk.t>.12&&p.jy<=0&&p.jv<=0){const h=ball.holder;if(!p.blk.done&&h&&h.team===1&&h.shoot&&dXZ(h.pos,p.pos)<3)pop('TOO EARLY','Contest only',"#ffd23f");p.blk=null}}
     if(p.dv)diveMove(p,dt);
     else if(p.hang)hangMove(p,dt);
-    else if(p.jy>0||p.jv>0){p.jv-=G*dt;p.jy+=p.jv*dt;if(p.jy<=0){p.jy=0;p.jv=0;if(p.lp){p.rec=REC;p.lp=0;p.boostT=0;p.vel.multiplyScalar(.2)}}}
+    else if(p.jy>0||p.jv>0){p.jv-=(p.shoot&&p.shoot.g||G)*dt;p.jy+=p.jv*dt;if(p.jy<=0){p.jy=0;p.jv=0;if(p.lp){p.rec=REC;p.lp=0;p.boostT=0;p.vel.multiplyScalar(.2)}}}
     else if(p.rec>0)p.rec=ball.holder===p||p.shoot?0:p.rec-dt;
     if(p.flop&&p.jy<=0&&p.jv<=0&&!p.shoot){p.flop=0;p.stun=p.fallT=1;p.vel.multiplyScalar(.35);play('stumble',1.15,1,p.pos);shake=.25;buzz([30,40]);stat('flop')}
     p.armsUp=Math.max(0,p.armsUp-dt);p.follow=Math.max(0,(p.follow||0)-dt);p.reach=Math.max(0,(p.reach||0)-dt);p.passF=Math.max(0,p.passF-dt);if(p.you){p.fallT=Math.max(0,p.fallT-dt);p.fall=lerp(p.fall,p.fallT>.3?1:0,1-Math.exp(-dt*9))}
@@ -2067,11 +2071,11 @@ function holdBallAI(p,dt){
     const d=dunkBeat(p.shoot),two=p.shoot.two,q=p.scale,at=(o,s,y)=>new V3(p.pos.x+f.x*o+r.x*s,y*q+p.jy,p.pos.z+f.z*o+r.z*s);
     const dk=p.shoot.dk,b=at(.3,two?0:.16,.95);let arch=.1;
     if(dk==='tom'){b.lerp(at(.12,.24,2.2),sm(d.a/.26)).lerp(at(-.44,.26,1.96),sm((d.a-.18)/.36));arch=.3}   /* cocked back behind the ear */
-    else if(dk==='back'){b.lerp(at(.06,0,2.3),sm(d.a/.3)).lerp(at(-.3,0,1.72),sm((d.a-.2)/.38));arch=.62}   /* both hands, down behind the neck and over the top */
+    else if(dk==='back'){b.lerp(at(.06,0,2.3),sm(d.a/.3)).lerp(at(-.3,0,1.72),sm((d.a-.2)/.38));arch=.46}   /* both hands, down behind the neck and over the top */
     else if(dk==='spin')b.lerp(at(.3,0,1.2),sm(d.g*2)).lerp(at(.05,0,2.3),sm((d.a-.28)/.36));
-    else b.lerp(at(two?-.05:-.02,two?0:.22,two?2.26:2.36),d.cock);
+    else b.lerp(at(two?-.05:-.02,two?0:.22,two?2.18:2.28),d.cock);
     if(d.wm)b.lerpVectors(at(.3,.16,.95),at(.04+.54*d.wm.o,.27,1.47+.6*d.wm.y),d.wm.on);
-    b.lerp(tmpB.set(RIM.x,RIM.y+.15,RIM.z),d.slam);b.y+=arch*Math.sin(PI*d.slam);
+    b.lerp(tmpB.set(RIM.x,RIM.y+.11,RIM.z),d.slam);b.y+=arch*Math.sin(PI*d.slam);
     ball.pos.lerp(b,d.a>0?1:1-Math.exp(-dt*26));return}
   if(p.shoot&&!jumper(p)&&!p.shoot.hook){
     const s=p.shoot,q=p.scale,k=layK(s),h=s.hand,u=sm((k-.24)/.76),w=Math.sin(PI*u);
@@ -2709,7 +2713,7 @@ const SHEET={T:160,W:16,rows:20,rt:null};
     const parts=[mk(p.spine,.8,.5,W,.8,row,0,.03),mk(p.head,.56,.11,W,1,row+1,0,.05,p.hair),mk(p.pelvis,.56,.03,1,.8,row+2,0,.02)];
     const once=(l,r,c)=>[mk(l.up,.66,-.2,1,.42,r,c,0),mk(l.lo,.62,-.21,1,.4,r,c+1,0)],arm=(l,r,c)=>[mk(l.up,.5,-.165,1,.35,r,c,0),mk(l.lo,.5,-.165,1,.35,r,c+1,.01)];
     parts.push(...once(p.lL,row+2,1),...once(p.lR,row+2,1),...arm(p.aL,row+2,3),...arm(p.aR,row+2,5));
-    for(const l of [p.aL,p.aR])parts.push(mk(l.hand,.3,-.07,8,.45,row+2,8,.02));
+    for(const l of [p.aL,p.aR])parts.push(mk(l.hand,.34,-.152,8,.6,row+2,8,.02));
     for(const l of [p.lL,p.lR])parts.push(mk(l.foot,.68,-.02,W,.5,18+p.team,0,0));
     p.cut=parts;row+=3});
   const seen=new Set();
