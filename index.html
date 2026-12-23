@@ -1401,7 +1401,11 @@ function pumpFake(){
 }
 function actFinish(kind){
   if(game.phase!=='play'||ball.holder!==you)return;
-  if(you.shoot){if(kind==='lay'&&you.shoot.kind==='lay'&&you.shoot.t<.4)upgradeLayup(you);return}
+  const sh=you.shoot;
+  if(sh){if(kind==='lay'&&!you.kick&&!sh.dbl){
+      if(sh.free&&sh.t<.4&&layupPick()!==sh.kind){sh.kind='lay';sh.free=false}   /* it had picked a move by itself: now you choose */
+      if(sh.kind==='lay'&&sh.t<.4)upgradeLayup(you);else if(sh.free){sh.dbl=true;sh.free=false}}
+    return}
   if(post){dropStep(kind);return}
   if(queued&&queued.kind==='lay'&&kind==='lay'){queued.twice=true;return}
   if(!startFinish(you,kind)&&attacking()){queued={kind,t:.6};return}
