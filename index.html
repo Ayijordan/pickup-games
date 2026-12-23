@@ -2681,6 +2681,7 @@ const inkMat=new THREE.ShaderMaterial({uniforms:{t:{value:rt.texture},d:{value:r
 vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',depthTest:false,depthWrite:false,
 fragmentShader:`varying vec2 u;uniform sampler2D t,d;uniform vec2 px,res;uniform float k,up;
 float D(float x,float y){return texture2D(d,u+vec2(x,y)*px).x;}
+float who(float a){return step(.925,a)*step(a,.975);}
 void main(){
  vec3 c=texture2D(t,u).rgb;float z=D(0.,0.);
  float al=texture2D(t,u).a,v=max(c.r,max(c.g,c.b))+1e-4,lo=min(c.r,min(c.g,c.b));vec3 h=c/v;h=clamp(mix(vec3(dot(h,vec3(.333))),h,1.12),0.,1.);float sat=1.-lo/v;v=pow(v,.62);
@@ -2694,7 +2695,13 @@ void main(){
  /* ink where the depth bends */
  float R=1.35*k,zn=min(z,min(min(D(R,0.),D(-R,0.)),min(D(0.,R),D(0.,-R)))),far2=.07/max(1.-zn,1e-5),w=clamp(4.2/far2,.0,1.);
  float r=max(R*mix(.45,1.,w),.75),i=max(1.-z,2e-5),e=max(abs(D(r,0.)+D(-r,0.)-2.*z),abs(D(0.,r)+D(0.,-r)-2.*z))/i;e=smoothstep(.04,.085,e)*(1.-smoothstep(.86,.95,lo))*mix(.0,1.,smoothstep(.12,.85,w));
- gl_FragColor=vec4(mix(o,vec3(.078,.04,.14),e),1.);}`});
+ /* a character ends where the next pixel is not a character, or is one standing clearly behind: that rim is white, lines inside stay dark */
+ float me=who(al),rim=0.;
+ if(me>.5){float g=far2<.75?2.4*k:clamp(3.9*k/far2,1.,6.*k);
+  for(int j=0;j<8;j++){float a=float(j)*.7854;vec2 q=vec2(cos(a),sin(a))*g;float f=.07/max(1.-D(q.x,q.y),1e-5);rim=max(rim,max(1.-who(texture2D(t,u+q*px).a),step(far2+.5,f)));}}
+ else if(e>.01)rim=max(max(who(texture2D(t,u+vec2(r,0.)*px).a),who(texture2D(t,u-vec2(r,0.)*px).a)),max(who(texture2D(t,u+vec2(0.,r)*px).a),who(texture2D(t,u-vec2(0.,r)*px).a)));
+ o=mix(o,vec3(.078,.04,.14),e);o=mix(o,vec3(.96,.95,.93),me>.5?rim:rim*e);
+ gl_FragColor=vec4(o,1.);}`});
 const inkS=new THREE.Scene(),inkC=new THREE.OrthographicCamera(-1,1,1,-1,0,1);{const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),inkMat);m.frustumCulled=false;inkS.add(m);inkS.autoUpdate=false}
 function sizeInk(){const v=renderer.getDrawingBufferSize(new THREE.Vector2());rt.setSize(v.x,v.y);inkMat.uniforms.px.value.set(1/v.x,1/v.y);inkMat.uniforms.res.value.copy(v);inkMat.uniforms.k.value=Math.min(v.x,v.y)/520}
 /* ---------- paper players (B sticker) ----------
@@ -2739,7 +2746,7 @@ const SHEET={T:160,W:16,rows:20,rt:null};
   }
   const t0=performance.now();bake();SHEET.ms=performance.now()-t0;canvas.addEventListener('webglcontextrestored',()=>setTimeout(bake,0));
   for(const p of ALL)p.mesh.traverse(o=>{if(o.isMesh)o.visible=false});   /* the 3D bodies stay as the skeleton only */
-  fpMat.dispose();for(const a of [armL,armR])a.hand.traverse(o=>{if(o.isMesh)o.material=flat});
+  const own=flat.clone();own.opacity=.95;fpMat.dispose();for(const a of [armL,armR])a.hand.traverse(o=>{if(o.isMesh)o.material=own});
 }
 /* layers: 0 the picture, 2 the dotted shadow on the floor */
 const CUT=ALL.length*15*2,cutPos=new Float32Array(CUT*12),cutUv=new Float32Array(CUT*8),cutK=new Float32Array(CUT*12),cutG=new THREE.BufferGeometry();
@@ -2749,10 +2756,11 @@ const cutMat=x=>new THREE.ShaderMaterial({uniforms:{t:{value:SHEET.rt.texture}},
   vertexShader:`attribute vec3 k3;varying vec2 u;varying vec2 k;void main(){u=uv;k=k3.xz;gl_Position=projectionMatrix*vec4(position,1.);vec3 p=position*(1.-k3.y/max(length(position),.3));vec4 q=projectionMatrix*vec4(p,1.);gl_Position.z=q.z/q.w*gl_Position.w;}`,
   fragmentShader:`varying vec2 u;varying vec2 k;uniform sampler2D t;void main(){vec4 c=texture2D(t,u);vec2 g=floor(gl_FragCoord.xy);
     if(k.y<.9&&mod(g.x+g.y,2.)+(k.y<.4?mod(g.x,2.):0.)>.5)discard;
-    if(c.a<.5)discard;gl_FragColor=k.x<.5?vec4(min(c.rgb*1.12,1.),1.):vec4(.5);}`,...x});
+    if(c.a<.5)discard;gl_FragColor=k.x<.5?vec4(min(c.rgb*1.12,1.),.95):vec4(.5);}`,...x});
 /* a shadow only marks the floor in the alpha channel; the screen pass darkens marked floor by a tenth */
 const cutM=new THREE.Mesh(cutG,[cutMat({}),cutMat({transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.ZeroFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.ZeroFactor})]);
 for(const p of ALL)p.shadow.material.visible=false;
+Object.assign(ring.material,{blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.OneFactor});
 cutM.frustumCulled=false;scene.add(cutM);
 const SUN=sun.position.clone().sub(sun.target.position).normalize(),cC=new V3(),cA=new V3(),cV=new V3(),cW=new V3();
 function cutouts(cam,all){
@@ -2816,7 +2824,7 @@ const comicFx={dunk(){flare(.35,1);comic.snap=.42;comic.by=ALL.find(p=>p.hang||p
 for(const k in comicFx){const f=sfx[k];sfx[k]=(...a)=>{f(...a);if(game.phase!=='menu')comicFx[k]()}}
 function drawComic(raw,dt){
   if(game.phase!=='menu')comic.idle=0;else if(++comic.idle>20)return;
-  comic.upT+=raw;const a=comic.upT,b=a<.1?a/.1:a<.1+comic.hold?1:Math.max(0,1-(a-.1-comic.hold)/.4);inkMat.uniforms.up.value=comic.size*b*b*(3-2*b);
+  comic.upT+=raw;const a=comic.upT,b=a<.1?a/.1:a<.1+comic.hold?1:Math.max(0,1-(a-.1-comic.hold)/.4);inkMat.uniforms.up.value=1.15*comic.size*b*b*(3-2*b);
   if(comic.wordT>0&&(comic.wordT-=raw)<=0)$('word').className='';
   if(comic.photoT>0&&((comic.photoT-=raw)<=0||(game.phase==='count'||game.mode==='match'&&game.phase==='play')&&comic.photoT<1)){$('photo').className='';comic.photoT=0}
   {if(comic.oneT>0)comic.oneT-=raw;const n=game.phase==='count'?Math.ceil(game.cntT/BEAT)+1:game.phase==='play'&&comic.oneT>0?1:0;if(n!==comic.cn){comic.cn=n;const e=$('cnt');e.className='';if(n){e.textContent=n;void e.offsetWidth;e.className=n===1?'on one':'on';sfx.tap(n)}}}
