@@ -27,6 +27,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 button{font:inherit;color:inherit;cursor:pointer;touch-action:none}
 #hud{position:fixed;inset:0;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #hud.off{display:none}
+/* pause and music lie in front of everything, with a touch area larger than the picture */
+#top{position:fixed;inset:0;z-index:40;pointer-events:none}#hud.off~#top,body:has(#over:not(.off)) #top{display:none}
+#top button{touch-action:none}#top button::after{content:'';position:absolute;inset:-14px -18px -4px -14px}#top #mus::after{inset:-4px -18px -6px -14px}
 #score{position:absolute;top:calc(11px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:stretch;background:rgba(14,14,34,.72);border-radius:12px;overflow:hidden;font-family:Anton,Impact,sans-serif}
 .tm{display:flex;align-items:center;gap:8px;padding:4px 12px}
 .tm span{font:800 12px Inter,sans-serif;letter-spacing:.02em;opacity:.85}
@@ -209,7 +212,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--y);outline-offset:2
 @media(min-width:740px) and (min-height:640px){#menu h1{font-size:min(10.4vw,132px)}#menu ul.sub{font-size:clamp(14px,1.75vw,17px);padding:9px 14px}#menu .card>:not(:first-child){width:min(380px,100%)}.go{font-size:36px;min-height:58px}.go2{font-size:24px;min-height:56px}#menu .by{font-size:15px}}
 @media(orientation:landscape) and (max-height:340px){#menu .card,#menu .opt{gap:7px}#menu .go,#menu .go2{min-height:38px}}
 /* low screens: LAYUP reaches up to there, so the music button sits left of pause and messages go one line down */
-@media(orientation:landscape) and (max-height:365px){#mus{top:calc(17px + env(safe-area-inset-top));right:calc(72px + env(safe-area-inset-right))}#chip{right:calc(124px + env(safe-area-inset-right))}#pop,#chip:not(:empty)~#pop{top:calc(64px + env(safe-area-inset-top));max-width:calc(50vw - 100px)}}
+@media(orientation:landscape) and (max-height:365px){#mus{top:calc(17px + env(safe-area-inset-top));right:calc(72px + env(safe-area-inset-right))}#top #mus::after{inset:-14px -4px -6px -14px}#top #pause::after{inset:-14px -18px -6px -4px}#chip{right:calc(124px + env(safe-area-inset-right))}#pop,#chip:not(:empty)~#pop{top:calc(64px + env(safe-area-inset-top));max-width:calc(50vw - 100px)}}
 @media(orientation:landscape) and (max-height:330px){#pop,#chip:not(:empty)~#pop{right:calc(146px + env(safe-area-inset-right))}}
 @media(max-height:330px){#pause,#mus{top:calc(8px + env(safe-area-inset-top))}}
 #tip{position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:16px;background:rgba(20,10,36,.6);touch-action:none}
@@ -254,8 +257,6 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--y);outline-offset:2
   <div id="chip"></div>
   <canvas id="radar" width="240" height="180"></canvas>
   <div id="box" class="t"></div>
-  <button id="pause" aria-label="Pause">II</button>
-  <button id="mus" aria-label="Music" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2.4v12"/><circle cx="6.4" cy="18" r="2.6"/><circle cx="17.4" cy="15.6" r="2.6"/><path class="no" d="M3 3l18 18"/></svg></button>
   
   <div id="edge" aria-hidden="true"></div>
   <div id="meter"><em id="mwin"></em><i id="mfill"></i></div>
@@ -281,6 +282,10 @@ B</button>
     <label id="tapShoot" for="tick" aria-hidden="true"></label>
   </div>
   <input type="checkbox" switch id="tick" tabindex="-1" aria-hidden="true">
+</div>
+<div id="top">
+  <button id="pause" aria-label="Pause">II</button>
+  <button id="mus" aria-label="Music" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2.4v12"/><circle cx="6.4" cy="18" r="2.6"/><circle cx="17.4" cy="15.6" r="2.6"/><path class="no" d="M3 3l18 18"/></svg></button>
 </div>
 <div id="fade"></div>
 <div id="pz" role="dialog" aria-modal="true" aria-label="Paused"><div><button class="go" id="pzGo">RESUME</button><button class="go2" id="pzMenu">BACK TO MENU</button></div></div>
@@ -734,7 +739,7 @@ function wakeSound(){
 for(const e of ['touchend','click','keydown'])addEventListener(e,()=>{if(soundOn||musicOn)audioInit()},{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(!AC||AC.state==='closed')return;try{if(document.hidden)AC.suspend().catch(()=>{});else if(AC.state!=='running')AC.resume().catch(()=>{})}catch(e){}});   /* no music from a page nobody looks at */
 /* the music: one track, over and over. Full in the menu and on the end screen, 15% of that while playing. The effects are silent in the menu and in a pause */
-const MUSIC='music.mp3',music={raw:null,buf:null,ac:null,gain:null,asked:false,busy:false,m:-1,s:-1,full:.8,low:.15};
+const MUSIC='music.mp3',music={raw:null,buf:null,ac:null,gain:null,asked:false,busy:false,m:-1,s:-1,full:.4,low:.15};
 function askMusic(){
   if(music.asked||!musicOn)return;music.asked=true;
   if(MUSIC.startsWith('data:')){const t=atob(MUSIC.slice(MUSIC.indexOf(',')+1)),b=new Uint8Array(t.length);for(let i=0;i<t.length;i++)b[i]=t.charCodeAt(i);music.raw=b.buffer;return}
@@ -2675,12 +2680,16 @@ $('savePage').addEventListener('click',async()=>{   /* the share sheet of the ph
 $('again').addEventListener('click',()=>startGame(true));
 $('resume').addEventListener('click',()=>startGame(false));
 $('toMenu').addEventListener('click',()=>{game.phase='menu';$('over').classList.add('off');$('hud').classList.add('off');$('menu').classList.remove('off');$('mainP').hidden=false;$('pracP').hidden=true;$('resume').style.display=$('resumeP').style.display='none';$('play').textContent='PLAY 3V3';save()});
-$('pause').addEventListener('pointerdown',e=>{e.stopPropagation()});
+/* a button that must work with other fingers down: phones send no click then, so it listens to the touch. Clicks still come from the keyboard and screen readers */
+const press=(id,fn,up)=>{const b=$(id);
+  b.addEventListener('pointerdown',e=>{e.stopPropagation();if(!up&&!e.button)fn()});
+  if(up)b.addEventListener('pointerup',e=>{const r=b.getBoundingClientRect();if(!e.button&&e.clientX>r.left-20&&e.clientX<r.right+20&&e.clientY>r.top-20&&e.clientY<r.bottom+20)fn()});
+  b.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+  b.addEventListener('click',e=>{if(!e.detail)fn()});b.addEventListener('contextmenu',e=>e.preventDefault())};
 const showSound=()=>{$('snd').textContent='Sound: '+(soundOn?'on':'off');$('snd').setAttribute('aria-pressed',soundOn)};showSound();
 const setMusic=on=>{musicOn=on;try{localStorage.setItem('pickup-music',on?'on':'off')}catch(e){}$('mus').setAttribute('aria-pressed',on);if(on)audioInit()};$('mus').setAttribute('aria-pressed',musicOn);
 $('snd').addEventListener('click',()=>{soundOn=!soundOn;try{localStorage.setItem('pickup-sound',soundOn?'on':'off')}catch(e){}showSound();setMusic(soundOn)});   /* off means everything off */
-$('mus').addEventListener('pointerdown',e=>{e.stopPropagation()});
-$('mus').addEventListener('click',()=>setMusic(!musicOn));
+press('mus',()=>setMusic(!musicOn));
 $('prac').addEventListener('click',()=>{$('mainP').hidden=true;$('pracP').hidden=false});
 $('pracX').addEventListener('click',()=>{$('mainP').hidden=false;$('pracP').hidden=true});
 $('solo').addEventListener('click',()=>startPractice('solo'));
@@ -2688,15 +2697,15 @@ $('duel').addEventListener('click',()=>startPractice('duel'));
 $('resumeP').addEventListener('click',()=>startPractice(game.mode,true));
 const live=()=>game.phase==='play'||game.phase==='dead'||game.phase==='count';
 const setPause=on=>{game.paused=on;$('pz').classList.toggle('on',on);$('hud').classList.toggle('still',on);if(on){input.keys={};$('pzGo').focus({preventScroll:true})}mixSound()};
-$('pause').addEventListener('click',()=>{if(live()&&!game.paused)setPause(true)});
-$('pzGo').addEventListener('click',()=>setPause(false));
-$('pzMenu').addEventListener('click',()=>{setPause(false);if(!live())return;
+press('pause',()=>{if(live())setPause(!game.paused)});
+press('pzGo',()=>setPause(false),true);
+press('pzMenu',()=>{setPause(false);if(!live())return;
   if(game.phase==='dead'&&game.mode==='match')game.offense=game.next;
   if(you.shoot)you.shoot=null;
   game.phase='menu';$('fade').classList.remove('on');$('hud').classList.add('off');$('menu').classList.remove('off');$('mainP').hidden=false;$('pracP').hidden=true;
   const match=game.mode==='match',on=game.score[0]+game.score[1]>0&&!gameOver();
   $('resumeP').style.display=match?'none':'block';$('resume').style.display=match||on?'block':'none';
-  $('resume').textContent=`Resume 3v3 (${game.score[0]} - ${game.score[1]})`;$('play').textContent=match||on?'NEW 3V3':'PLAY 3V3';save()});
+  $('resume').textContent=`Resume 3v3 (${game.score[0]} - ${game.score[1]})`;$('play').textContent=match||on?'NEW 3V3':'PLAY 3V3';save()},true);
 
 /* ---------- persistence across republish ---------- */
 function save(){try{localStorage.setItem('pickup-live',JSON.stringify({box,run,score:game.score,left:game.left,offense:game.offense,live:!gameOver()&&(game.score[0]+game.score[1])>0}))}catch(e){}}
