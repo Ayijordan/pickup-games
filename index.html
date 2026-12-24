@@ -837,7 +837,7 @@ const MINUTES=3;
 const game={score:[0,0],target:21,left:MINUTES*60,ot:false,beatT:0,mode:'match',scr:null,phase:'menu',offense:0,cleared:true,clock:12,deadT:0,next:null,callT:0,popT:0,t:0};
 const ball={glide:new V3(),pos:new V3(0,1,8),vel:new V3(),holder:null,shot:null,pass:null,lastTeam:0,ignore:null,ignoreT:0,dead:false,spinAxis:new V3(1,0,0),spin:0,inNet:false,drib:0,side:1,from:null,prevY:1};
 let yaw=0,pitch=-.08;
-const input={jx:0,jy:0,off:0,lean:0,looking:false,keys:{}};
+const input={jx:0,jy:0,off:0,lean:0,peek:0,both:true,far:0,wide:false,looking:false,keys:{}};
 /* practice: 'solo' is an empty court, 'duel' is you attacking one defender over and over */
 const prac={mk:0,att:0,streak:0,stop:0,want:false,pend:false};
 function setMode(m){
@@ -976,7 +976,7 @@ function placeCheck(team){comic.poster='';
   def.forEach(p=>{const m=guardOf(p);const d=new V3(RIM.x-m.pos.x,0,RIM.z-m.pos.z).normalize();p.pos.copy(m.pos).addScaledVector(d,2.2);p.pos.x+=(rnd()-.5)*.8;p.lt.copy(p.pos)});
   for(const p of P){p.vel.set(0,0,0);p.lp=p.rec=p.flop=0;p.jy=0;p.jv=0;p.shoot=null;noRoute(p);p.stun=0;p.driving=false;p.spotT=1+rnd();p.spot=null;p.armsUp=0;p.contest=undefined;p.follow=0;p.fallT=0;p.fall=0;p.cutT=0;p.dive=false;p.helpOn=null;p.slowT=0;p.bitT=0;p.bite=0;p.hang=null;p.dv=null;p.blk=null;p.pun=p.scrd=0;p.punS=false;game.lateT=0;p.kick=p.look=null;p.prone=0;p.hot=false;p.cns=p.slam=0;p.cnsN=p.slamN=false;p.rollT=0;p.boostT=0;
     p.face=Math.atan2(-(RIM.x-p.pos.x),-(RIM.z-p.pos.z))}
-  const h=order[0];game.dho=null;sprintT=0;sprintCD=clamp(sprintCD,0,6);combo.all=0;pump=null;fakes=0;post=null;input.off=0;input.turn=0;game.beatT=0;rot=null;for(const p of ALL)p.zone=null;game.diveT=0;game.scr=null;
+  const h=order[0];game.dho=null;sprintT=0;sprintCD=clamp(sprintCD,0,6);combo.all=0;pump=null;fakes=0;post=null;input.off=input.peek=input.peekV=input.lean=input.leanV=input.far=0;input.turn=0;game.beatT=0;rot=null;for(const p of ALL)p.zone=null;game.diveT=0;game.scr=null;
   ball.dead=false;ball.vel.set(0,0,0);ball.pos.copy(chest(h));giveBall(h,game.still||game.mode==='solo'?undefined:'check');
   if(team===0){yaw=Math.atan2(-(RIM.x-you.pos.x),-(RIM.z-you.pos.z));pitch=-.05}
   else{const m=guardOf(you);yaw=Math.atan2(-(m.pos.x-you.pos.x),-(m.pos.z-you.pos.z));pitch=-.08}
@@ -1490,12 +1490,25 @@ function actShootUp(){const s=you.shoot;if(s&&s.kind==='jump'&&s.t<=FAKE)pumpFak
 const halfView=()=>Math.atan(Math.tan(camera.fov*PI/360)*camera.aspect);      /* half of the horizontal view */
 const offBall=()=>game.mode==='match'&&game.phase==='play'&&game.offense===0&&ball.holder!==you&&!you.shoot&&!you.look&&!(game.scr&&game.scr.S===you);
 const onBall=()=>game.phase==='play'&&ball.holder===you&&!you.shoot&&!post;
-/* On defense: how far to turn from the matchup toward the ball, given the angle between them. A small glance is the default.
-   It grows just enough to bring the ball into view, unless that would push the matchup out to the edge. */
-function ballGlance(a){
-  const h=halfView(),x=Math.abs(a),small=Math.min(x*.3,.2),need=x-h*.82,most=h*.5;
-  const v=need<=small?small:need<=most?need:lerp(most,small,clamp((need-most)/.3,0,1));
-  return Math.sign(a)*v;
+/* On offense your head turns a little the way you walk, further if that brings a teammate on that side into the picture. The rim (or the ball) stays in it.
+   base: where you would look without it. Your steps do not turn with it: the stick keeps meaning the same directions. */
+function headTo(k,to,w,dt){const v=k+'V',x=Math.exp(-w*dt),e=input[k]-to,q=((input[v]||0)+w*e)*dt;input[v]=((input[v]||0)-w*q)*x;input[k]=to+(e+q)*x}   /* starts and stops softly */
+function stickPeek(jx,base,find,dt){
+  const h=halfView(),s=clamp((Math.abs(jx)-.22)/.6,0,1),o=-Math.sign(jx);let v=.27*h;
+  if(s>0&&find&&game.mode==='match')for(const p of P)if(p.team===0&&!p.you){const need=wrap(yawTo(p)-base)*o-h*.8;if(need>v&&need<.62*h){v=need;break}}
+  headTo('peek',s>0?o*v*s:0,s>0?6.5:3.6,dt);   /* it stays a moment after you let go, time enough for a pass */
+}
+/* On defense: how far to turn from the matchup (m) toward the ball (b). my: the direction of the matchup.
+   Matchup on the ball: straight at them, a small glance at most. Off the ball: ball on one side of the picture, matchup on the other;
+   when the two are too far apart for one look, your head goes back a little (input.far, metres) to fit both, and on an upright phone the view widens a touch. A ball that is behind you is left alone. */
+const WIDE=7;
+function ballGlance(m,b,on,my){
+  const up=camera.aspect<1,h=Math.atan(Math.tan((fovFor(camera.aspect)+(up?WIDE:0))*PI/360)*camera.aspect),dir=(q,x,z)=>Math.atan2(-(q.x-x),-(q.z-z)),a=wrap(dir(b,you.pos.x,you.pos.z)-my);input.far=0;input.wide=false;
+  if(on)return Math.sign(a)*Math.min(Math.abs(a)*.3,.2);
+  const c=my+a/2,most=clamp(2.1-1.4*h,.6,1.2);let far=0,m1=my,x=a;
+  while(Math.abs(x)>1.6*h&&far<most){far+=.05;const X=you.pos.x+Math.sin(c)*far,Z=you.pos.z+Math.cos(c)*far;m1=dir(m,X,Z);x=wrap(dir(b,X,Z)-m1)}
+  input.both=Math.abs(a)<2.75&&Math.abs(x)<(input.both?1.74:1.62)*h;if(!input.both)return 0;
+  input.far=far;input.wide=up&&Math.abs(a)>1.4*h;return wrap(m1-my)+Math.sign(x)*Math.min(Math.abs(x)/2,.86*h);
 }
 
 /* ---------- post moves ---------- */
@@ -1690,7 +1703,7 @@ function actMove(){
   endPost();putDown();dribbled=true;moveCD=.36;stride=.6;combo.n++;combo.all++;combo.t=1.3;
   const k=input.keys,jx=input.jx+(k.KeyD?1:0)-(k.KeyA?1:0),jy=input.jy+(k.KeyW?1:0)-(k.KeyS?1:0);
   const dir=jx>.25?1:jx<-.25?-1:-ball.side,kind=dir===ball.side?'hesi':jy<-.3||Math.abs(jx)<=.25&&combo.was==='legs'?'back':Math.abs(jx)<=.25?'legs':'cross';if(kind!=='hesi')combo.was=kind;if(kind==='back')moveCD=.42;
-  const r=new V3(Math.cos(yaw),0,-Math.sin(yaw)),far=1+FAR*clamp((Math.hypot(jx,jy)-.55)/.35,0,1);
+  const hd=yaw-input.peek,r=new V3(Math.cos(hd),0,-Math.sin(hd)),far=1+FAR*clamp((Math.hypot(jx,jy)-.55)/.35,0,1);
   const pull=jy<-.3&&game.t-drv.last<.45,snap=Math.abs(jx)>.25&&game.t-lastMove.t<.8&&lastMove.jx*jx<0&&Math.abs(lastMove.jx)>.25;   /* a stepback out of a drive; right then quickly left, or left then right */
   lastMove.t=game.t;lastMove.jx=jx;lastMove.jy=jy;
   ball.mv=kind;ball.drib=0;ball.from=ball.pos.clone();sfx.squeak();stat('mv_'+kind);
@@ -2139,7 +2152,7 @@ function update(dt){
     const scr=game.scr&&game.scr.S===you?game.scr:null;
     if(scr&&scr.st==='use'&&scr.t>.35&&m>.5)endScreen();
     if(you.stun>0){you.stun-=dt;spd*=.2}
-    const f=new V3(-Math.sin(yaw),0,-Math.cos(yaw)),r=new V3(Math.cos(yaw),0,-Math.sin(yaw));
+    const hd=yaw-input.peek,f=new V3(-Math.sin(hd),0,-Math.cos(hd)),r=new V3(Math.cos(hd),0,-Math.sin(hd));   /* without the turn of the head */
     you.dx=(f.x*jy+r.x*jx)*spd;you.dz=(f.z*jy+r.z*jx)*spd;you.want=1;
     if(def0.help&&playing&&m<.3&&you.jy<=0&&you.stun<=0)helpMove();
     else if(def0.follow&&playing&&game.offense===1&&m<.3&&you.jy<=0&&(ball.holder||ball.pass))followMove();   /* the stick takes over whenever you push it */
@@ -2162,8 +2175,8 @@ function update(dt){
     if(playing&&game.offense===1){
       const live=ball.holder||ball.pass,t=live?(def0.help?def0.help.h:guardOf(you)).pos:you.box&&dXZ(ball.pos,you.pos)<1?RIM:ball.pos;
       if(!input.looking)input.off*=Math.exp(-dt*2.5);
-      const my=Math.atan2(-(t.x-you.pos.x),-(t.z-you.pos.z)),by=Math.atan2(-(ball.pos.x-you.pos.x),-(ball.pos.z-you.pos.z));
-      input.lean=lerp(input.lean,live?ballGlance(wrap(by-my)):0,1-Math.exp(-dt*2.6));
+      const has=ball.pass?ball.pass.to:ball.holder,on=!!has&&has.pos===t,my=Math.atan2(-(t.x-you.pos.x),-(t.z-you.pos.z));   /* a pass: you look at once where it goes */
+      headTo('lean',live?ballGlance(t,has&&!on?has.pos:ball.pos,on,my):(input.far=0),7,dt);
       const d=wrap(my+input.lean+(live?input.off:0)-yaw)*(1-Math.exp(-dt*9));
       yaw=wrap(yaw+clamp(d,-3.8*dt,3.8*dt));
       const tp=live?-.07:clamp(Math.atan2(ball.pos.y-EYE,Math.max(1.5,dXZ(ball.pos,you.pos))),-.3,.45);
@@ -2175,15 +2188,17 @@ function update(dt){
       let gap=wrap(rimYaw()-by)*clamp((rd-.8)/1.2,0,1);
       if(Math.abs(gap)>2.6&&input.gap)gap=Math.abs(gap)*Math.sign(input.gap);   /* rim and ball on opposite sides: keep turning the same way */
       input.gap=gap;
-      if(bd>.6){const mid=by+Math.sign(gap)*Math.min(Math.abs(gap)/2,halfView()*.8),d=wrap(mid+input.off-yaw)*(1-Math.exp(-dt*5));yaw=wrap(yaw+clamp(d,-2.6*dt,2.6*dt))}
+      if(bd>.6){const g=Math.sign(gap)*Math.min(Math.abs(gap)/2,halfView()*.8),lim=Math.max(Math.abs(g),halfView()*.76);stickPeek(jx,by+g,false,dt);
+        const d=wrap(by+clamp(g+input.peek,-lim,lim)+input.off-yaw)*(1-Math.exp(-dt*5));yaw=wrap(yaw+clamp(d,-2.6*dt,2.6*dt))}
     }else if(onBall()){
       /* with the ball the camera stays on the rim; it lets go right under the basket, where the rim is overhead */
-      const rd=rimDist(you),d=wrap(rimYaw()+input.off-yaw)*(1-Math.exp(-dt*7))*clamp((rd-.7)/.8,0,1);
+      const rd=rimDist(you);stickPeek(input.turn>0?0:jx*clamp((rd-1.2)/1.6,0,1),rimYaw(),true,dt);const d=wrap(rimYaw()+input.off+input.peek-yaw)*(1-Math.exp(-dt*7))*clamp((rd-.7)/.8,0,1);
       if(input.looking)input.turn=0;
       if(input.turn>0){input.turnT+=dt;const e=wrap(rimYaw()-yaw)*Math.min(1,2.2*dt/input.turn)*Math.min(1,input.turnT/.3);yaw=wrap(yaw+e);input.turn-=dt}
       else yaw=wrap(yaw+clamp(d,-4*dt,4*dt));
       if(!input.looking){input.off*=Math.exp(-dt*2);pitch=lerp(pitch,clamp(Math.atan2(RIM.y-EYE,rd)*.35-.1,-.08,.2),1-Math.exp(-dt*3))}
     }else input.off=0;
+    if(!onBall()&&!offBall())headTo('peek',0,7,dt);
   }
   if(playing)yourDefense(dt);
   /* AI */
@@ -2724,7 +2739,7 @@ function holdArm(arm,H,dt){
 function drawState(dt){
   updateSides();
   for(const p of P){
-    if(p.you){p.shadow.position.set(p.pos.x,.011,p.pos.z);p.shadow.material.opacity=.16;p.mk.visible=false;
+    if(p.you){p.shadow.position.set(p.pos.x,.011,p.pos.z);p.shadow.material.opacity=.16*clamp(1-view.back,0,1);p.mk.visible=false;
       p.face=yaw;p.mesh.position.set(p.pos.x,p.jy,p.pos.z);if(p.hang){const h=p.hang,e=sm(h.t/.22);p.mesh.position.set(lerp(p.pos.x,RIM.x+h.ux*.4,e),lerp(p.jy,Math.min(p.jy,RIM.y-2.5*p.scale),e),lerp(p.pos.z,RIM.z+h.uz*.4,e))}p.mesh.rotation.y=p.face+PI+p.turn+twist(p);const keep=p.run;p.run=p.runB||0;posePlayer(p,dt);p.runB=p.run;p.run=keep;continue}
     const g=p.mesh;g.position.set(p.pos.x,p.jy,p.pos.z);if(!p.fall)p.sp.fall={x:0,v:0};p.fall=spring(p.sp,'fall',p.fallT>.35?1:0,p.fallT>.35?17:11,1,dt);g.rotation.y=p.face+PI+p.turn+twist(p);if(!p.dvF)p.sp.dvF={x:0,v:0};p.dvF=spring(p.sp,'dvF',p.dv||p.prone&&p.fallT>.3?1:0,p.dv?26:11,1,dt);if(p.prone||p.dv)p.lay=true;else if(p.fall<.02)p.lay=false;if(p.fallT<=0)p.prone=0;const back=p.lay?0:p.fall;g.rotation.x=-1.35*back+1.4*p.dvF;g.position.y+=.12*Math.max(back,p.dvF);
     p.sw=lerp(p.sw||0,p.hang?-.5*Math.sin(p.hang.t*8)*Math.exp(-p.hang.t*2):0,1-Math.exp(-dt*(p.hang?30:8)));
@@ -2752,7 +2767,7 @@ function drawState(dt){
   const low=you.dv?.95:jumper(you)&&!you.shoot.jumped?.13:you.shoot&&you.shoot.kind==='dunk'&&you.jy<=0?.2:human(you)&&game.phase==='play'&&game.offense===1&&(ball.holder||ball.pass)&&you.jy<=0&&you.fallT<=0?(you.wall?.1:sprintT>0?.13:.32):you.box&&you.jy<=0?.22:0;view.low+=(low-view.low)*(1-Math.exp(-dt*(low>view.low?5:9)));   /* knees bent on defense */
   /* a ball in the air stays fully in the picture: the head tips up after it, and the camera slides back a little when it is right overhead */
   { const b=ball.pos,h=Math.max(.05,Math.hypot(b.x-you.pos.x,b.z-you.pos.z)),y=EYE-view.low+you.jy,air=!!ball.shot&&!ball.holder&&b.y>1.7&&!input.looking,half=Math.atan((innerWidth>innerHeight?.68:.82)*Math.tan(camera.fov*PI/360));   /* and clear of the scoreboard */
-    const back=you.box?0:air&&h<3.4?clamp((Math.atan2(b.y-y,h)-.75)*1.7,0,1.15):0;view.back+=(back-view.back)*(1-Math.exp(-dt*(back>view.back?10:3.5)));
+    const far=game.offense===1&&game.phase==='play'&&(ball.holder||ball.pass)&&!you.box&&you.jy<=0?input.far:0,back=you.box?0:air&&h<3.4?clamp((Math.atan2(b.y-y,h)-.75)*1.7,0,1.15):far;view.back+=(back-view.back)*(1-Math.exp(-dt*(back>view.back&&!far?10:3.5)));
     const l=h+view.back,need=air?Math.atan2(b.y-y,l)+BR/Math.hypot(l,b.y-y)+.03-half:-9,up=clamp(need-pitch,0,1.25);
     view.lift+=(up-view.lift)*(1-Math.exp(-dt*(up>view.lift?16:4)))}
   camera.position.set(you.pos.x+Math.cos(yaw)*sideB+Math.sin(yaw)*view.back,EYE-view.low+you.jy+bob+view.y,you.pos.z-Math.sin(yaw)*sideB+Math.cos(yaw)*view.back);
@@ -2764,7 +2779,7 @@ function drawState(dt){
     camera.position.y-=view.mD;camera.rotation.x-=view.mN;camera.rotation.z-=view.mR; }
   camera.position.y-=.6*you.fall;camera.rotation.z+=.16*you.fall;camera.rotation.x-=.1*you.fall;
   if(shake>0){camera.position.x+=(rnd()-.5)*.08*shake*2;camera.position.y+=(rnd()-.5)*.08*shake*2;camera.rotation.z+=(rnd()-.5)*.05*shake*2}
-  camera.fov+=(fovFor(camera.aspect)+(sprintT>0?6:0)+(you.shoot&&you.shoot.kind==='dunk'?5:0)-camera.fov)*(1-Math.exp(-dt*8));camera.updateProjectionMatrix();
+  camera.fov+=(fovFor(camera.aspect)+(input.wide&&game.offense===1&&game.phase==='play'?WIDE:0)+(sprintT>0?6:0)+(you.shoot&&you.shoot.kind==='dunk'?5:0)-camera.fov)*(1-Math.exp(-dt*8));camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
   if(myBall.seat){const M=myBall;if(ball.holder===you&&!checking()){seatBall();showHeld();if(M.seat>1&&dt>.001)M.v.subVectors(M.at,M.was).divideScalar(dt)}M.seat=0}
   /* arms */
