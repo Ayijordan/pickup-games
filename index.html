@@ -215,6 +215,21 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--y);outline-offset:2
 #tip li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;font:600 16px/1.35 Inter,sans-serif}
 #tip svg{width:44px;height:44px;padding:8px;border-radius:12px;background:#4a2896;fill:none;stroke:#fffdf2;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #tip .go{font-size:26px;min-height:48px}
+#plus{position:absolute;left:0;top:0;width:150px;height:96px;margin:-48px 0 0 -75px;display:flex;align-items:center;justify-content:center;visibility:hidden;pointer-events:none;font-family:Bangers,Anton,sans-serif;z-index:2;will-change:transform}
+#plus.on{visibility:visible}
+#plus svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#plus path{fill:var(--b,#ffd23f);stroke:#140a24;stroke-width:5;stroke-linejoin:round}
+#plus b{position:relative;font-weight:400;font-size:62px;line-height:1;color:#fffdf2;-webkit-text-stroke:9px #140a24;paint-order:stroke fill}
+#plus small{position:absolute;left:50%;top:88%;transform:translateX(-50%) rotate(-4deg);font-size:21px;line-height:1;white-space:nowrap;color:#fffdf2;-webkit-text-stroke:5px #140a24;paint-order:stroke fill}
+.tm b.bump{animation:bump .32s ease-out}
+@keyframes bump{0%{transform:scale(2) rotate(-10deg)}60%{transform:scale(.88)}100%{transform:none}}
+#over>div{display:grid;gap:10px 22px;justify-items:center;align-items:center}
+#over>div>div{width:100%}
+#page{display:grid;gap:8px;justify-items:center}
+#page canvas{height:min(46vh,calc(100vh - 446px));height:min(46dvh,calc(100dvh - 446px));min-height:112px;aspect-ratio:4/5;border:3px solid #140a24;box-shadow:4px 5px 0 #140a24;transform:rotate(-1.5deg)}
+#over #page .go2{width:auto;min-width:168px;min-height:44px;margin:0}
+@media(orientation:landscape){#over>div{grid-template-columns:auto minmax(0,420px);width:auto!important}#page canvas{height:min(640px,calc(100vh - 100px));height:min(640px,calc(100dvh - 100px))}}
+@media(max-height:350px){#page canvas{min-height:90px}}
 </style>
 </head>
 <body>
@@ -223,6 +238,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--y);outline-offset:2
 <div id="hud" class="off">
   <div id="say">I'M OPEN!</div>
   <div id="word"><svg viewBox="-110 -70 220 140" aria-hidden="true"><path d="M112 0L58 9L90 29L51 28L52 46L26 42L10 53L-9 45L-33 53L-38 34L-78 43L-52 17L-110 17L-56 0L-110 -17L-52 -17L-77 -42L-38 -34L-33 -53L-9 -45L10 -53L26 -42L52 -46L50 -28L91 -30L58 -9Z"/></svg><b></b></div>
+  <div id="plus" aria-hidden="true"><svg viewBox="-110 -70 220 140"><path d="M112 0L58 9L90 29L51 28L52 46L26 42L10 53L-9 45L-33 53L-38 34L-78 43L-52 17L-110 17L-56 0L-110 -17L-52 -17L-77 -42L-38 -34L-33 -53L-9 -45L10 -53L26 -42L52 -46L50 -28L91 -30L58 -9Z"/></svg><b></b><small></small></div>
   <div id="cnt" aria-hidden="true"></div>
   <div id="photo"><canvas width="600" height="400"></canvas><b>THWAM!</b></div>
   <div id="score"><div class="tm a" id="ta"><span id="la">YOU</span><b id="sa">0</b></div><div id="clk"><b id="sc">12</b><small id="tgt">to 21</small></div><div class="tm b" id="tb"><b id="sb">0</b><span id="lb">THEM</span></div></div>
@@ -293,12 +309,15 @@ B</button>
 
 <div id="over" class="scr off">
   <div style="text-align:center;width:min(420px,100%)">
+    <div id="page"><canvas width="1080" height="1350" role="img" aria-label="Comic page of this match"></canvas><button class="go2" id="savePage">SAVE COMIC</button></div>
+    <div>
     <p id="overT">YOU WIN</p>
     <p id="overS">11 - 7</p>
     <div id="overB"></div>
     <p id="overR"></p>
     <button class="go" id="again">PLAY AGAIN</button>
     <button class="go2" id="toMenu">BACK TO MENU</button>
+    </div>
   </div>
 </div>
 
@@ -918,7 +937,7 @@ function countIn(){if(game.still||game.mode==='solo')return;game.phase='count';g
 function callCheck(){if(game.mode!=='match')return;if(game.offense===0)ball.holder===you?pop('YOUR BALL','',"#ffd23f"):pop('OFFENSE!','#'+ball.holder.num+' has the ball',"#ffd23f");else pop('DEFENSE!','You have #'+guardOf(you).num,"#ff8a7a")}
 function startGame(fresh){
   audioInit();
-  setMode('match');if(fresh){box=newBox();heat=0;mine=null;game.score=[0,0];game.left=MINUTES*60}game.ot=game.left<=0;updateScore();
+  setMode('match');if(fresh){comic.best=[];box=newBox();heat=0;mine=null;game.score=[0,0];game.left=MINUTES*60}game.ot=game.left<=0;updateScore();
   $('menu').classList.add('off');$('over').classList.add('off');$('hud').classList.remove('off');
   game.phase='play';
   placeCheck(fresh?0:game.offense);setChip('');callCheck();save();countIn();
@@ -2149,6 +2168,7 @@ function scoreShot(){
   }
   if(sh.by.you&&!sh.late&&(sh.cleared||game.mode!=='match')){heat++;if(heat===2)setTimeout(()=>heat===2&&pop('HEATING UP','One more and you are hot',"#ff9a3c"),900);if(heat===3){setTimeout(()=>onFire()&&pop("YOU'RE HOT!",'The green zone is wider',"#ff9a3c"),900);buzz([40,40,40,40,90])}}
   updateScore();
+  if(game.mode==='match'&&!sh.late&&sh.cleared)plus(sh);
   ball.dead=true;
   if(game.mode!=='solo')dead(sh.kind==='dunk'?1.5:1.1,game.mode==='duel'?0:1-sh.team);
 }
@@ -2249,7 +2269,7 @@ function endGame(){
   $('overB').innerHTML=[['PTS',box.pts],['AST',box.ast],['REB',box.reb],['STL',box.stl],['BLK',box.blk],['FG',box.fgm+'/'+box.fga]].map(([a,b])=>`<div><b>${b}</b>${a}</div>`).join('');
   $('overR').textContent=(w?`Win streak ${run.wins}. The next opponents are ${run.wins>6?'as tough as they get':'a bit better'}.`:'Streak over.')+` Best ${run.best}.`+(box.ank?` Ankle breakers ${box.ank}.`:'');
   $('again').textContent=w?'NEXT CHALLENGERS':'RUN IT BACK';
-  $('over').classList.remove('off');$('hud').classList.add('off');save();
+  $('over').classList.remove('off');$('hud').classList.add('off');comic.page=true;save();
 }
 
 /* ---------- body: stance, slide, run, sprint, arms ---------- */
@@ -2618,6 +2638,10 @@ addEventListener('blur',()=>{input.keys={};if(you.shoot)actShootUp()});
 }
 /* menu */
 $('play').addEventListener('click',()=>startGame(true));
+$('savePage').addEventListener('click',async()=>{   /* the share sheet of the phone (Save Image is in there), or a plain download */
+  const b=comic.blob;if(!b)return;const f=new File([b],'pickup-games.png',{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='pickup-games.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)});
 $('again').addEventListener('click',()=>startGame(true));
 $('resume').addEventListener('click',()=>startGame(false));
 $('toMenu').addEventListener('click',()=>{game.phase='menu';$('over').classList.add('off');$('hud').classList.add('off');$('menu').classList.remove('off');$('mainP').hidden=false;$('pracP').hidden=true;$('resume').style.display=$('resumeP').style.display='none';$('play').textContent='PLAY 3V3';save()});
@@ -2649,7 +2673,8 @@ function boot(d){
 /* ---------- the comic look (B) ----------
    The scene is drawn once at a moderate resolution, then one short screen pass prints it: flat inks, dots only in the shade, ink lines from depth.
    Everything moves at the full frame rate; shadows are redrawn every other frame. */
-const INK='#140a24',comic={idle:0,up:0,upT:9,hold:.4,size:1,photoT:-1,snap:-1,by:null,tick:0,word:null,wordT:0,sayT:0,sayCD:3,sayP:null,sayX:-50,wx:0,wy:0};
+let hotSky;const calmEyes=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const INK='#140a24',comic={imp:0,freeze:0,hot:0,spd:0,sdT:0,best:[],grab:null,page:false,blob:null,idle:0,up:0,upT:9,hold:.4,size:1,photoT:-1,snap:-1,by:null,tick:0,word:null,wordT:0,sayT:0,sayCD:3,sayP:null,sayX:-50,wx:0,wy:0};
 {
   const swap={'1b1b23':'#1d1446','1a1918':'#191040','9fc4d8':'#ffffff','b98247':'#1d1740','4b4f63':'#27406a','e8455a':'#e0315c','dfe9f2':'#ffffff','fff6e2':'#fff27a','c8463c':'#e0315c'};
   scene.traverse(o=>{
@@ -2667,19 +2692,23 @@ const INK='#140a24',comic={idle:0,up:0,upT:9,hold:.4,size:1,photoT:-1,snap:-1,by
   net.traverse(o=>{if(o.isInstancedMesh){const m=new THREE.Matrix4(),p=new V3(),r=new THREE.Quaternion(),z=new V3();for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);m.decompose(p,r,z);z.x=z.z=1.8;m.compose(p,r,z);o.setMatrixAt(i,m)}o.instanceMatrix.needsUpdate=true;o.material.emissive.set('#ffffff')}});
   hoop.rim.geometry=new THREE.TorusGeometry(RR,.021,8,40);hoop.rim.material=hoop.br.material=new THREE.MeshLambertMaterial({color:'#ff5a1f',emissive:'#4a1500'});
   /* sky: one small painted backdrop with a moon and a cut-paper skyline */
-  const [s,g]=cvs(2048,1024),gr=g.createLinearGradient(0,150,0,532);['#0b0726','#150c3c','#291658','#46246f'].forEach((a,i)=>gr.addColorStop([0,.45,.8,1][i],a));g.fillStyle=gr;g.fillRect(0,0,2048,1024);
+  const city=hot=>{
+  const [s,g]=cvs(2048,1024),gr=g.createLinearGradient(0,150,0,532);(hot?['#1a0838','#4a1468','#a02a62','#e8603a']:['#0b0726','#150c3c','#291658','#46246f']).forEach((a,i)=>gr.addColorStop([0,.45,.8,1][i],a));g.fillStyle=gr;g.fillRect(0,0,2048,1024);
   let sd=7;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;g.strokeStyle=INK;
-  g.fillStyle='#cfc6a0';for(const x of [1700,675]){g.beginPath();g.arc(x,320,31,0,7);g.fill();g.lineWidth=4;g.stroke()}
+  g.fillStyle=hot?'#ffe08a':'#cfc6a0';for(const x of [1700,675]){g.beginPath();g.arc(x,320,31,0,7);g.fill();g.lineWidth=4;g.stroke()}
   for(const [col,lo,hi,win] of [['#24154f',25,82,0],['#160d38',10,52,1]])for(let x=-10;x<2048;){const w=23+rn()*46,t=lo+rn()*(hi-lo);g.fillStyle=col;g.fillRect(x,512-t,w,t+200);g.lineWidth=2.5;g.strokeRect(x,512-t,w,t+200);
-    if(win)for(let y=512-t+8;y<512;y+=12)for(let a=x+5;a<x+w-7;a+=10)if(rn()<.3){g.fillStyle=rn()<.75?'#9c7f3a':'#2c5f7d';g.fillRect(a,y,5,6.5)}x+=w}
-  const sky=new THREE.Mesh(new THREE.SphereGeometry(700,32,20),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(s),side:THREE.BackSide,fog:false}));sky.rotation.y=.55;scene.add(sky);
+    if(win)for(let y=512-t+8;y<512;y+=12)for(let a=x+5;a<x+w-7;a+=10){const r=rn();if(r<(hot?.78:.3)){g.fillStyle=(r<.3?rn():r*9%1)<.75?hot?'#ffd23f':'#9c7f3a':hot?'#6fe0ff':'#2c5f7d';g.fillRect(a,y,5,6.5)}}x+=w}
+  return new THREE.CanvasTexture(s)};
+  const dome=(r,o)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,32,20),new THREE.MeshBasicMaterial(Object.assign({side:THREE.BackSide,fog:false},o)));m.rotation.y=.55;scene.add(m);return m};
+  dome(700,{map:city(false)});hotSky=dome(690,{map:city(true),transparent:true,opacity:0,depthWrite:false});hotSky.visible=false;renderer.initTexture(hotSky.material.map);
 }
 const smear=new THREE.Mesh(new THREE.CylinderGeometry(.07,.006,1,12,1,true),new THREE.MeshBasicMaterial({color:'#ffb01f'}));smear.visible=false;scene.add(smear);
 const ballWas=new V3(),UP=new V3(0,1,0);
 const rt=new THREE.WebGLRenderTarget(8,8,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});rt.depthTexture=new THREE.DepthTexture(8,8,THREE.UnsignedIntType);
-const inkMat=new THREE.ShaderMaterial({uniforms:{t:{value:rt.texture},d:{value:rt.depthTexture},px:{value:new THREE.Vector2()},res:{value:new THREE.Vector2()},k:{value:1},up:{value:0}},
+const inkMat=new THREE.ShaderMaterial({uniforms:{t:{value:rt.texture},d:{value:rt.depthTexture},px:{value:new THREE.Vector2()},res:{value:new THREE.Vector2()},k:{value:1},up:{value:0},hit:{value:0},hc:{value:new THREE.Color()},hr:{value:new THREE.Color()},hp:{value:new THREE.Vector2()},spd:{value:0},sd:{value:0}},
 vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',depthTest:false,depthWrite:false,
-fragmentShader:`varying vec2 u;uniform sampler2D t,d;uniform vec2 px,res;uniform float k,up;
+fragmentShader:`varying vec2 u;uniform sampler2D t,d;uniform vec2 px,res;uniform float k,up,hit,spd,sd;uniform vec3 hc,hr;uniform vec2 hp;
+float rn(float n){return fract(sin(n*12.9898)*43758.5453);}
 float D(float x,float y){return texture2D(d,u+vec2(x,y)*px).x;}
 float who(float a){return step(.925,a)*step(a,.975);}
 void main(){
@@ -2701,6 +2730,13 @@ void main(){
   for(int j=0;j<8;j++){float a=float(j)*.7854;vec2 q=vec2(cos(a),sin(a))*g;float f=.07/max(1.-D(q.x,q.y),1e-5);rim=max(rim,max(1.-who(texture2D(t,u+q*px).a),step(far2+.5,f)));}}
  else if(e>.01)e*=1.-max(max(who(texture2D(t,u+vec2(r,0.)*px).a),who(texture2D(t,u-vec2(r,0.)*px).a)),max(who(texture2D(t,u+vec2(0.,r)*px).a),who(texture2D(t,u-vec2(0.,r)*px).a)));   /* the line lies on the character only, not on what is behind */
  o=mix(o,vec3(.078,.04,.14),e);o=mix(o,vec3(.96,.95,.93),rim);
+ /* impact: one drawing on a flat team colour, with rays out of the hit. Characters, ball, rim and pale lines stay */
+ if(hit>.5){vec2 q=(u-hp)*vec2(res.x/res.y,1.);float a=atan(q.y,q.x)*4.1380,c0=floor(a),f=fract(a),l=length(q),w=.16+.30*rn(c0);
+  float ray=step(abs(f-.5),w*smoothstep(.05,.55,l-.10*rn(c0+7.)));vec3 b=mix(hc,hr,ray);
+  float keep=max(who(al),max(rim,step(.45,h.r-h.b)*step(.12,h.g)*step(.5,v)*(1.-far)));b=mix(b,vec3(.078,.04,.14),step(.5,e)*(1.-rim)*(1.-far));o=mix(b,o,keep);}
+ /* speed lines at the rim of the picture */
+ if(spd>.01){vec2 q=(u-.5)*2.;float a=(atan(q.y,q.x)+3.1416)*11.1408,c0=floor(a),l=length(q),st=.86+.5*rn(c0+sd)+.35*(1.-spd);
+  o=mix(o,vec3(.96,.95,.93),step(abs(fract(a)-.5),.42*(l-st))*step(.35,rn(c0*3.1+sd))*.85);}
  gl_FragColor=vec4(o,1.);}`});
 const inkS=new THREE.Scene(),inkC=new THREE.OrthographicCamera(-1,1,1,-1,0,1);{const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),inkMat);m.frustumCulled=false;inkS.add(m);inkS.autoUpdate=false}
 function sizeInk(){const v=renderer.getDrawingBufferSize(new THREE.Vector2());rt.setSize(v.x,v.y);inkMat.uniforms.px.value.set(1/v.x,1/v.y);inkMat.uniforms.res.value.copy(v);inkMat.uniforms.k.value=Math.min(v.x,v.y)/520}
@@ -2819,8 +2855,49 @@ function word(t,at,burst){const e=$('word');e.firstElementChild.style.setPropert
   comic.wx=x;comic.wy=y;e.style.left=x+'px';e.style.top=y+'px';e.lastElementChild.style.transform=`rotate(${(Math.random()*24-12).toFixed(1)}deg)`;
   e.className='';void e.offsetWidth;e.className='on';comic.wordT=.9}
 function flare(hold,size){comic.upT=0;comic.hold=hold;comic.size=size}
-const comicFx={dunk(){flare(.35,1);comic.snap=.42;comic.by=ALL.find(p=>p.hang||p.shoot&&p.shoot.kind==='dunk')||ALL.reduce((a,p)=>dXZ(p.pos,RIM)<dXZ(a.pos,RIM)?p:a)},
-  clean(){if(comic.snap>0||comic.photoT>0||ball.shot&&ball.shot.kind==='dunk')return;flare(.15,.8);word('SWISH!',RIM,'#ffd23f')},fall(){flare(.08,.5);if(comic.poster)return;const p=ALL.find(q=>q.fallT>0&&!q.you)||guardOf(you);word(p.team===1?hypeWord():'CRACK!',tmpA.copy(p.pos).setY(1.5),'#5cc6de')},block(){flare(.08,.5);word('SWAT!',tmpA.copy(ball.pos),'#ff6a86')}};
+/* the picture stops for a blink on one flat colour. at: where the rays come from */
+function impact(at,team,sec){if(calmEyes)return;const q=tmpA.copy(at).project(camera);if(q.z>1||Math.abs(q.x)>1.25||Math.abs(q.y)>1.4)return;const U=inkMat.uniforms;U.hp.value.set(q.x*.5+.5,q.y*.5+.5);U.hc.value.set(team?'#d81f3a':'#1f5ff0');U.hr.value.set(team?'#5a0c26':'#ffc933');comic.imp=1;comic.freeze=sec}
+/* the best moments of the match, for the page at the end: at most four small pictures */
+function worth(w){return game.mode==='match'&&(comic.best.length<4||w>Math.min(...comic.best.map(m=>m.w)))}
+function keepShot(w,cap,src){
+  if(!worth(w))return;let c;
+  if(comic.best.length<4){c=document.createElement('canvas');c.width=720;c.height=480}else{const i=comic.best.reduce((a,m,j,l)=>m.w<l[a].w?j:a,0);c=comic.best.splice(i,1)[0].c}
+  const W=src.width,H=src.height,k=Math.min(W/3,H/2),w0=k*3,h0=k*2;c.getContext('2d').drawImage(src,(W-w0)/2,(H-h0)/2,w0,h0,0,0,720,480);comic.best.push({w,cap,c})}
+/* +1 or +2 slams onto the page, then flies to the score, which only changes when it lands */
+function plus(sh){
+  const e=$('plus'),mine=sh.team===0,n=sh.by.you?Math.min(heat,5):0,t=$(mine?'sa':'sb'),W=innerWidth,H=innerHeight,up=H>W,done=()=>{e.className='';updateScore();t.classList.remove('bump');void t.offsetWidth;t.classList.add('bump')};
+  if(calmEyes||!e.animate)return;
+  const spots=up?[[.27,.33],[.5,.29],[.7,.35]]:[[.27,.42],[.5,.36],[.66,.34]],[fx,fy]=comic.wordT>0?spots.reduce((a,b)=>Math.hypot(b[0]*W-comic.wx,b[1]*H-comic.wy)>Math.hypot(a[0]*W-comic.wx,a[1]*H-comic.wy)?b:a):spots[sh.kind==='dunk'?0:Math.random()*3|0];
+  const k=(mine?1:.72)*(1+.12*Math.max(0,n-1))*(up?.9:1),r=t.getBoundingClientRect(),x=fx*W,y=fy*H,x1=r.left+r.width/2,y1=r.top+r.height/2,T=(a,b,c,d)=>`translate(${a.toFixed(1)}px,${b.toFixed(1)}px) scale(${c}) rotate(${d}deg)`;
+  t.textContent=game.score[sh.team]-sh.pts;
+  e.style.setProperty('--b',mine?['#ffd23f','#ffd23f','#ff9a3c','#ff5a3c','#ff3b6e','#ff3b6e'][n]:'#e3203c');e.children[1].textContent='+'+sh.pts;e.children[2].textContent=n>1?n+' IN A ROW!':'';
+  e.className='on';if(comic.fly){comic.fly.onfinish=null;comic.fly.cancel()}
+  comic.fly=e.animate([{transform:T(x,y,2.6*k,-24),opacity:0,easing:'cubic-bezier(.3,0,.6,1)'},{transform:T(x,y,.88*k,-6),opacity:1,offset:.16},{transform:T(x,y,1.08*k,-9),offset:.24},{transform:T(x,y,k,-8),offset:.3},{transform:T(x,y,1.05*k,-6),offset:.62,easing:'cubic-bezier(.6,0,.9,.5)'},{transform:T(x1,y1,.25,14),opacity:1}],{duration:820});comic.fly.onfinish=done}
+/* one comic page: title, up to four panels, score and numbers */
+function drawPage(){
+  const c=$('page').firstElementChild,g=c.getContext('2d'),W=1080,H=1350,B=comic.best,w=game.score[0]>game.score[1],F=(n,f)=>g.font=`${n}px ${f||'Bangers,Anton,Impact,sans-serif'}`;
+  const txt=(t,x,y,n,col,o,al,rot)=>{g.save();g.translate(x,y);g.rotate(rot||0);F(n);g.textAlign=al||'left';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=o;g.strokeStyle=INK;if(o)g.strokeText(t,0,0);g.fillStyle=col;g.fillText(t,0,0);g.restore()};
+  g.fillStyle='#fffdf2';g.fillRect(0,0,W,H);
+  g.fillStyle=w?'#ffd23f':'#8fb7ff';g.fillRect(0,0,W,216);g.fillStyle=w?'#f5b81e':'#6f9df0';for(let y=0;y<9;y++)for(let x=0;x<46;x++){g.beginPath();g.arc(x*24+(y%2)*12,y*24+12,2+y*.85,0,7);g.fill()}
+  g.fillStyle=INK;g.fillRect(0,212,W,8);
+  txt('PICKUP',40,82,104,'#fffdf2',20,'left',-.04);txt('GAMES',40+(F(104),g.measureText('PICKUP').width)+26,72,104,w?'#ff5a3c':'#ffd23f',20,'left',-.04);
+  txt(w?'YOU WIN!':'YOU LOSE',44,170,54,'#fffdf2',12);
+  txt(game.score[0]+' - '+game.score[1],W-44,112,150,'#fffdf2',24,'right');
+  /* panels, with slanted gutters */
+  const L=30,R=W-30,t=246,b=H-196,m=t+(b-t)*.5,G=9,n=B.length,lay=[[[[L,t],[R,t],[R,b],[L,b]]],[[[L,t],[R,t],[R,m-34],[L,m+34]],[[L,m+34],[R,m-34],[R,b],[L,b]]],
+    [[[L,t],[R,t],[R,m-20],[L,m+44]],[[L,m+44],[545,m+12],[505,b],[L,b]],[[545,m+12],[R,m-20],[R,b],[505,b]]],
+    [[[L,t],[590,t],[530,m+8],[L,m+40]],[[590,t],[R,t],[R,m-24],[530,m+8]],[[L,m+40],[530,m+8],[474,b],[L,b]],[[530,m+8],[R,m-24],[R,b],[474,b]]]][n-1];
+  B.forEach((o,i)=>{const q=lay[i],cx=q.reduce((a,p)=>a+p[0],0)/4,cy=q.reduce((a,p)=>a+p[1],0)/4,E=q.map(([x,y])=>[x+Math.sign(cx-x)*(x>L&&x<R?G:0),y+Math.sign(cy-y)*(y>t&&y<b?G:0)]),x0=Math.min(...E.map(p=>p[0])),x1=Math.max(...E.map(p=>p[0])),y0=Math.min(...E.map(p=>p[1])),y1=Math.max(...E.map(p=>p[1])),k=Math.max((x1-x0)/720,(y1-y0)/480);
+    const path=()=>{g.beginPath();E.forEach(([x,y],j)=>j?g.lineTo(x,y):g.moveTo(x,y));g.closePath()};
+    g.save();path();g.clip();g.drawImage(o.c,(x0+x1)/2-360*k,(y0+y1)/2-240*k,720*k,480*k);g.restore();path();g.lineJoin='miter';g.lineWidth=9;g.strokeStyle=INK;g.stroke();
+    let f=n<3?96:74;F(f);while(g.measureText(o.cap).width>(x1-x0)*.72)F(--f);const a=i%2;txt(o.cap,a?x1-46:x0+40,y1-f*.62-(i<n-2||n===2&&!i?26:8),f,['#ffd23f','#fffdf2','#7ee0ff','#ffd23f'][i],f*.2,a?'right':'left',a?.05:-.06)});
+  /* numbers and where to play */
+  const S=[['PTS',box.pts],['AST',box.ast],['REB',box.reb],['STL',box.stl],['BLK',box.blk],['FG',box.fgm+'/'+box.fga]];
+  S.forEach(([a,v],i)=>{const x=L+(R-L)*(i+.5)/6;txt(String(v),x,H-136,68,INK,0,'center');F(30);g.textAlign='center';g.fillStyle='#e3203c';g.fillText(a,x,H-82)});
+  g.fillStyle=INK;g.fillRect(0,H-56,W,56);F(34);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fffdf2';g.fillText('PLAY IT: ayijordan.github.io/pickup-games',W/2,H-27);
+  comic.blob=null;c.toBlob(q=>comic.blob=q,'image/png')}
+const comicFx={dunk(){flare(.35,1);{const sh=ball.shot;if(sh)impact(RIM,sh.by.team,comic.poster?.15:.1);comic.cut=sh?[sh.by.team?1:comic.poster?sh.by.you?10:9:sh.by.you?8:5]:null}comic.snap=.42;comic.by=ALL.find(p=>p.hang||p.shoot&&p.shoot.kind==='dunk')||ALL.reduce((a,p)=>dXZ(p.pos,RIM)<dXZ(a.pos,RIM)?p:a)},
+  clean(){if(comic.snap>0||comic.photoT>0||ball.shot&&ball.shot.kind==='dunk')return;flare(.15,.8);word('SWISH!',RIM,'#ffd23f');if(ball.shot&&ball.shot.by.you)comic.grab=[3,'SWISH!']},fall(){flare(.08,.5);if(comic.poster)return;const p=ALL.find(q=>q.fallT>0&&!q.you)||guardOf(you),hw=p.team===1?hypeWord():'CRACK!';if(p.team===1&&ball.holder===you)comic.grab=[6,hw];word(hw,tmpA.copy(p.pos).setY(1.5),'#5cc6de')},block(){flare(.08,.5);{const q=ball.swat;if(q){impact(ball.pos,q.team,.1);if(q.team===0)comic.grab=[q.you?7:4,'SWAT!']}}word('SWAT!',tmpA.copy(ball.pos),'#ff6a86')}};
 for(const k in comicFx){const f=sfx[k];sfx[k]=(...a)=>{f(...a);if(game.phase!=='menu')comicFx[k]()}}
 function drawComic(raw,dt){
   if(game.phase!=='menu')comic.idle=0;else if(++comic.idle>20)return;
@@ -2838,9 +2915,14 @@ function drawComic(raw,dt){
   if(comic.cheerT>0&&(comic.cheerT-=raw)<=0){const c=P.filter(q=>q.hy_&&!q.you&&unseen(q.pos)<-.05);if(c.length){comic.sayP=c[Math.random()*c.length|0];comic.sayH=true;comic.sayX=-(12+Math.random()*76);comic.sayT=1.1;comic.sayCD=Math.max(comic.sayCD,4);e.style.setProperty('--t',(-comic.sayX-4).toFixed(0)+'%');e.textContent=hypeWord()}}
   if(comic.sayP){const p=comic.sayP,q=tmpB.copy(p.pos).setY(2.55+.1*dXZ(p.pos,you.pos)*.5).project(camera),W=innerWidth,H=innerHeight,x=(q.x*.5+.5)*W,y=(.5-q.y*.5)*H;comic.sayT-=raw;
     const on=comic.sayT>0&&(comic.sayH||isOpen(p)&&!you.shoot)&&game.phase==='play'&&q.z<1&&x>W*(comic.sayH?.12:.2)&&x<W*(comic.sayH?.86:.7)&&y>H*.27&&y<H*.6;e.className=on?'on':'';if(on)e.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(${comic.sayX.toFixed(0)}%,-100%)`;if(comic.sayT<=0){comic.sayP=null;if(comic.sayH){comic.sayH=false;e.className='';e.textContent="I'M OPEN!"}}}
-  if(comic.snap>0&&(comic.snap-=raw)<=0&&comic.by){takePhoto(comic.by);const e=$('photo'),t=e.lastElementChild.style;e.lastElementChild.textContent=comic.poster||'THWAM!';comic.poster='';const l=Math.random()<.5,u=Math.random()<.5;t.left=l?'-14px':'auto';t.right=l?'auto':'-14px';t.top=u?'-20px':'auto';t.bottom=u?'auto':'-22px';t.transform=`rotate(${(Math.random()*20-10).toFixed(1)}deg)`;e.className='on';comic.photoT=1.25;$('word').className='';comic.wordT=0}
+  if(comic.snap>0&&(comic.snap-=raw)<=0&&comic.by){takePhoto(comic.by);const e=$('photo'),t=e.lastElementChild.style;e.lastElementChild.textContent=comic.poster||'THWAM!';if(comic.cut)keepShot(comic.cut[0],comic.poster||'THWAM!',e.firstElementChild);comic.poster='';const l=Math.random()<.5,u=Math.random()<.5;t.left=l?'-14px':'auto';t.right=l?'auto':'-14px';t.top=u?'-20px':'auto';t.bottom=u?'auto':'-22px';t.transform=`rotate(${(Math.random()*20-10).toFixed(1)}deg)`;e.className='on';comic.photoT=1.25;$('word').className='';comic.wordT=0}
   if(comic.tick++%90===0)renderer.shadowMap.needsUpdate=true;
-  printPage(camera);
+  /* hot: the city wakes up. DRIVE: lines race past the edges */
+  comic.hot=clamp(comic.hot+(onFire()&&game.phase!=='menu'?raw:-raw)/.7,0,1);hotSky.visible=comic.hot>0;hotSky.material.opacity=sm(comic.hot);
+  const U=inkMat.uniforms,run=!calmEyes&&sprintT>0&&ball.holder===you&&game.phase==='play'&&Math.hypot(you.vel.x,you.vel.z)>2.5;comic.spd=clamp(comic.spd+(run?raw/.12:-raw/.25),0,1);if((comic.sdT-=raw)<=0){comic.sdT=.07;U.sd.value=Math.floor(Math.random()*90)}
+  U.spd.value=comic.imp?0:comic.spd;U.hit.value=comic.imp;printPage(camera);U.hit.value=comic.imp=0;
+  if(comic.grab){if(worth(comic.grab[0]))keepShot(comic.grab[0],comic.grab[1],canvas);comic.grab=null}
+  if(comic.page){comic.page=false;if(!comic.best.length)keepShot(0,'GOOD GAME',canvas);drawPage()}
 }
 
 /* ---------- loop ---------- */
@@ -2863,6 +2945,7 @@ function keepPace(ms){
 function frame(now){
   requestAnimationFrame(frame);   /* first, so one bad frame can never stop the game */
   const raw=now-last;last=now;keepPace(raw);smooth=Math.abs(raw-smooth)<9?lerp(smooth,raw,.15):raw;   /* evens out small timing jitter */
+  if(comic.freeze>0){comic.freeze-=raw/1000;return}   /* the impact frame stands still: nothing to compute, nothing to draw */
   slowT-=raw/1000;const dt=Math.min(.05,smooth/1000)*SPEED*(slowT>0?.3:1);   /* a blink of slow motion when a dunk lands */
   tick++;
   if(game.phase==='play'||game.phase==='dead'||game.phase==='count'){update(dt);if(tick%3===0)updateHUD();else updateMeter()}
@@ -2871,7 +2954,7 @@ function frame(now){
   updateVisuals(dt);
   drawComic(Math.min(.05,raw/1000),dt);
 }
-window.__game={cheer,hype,drv,get combo_(){return combo},unseen,blindRisk,actPass,upgrade:upgradeLayup,nextDunk,DUNKS,countIn,comic,SHEET,drawComic,sfx,swat,startShoot:startShot,blockMode,get box(){return box},run,actJump,get heat(){return heat},set heat(v){heat=v},rel,startFinish,dive,divePoint,canDive,hoop,actBox,lastMove,actFollow,actStay,actSwitch,def0,pace,keepPace,sun,get dribbled(){return dribbled},get rot(){return rot},get post(){return post},actPost,get pump(){return pump},ST,aiDefense,game,ball,P,you,update,updateVisuals,render:()=>renderer.render(scene,camera),startGame,actShootDown,actShootUp,actPass,actMove,actFinish,actSprint,combo,clearLine,BUF,audioInit,actScreen,placeCheck,pass,prac,startPractice,ALL,hud:updateHUD,input,camera,scene,renderer,get yaw(){return yaw},set yaw(v){yaw=v}};
+window.__game={plus,impact,keepShot,drawPage,endGame,scoreShot,inkMat,set sprintT(v){sprintT=v},cheer,hype,drv,get combo_(){return combo},unseen,blindRisk,actPass,upgrade:upgradeLayup,nextDunk,DUNKS,countIn,comic,SHEET,drawComic,sfx,swat,startShoot:startShot,blockMode,get box(){return box},run,actJump,get heat(){return heat},set heat(v){heat=v},rel,startFinish,dive,divePoint,canDive,hoop,actBox,lastMove,actFollow,actStay,actSwitch,def0,pace,keepPace,sun,get dribbled(){return dribbled},get rot(){return rot},get post(){return post},actPost,get pump(){return pump},ST,aiDefense,game,ball,P,you,update,updateVisuals,render:()=>renderer.render(scene,camera),startGame,actShootDown,actShootUp,actPass,actMove,actFinish,actSprint,combo,clearLine,BUF,audioInit,actScreen,placeCheck,pass,prac,startPractice,ALL,hud:updateHUD,input,camera,scene,renderer,get yaw(){return yaw},set yaw(v){yaw=v}};
 requestAnimationFrame(frame);
 }
 </script>
