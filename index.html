@@ -61,6 +61,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:none}
 #edge.must{animation:edge 1s steps(1,end) infinite}
 @keyframes edge{0%{opacity:1}50%{opacity:0}100%{opacity:1}}
 #meter.hot{border-color:#ff9a3c;box-shadow:0 0 14px rgba(255,140,50,.8)}
+#meter.cold{border-color:#8fd8ff;box-shadow:0 0 14px rgba(120,205,255,.8)}
 #rel{position:absolute;left:calc(50% + 67px);top:calc(50% - 88px);transform:translateX(-50%) scale(.85);font:400 24px/1 Anton,Impact,sans-serif;text-shadow:0 2px 0 rgba(0,0,0,.45);opacity:0;transition:opacity .12s,transform .12s;white-space:nowrap}
 #rel.on{opacity:1;transform:translateX(-50%)}
 #mfill{position:absolute;inset:0;transform:scaleY(0);transform-origin:bottom;background:#fff}
@@ -1023,7 +1024,7 @@ function endCheck(){
 function callCheck(){if(game.mode!=='match')return;if(game.offense===0)ball.holder===you?pop('YOUR BALL','',"#ffd23f"):pop('OFFENSE!','#'+ball.holder.num+' has the ball',"#ffd23f");else pop('DEFENSE!','You have #'+guardOf(you).num,"#ff8a7a")}
 function startGame(fresh){
   audioInit();
-  setMode('match');if(fresh){sprintCD=0;comic.best=[];box=newBox();heat=0;mine=null;game.score=[0,0];game.left=MINUTES*60}game.ot=game.left<=0;updateScore();
+  setMode('match');if(fresh){sprintCD=0;comic.best=[];box=newBox();heat=cold=0;mine=null;game.score=[0,0];game.left=MINUTES*60}game.ot=game.left<=0;updateScore();
   $('menu').classList.add('off');$('over').classList.add('off');$('hud').classList.remove('off');
   game.phase='play';
   placeCheck(fresh?game.still||rnd()<.5?0:1:game.offense);setChip('');callCheck();save();countIn();
@@ -1057,10 +1058,10 @@ function startShot(p){
   if(ball.holder!==p||p.shoot)return;
   p.shoot={kind:'jump',t:0,ideal:.5,T:.64,jumped:false,open:!!p.punS,rel:human(p)?0:.5+gauss()*.05};p.punS=false;
   const [dd,def]=nearestDef(p);
-  if(def&&!human(def)&&dd<2.2&&!(def.bitT>0))def.contest={p,at:.28+rnd()*.12};
+  if(def&&!human(def)&&dd<(p.you&&isCold()?2.65:2.2)&&!(def.bitT>0))def.contest={p,at:.28+rnd()*.12};
 }
 function shotSigma(p,base){
-  const d=rimDist(p),[c,def]=nearestDef(p);
+  const d=rimDist(p),[c0,def]=nearestDef(p),c=c0-(p.you&&isCold()?.4:0);
   let con=c<.9?.13:c<1.5?.08:c<2.2?.03:0;
   if(def&&def.wall&&c<2)con+=.03;
   if(def&&def.bitT>0)con=0;else if(def&&!human(def)&&def.jy>.15&&c<1.6)con+=.05;
@@ -1074,10 +1075,10 @@ function shotSigma(p,base){
 let fakes=0;const FAKED=[1,1,.5,.25,.12];
 /* full size up to about a step behind the arc, a fifth of it from 10.5 m */
 const deep=()=>1-.8*clamp((rimDist(you)-7.7)/2.8,0,1);
-const greenZone=()=>(onFire()?.031:.0175)*FAKED[Math.min(fakes,4)]*deep();
+const greenZone=()=>(onFire()?.031:isCold()?.01225:.0175)*FAKED[Math.min(fakes,4)]*deep();
 /* Outside the green zone the chance of an open shot falls off smoothly, the same early or late; the bar is painted with this very curve.
    u: seconds outside the zone, w: how wide the fade is. It narrows with fakes and distance, like the zone */
-const fadeW=()=>.04*Math.sqrt(FAKED[Math.min(fakes,4)]*deep()),leftAt=(u,w)=>Math.exp(-u/w),chance=(u,w)=>.06+.92*leftAt(u,w);
+const fadeW=()=>(isCold()?.028:.04)*Math.sqrt(FAKED[Math.min(fakes,4)]*deep()),leftAt=(u,w)=>Math.exp(-u/w),chance=(u,w)=>.06+.92*leftAt(u,w);
 /* spread of the ball that gives such a chance, measured from 4 to 7.4 m. A long ball gets help from the board, so it needs more spread than a short one */
 const SPREAD=[.012,.02,.03,.04,.055,.07,.09,.11,.15,.2,.28,.38],P_SHORT=[.97,.87,.7,.58,.5,.43,.37,.31,.23,.18,.11,.07],P_LONG=[1,.98,.92,.88,.83,.77,.67,.54,.37,.24,.14,.11];
 function spreadFor(c,e){const a=e<0?P_SHORT:P_LONG;let i=0;while(i<a.length-2&&a[i+1]>c)i++;return lerp(SPREAD[i],SPREAD[i+1],clamp((a[i]-c)/(a[i]-a[i+1]),0,1))}
@@ -1547,8 +1548,9 @@ const TEASE=["NO YOU'RE NOT!",'WHAT?','NO WAY!'],HYPE=['OH NO!','YESSIR!','OOPS'
 function postWord(){if(!postBag.length){postBag=POSTER.slice().sort(()=>Math.random()-.5);if(postBag[3]===postWas)postBag.reverse()}return postWas=postBag.pop()}
 function hypeWord(){if(!hypeBag.length){hypeBag=HYPE.slice().sort(()=>Math.random()-.5);if(hypeBag[hypeBag.length-1]===hypeWas)hypeBag.reverse()}return hypeWas=hypeBag.pop()}
 let teaseBag=[],teaseWas='';
-function teaseWord(fell){if(fell&&teaseWas!=='HE FELL!'&&Math.random()<.65)return teaseWas='HE FELL!';if(!teaseBag.length)teaseBag=TEASE.slice().sort(()=>Math.random()-.5);if(teaseBag[teaseBag.length-1]===teaseWas)teaseBag.reverse();return teaseWas=teaseBag.pop()}
-function tease(fell){if(game.mode!=='match'||comic.teaseCD>0||comic.tease)return;comic.tease={t:.3,fell};stat('tease')}
+const BRICKS=['BRICK!',"HE'S COLD!"];let brickAt=0;
+function teaseWord(fell,ice){if(ice)return teaseWas=BRICKS[brickAt++%2];if(fell&&teaseWas!=='HE FELL!'&&Math.random()<.65)return teaseWas='HE FELL!';if(!teaseBag.length)teaseBag=TEASE.slice().sort(()=>Math.random()-.5);if(teaseBag[teaseBag.length-1]===teaseWas)teaseBag.reverse();return teaseWas=teaseBag.pop()}
+function tease(fell,ice){if(game.mode!=='match'||comic.teaseCD>0||comic.tease)return;comic.tease={t:.3,fell,ice};stat('tease')}
 function cheer(){
   let d=.2;for(const p of mates(0))if(!p.you&&p.stun<=0){p.hy_={t:-d-rnd()*.12,hop:false};d+=.16}
   comic.cheerT=.4;
@@ -2041,7 +2043,7 @@ function aiDefense(p,dt){
   const m=p.helpOn||guardOf(p),D0=game.mode==='duel'?DUEL:AI,lv=p.team===1?level():0,D=lv?{react:D0.react+.55*lv,spd:D0.spd*(1+.015*lv),steal:D0.steal*(1+.09*lv)}:D0;
   const rx=RIM.x-m.pos.x,rz=RIM.z-m.pos.z,rl=Math.hypot(rx,rz)||1;
   let tx,tz;
-  if(ball.holder===m){const gap=post&&m===you?.6:rl>7.2?1.7:rl>4?1.25:.95;tx=m.pos.x+rx/rl*gap;tz=m.pos.z+rz/rl*gap}
+  if(ball.holder===m){const gap=post&&m===you?.6:(rl>7.2?1.7:rl>4?1.25:.95)+(m===you&&rl>3&&isCold()&&!you.shoot?.45:0);   /* he dares you to shoot when you are cold, and comes back once you do */tx=m.pos.x+rx/rl*gap;tz=m.pos.z+rz/rl*gap}
   else{tx=lerp(m.pos.x,RIM.x,.32);tz=lerp(m.pos.z,RIM.z,.32);if(ball.holder){tx=lerp(tx,ball.holder.pos.x,.15);tz=lerp(tz,ball.holder.pos.z,.15)}}
   if(p.zone){const [a,b]=p.zone;tx=lerp(lerp(a.pos.x,b.pos.x,.42),RIM.x,.2);tz=lerp(lerp(a.pos.z,b.pos.z,.42),RIM.z,.2)}
   if(p.helpOn&&p.helpOn===ball.holder&&rl>2.2){const s=Math.min(rl-.85,2.1);tx=RIM.x-rx/rl*s;tz=RIM.z-rz/rl*s}   /* meets the drive in front of the rim */
@@ -2338,7 +2340,7 @@ function scoreShot(){
     pop((sh.tag||(mine?'BUCKET!':'OPPONENT SCORES'))+' +'+sh.pts,sh.by.you?'Your bucket':sh.from===you?'Your assist':'',mine?'#ffd23f':'#ff8a7a');
     if(sh.by.you)buzz([20,40,20]);
   }
-  if(sh.by.you&&!sh.late&&(sh.cleared||game.mode!=='match')){heat++;if(heat===2)setTimeout(()=>heat===2&&pop('HEATING UP','One more and you are hot',"#ff9a3c"),900);if(heat===3){setTimeout(()=>onFire()&&pop("YOU'RE HOT!",'The green zone is wider',"#ff9a3c"),900);buzz([40,40,40,40,90])}}
+  if(sh.by.you&&!sh.late&&(sh.cleared||game.mode!=='match')){if(isCold()){stat('warm');setTimeout(()=>pop('BACK IN RHYTHM','',"#8fd8ff"),900)}cold=0;heat++;if(heat===2)setTimeout(()=>heat===2&&pop('HEATING UP','One more and you are hot',"#ff9a3c"),900);if(heat===3){setTimeout(()=>onFire()&&pop("YOU'RE HOT!",'The green zone is wider',"#ff9a3c"),900);buzz([40,40,40,40,90])}}
   updateScore();
   if(game.mode==='match'&&!sh.late&&sh.cleared)plus(sh);
   ball.dead=true;
@@ -2727,8 +2729,12 @@ const clearLine=(()=>{
 const radar=$('radar'),rg=radar.getContext('2d');
 /* the meter stays up for a moment after the release, with the verdict next to it */
 const rel={t:0,s:null};
-let heat=0,mine=null;const onFire=()=>heat>=3;
-function cool(){if(onFire())pop('COOLED OFF','',"#9fb4d8");heat=0}
+let heat=0,cold=0,mine=null;const onFire=()=>heat>=3,isCold=()=>cold>=3&&game.mode==='match';   /* cold: misses in a row, in matches only */
+function cool(){
+  if(onFire())pop('COOLED OFF','',"#9fb4d8");heat=0;if(game.mode!=='match')return;
+  cold++;if(cold===3){stat('cold');buzz([60,70,60]);setTimeout(()=>isCold()&&game.phase!=='menu'&&game.phase!=='over'&&pop('ICE COLD','One bucket warms you up',"#8fd8ff"),550)}
+  if(isCold()&&(cold===3||rnd()<.7))tease(false,true);
+}
 function trackShot(dt){
   if(rel.t>0)rel.t-=dt;
   if(mine&&ball.shot!==mine){if(!mine.scored&&!mine.late)cool();mine=null}
@@ -2737,7 +2743,7 @@ function trackShot(dt){
 function greenFade(mid,T,hw,w){const U=[4,3,2.3,1.7,1.2,.8,.4,0],at=x=>(x/T*100).toFixed(2)+'%',g=u=>'rgba(56,224,123,'+(.85*leftAt(u*w,w)).toFixed(3)+')',G='#38e07b';
   return 'linear-gradient(to top,'+[...U.map(u=>g(u)+' '+at(mid-hw-u*w)),G+' '+at(mid-hw),G+' '+at(mid+hw),...U.slice().reverse().map(u=>g(u)+' '+at(mid+hw+u*w))].join()+')'}
 function updateMeter(){
-  const m=$('meter'),s=you.shoot||(rel.t>0?rel.s:null),on=!!s&&s.kind==='jump',hw=s&&s.hw||greenZone();m.classList.toggle('hot',onFire());$('rel').classList.toggle('on',rel.t>0&&!you.shoot);if(on!==m.classList.contains('on'))m.classList.toggle('on',on);
+  const m=$('meter'),s=you.shoot||(rel.t>0?rel.s:null),on=!!s&&s.kind==='jump',hw=s&&s.hw||greenZone();m.classList.toggle('hot',onFire());m.classList.toggle('cold',isCold());$('rel').classList.toggle('on',rel.t>0&&!you.shoot);if(on!==m.classList.contains('on'))m.classList.toggle('on',on);
   if(on){$('mfill').style.transform=`scaleY(${clamp(s.t/s.T,0,1).toFixed(3)})`;const w=s.hw?s.fw:fadeW(),b=hw.toFixed(4)+w.toFixed(3);if(m.dataset.b!==b){m.dataset.b=b;$('mwin').style.background=greenFade(s.ideal,s.T,hw,w)}}
 }
 /* Buttons sit on two arcs around the thumb. Each takes the slot that fits the moment and glides there; ones that cannot be used go away. */
@@ -2906,7 +2912,7 @@ function boot(d){
 /* ---------- the comic look (B) ----------
    The scene is drawn once at a moderate resolution, then one short screen pass prints it: flat inks, plain shade, ink lines from depth.
    Everything moves at the full frame rate; shadows are redrawn every other frame. */
-let hotSky;const calmEyes=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let hotSky,citySky;const calmEyes=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const INK='#140a24',comic={imp:0,freeze:0,hot:0,spd:0,sdT:0,best:[],grab:null,page:false,tease:null,teaseCD:0,mockT:0,dizT:0,blob:null,idle:0,up:0,upT:9,hold:.4,size:1,photoT:-1,snap:-1,by:null,tick:0,word:null,wordT:0,sayT:0,sayCD:3,sayP:null,sayX:-50,wx:0,wy:0};
 {
   const swap={'1b1b23':'#1d1446','1a1918':'#191040','9fc4d8':'#ffffff','b98247':'#1d1740','4b4f63':'#27406a','e8455a':'#e0315c','dfe9f2':'#ffffff','fff6e2':'#fff27a','c8463c':'#e0315c'};
@@ -2936,7 +2942,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.03,.07),clamp((hw-sd)/px+.5,0.,
     if(win)for(let y=512-t+8;y<512;y+=12)for(let a=x+5;a<x+w-7;a+=10){const r=rn();if(r<(hot?.78:.3)){g.fillStyle=(r<.3?rn():r*9%1)<.75?hot?'#ffd23f':'#9c7f3a':hot?'#6fe0ff':'#2c5f7d';g.fillRect(a,y,5,6.5)}}x+=w}
   const t=new THREE.CanvasTexture(s);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.repeat.y=1024/SKY;t.offset.y=1-1024/SKY;return t};
   const dome=(r,o)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,32,20),new THREE.MeshBasicMaterial(Object.assign({side:THREE.BackSide,fog:false},o)));m.rotation.y=.55;m.renderOrder=o.transparent?0:2;scene.add(m);return m};
-  dome(700,{map:city(false)});hotSky=dome(690,{map:city(true),transparent:true,opacity:0,depthWrite:false});hotSky.visible=false;renderer.initTexture(hotSky.material.map);
+  citySky=dome(700,{map:city(false)});hotSky=dome(690,{map:city(true),transparent:true,opacity:0,depthWrite:false});hotSky.visible=false;renderer.initTexture(hotSky.material.map);
 }
 const smear=new THREE.Mesh(new THREE.CylinderGeometry(.07,.006,1,12,1,true),new THREE.MeshBasicMaterial({color:'#ffb01f'}));smear.visible=false;scene.add(smear);scene.autoUpdate=false;   /* printPage does it, once */
 const ballWas=new V3(),UP=new V3(0,1,0);
@@ -3087,7 +3093,7 @@ function drawComic(raw,dt){
   if(!comic.sayP&&comic.sayCD<0&&game.phase==='play'&&game.mode==='match'&&!you.shoot&&comic.photoT<=0&&comic.wordT<=0){const p=P.find(q=>isOpen(q)&&dXZ(q.pos,you.pos)>3);if(p){comic.sayP=p;comic.sayX=-(12+Math.random()*76);comic.sayT=1;$('say').style.setProperty('--t',(-comic.sayX-4).toFixed(0)+'%');comic.sayCD=9}}
   if(comic.cheerT>0&&(comic.cheerT-=raw)<=0){const c=P.filter(q=>q.hy_&&!q.you&&unseen(q.pos)<-.05);if(c.length){comic.sayP=c[Math.random()*c.length|0];comic.sayH=true;comic.sayX=-(12+Math.random()*76);comic.sayT=1.1;comic.sayCD=Math.max(comic.sayCD,4);e.style.setProperty('--t',(-comic.sayX-4).toFixed(0)+'%');e.textContent=hypeWord()}}
   comic.teaseCD-=raw;
-  if(comic.tease&&(comic.tease.t-=raw)<=0){const w=teaseWord(comic.tease.fell),m=$('mock'),W=innerWidth,k=.5*w.length*10+16,[x,y]=freeSpot(k,26);comic.tease=null;comic.teaseCD=3;comic.mockT=1.15;comic.wx=x;comic.wy=y;m.textContent=w;m.style.left=clamp(x,k+8,W-k-8)+'px';m.style.top=y+'px';
+  if(comic.tease&&(comic.tease.t-=raw)<=0){const w=teaseWord(comic.tease.fell,comic.tease.ice),m=$('mock'),W=innerWidth,k=.5*w.length*10+16,[x,y]=freeSpot(k,26);comic.tease=null;comic.teaseCD=3;comic.mockT=1.15;comic.wx=x;comic.wy=y;m.textContent=w;m.style.left=clamp(x,k+8,W-k-8)+'px';m.style.top=y+'px';
     let bx=null;for(const p of P)if(p.team===1&&p.stun<=0&&unseen(p.pos)<0){const q=tmpB.copy(p.pos).setY(1.7).project(camera),X=(q.x*.5+.5)*W;if(q.z<1&&(bx===null||Math.abs(X-x)<Math.abs(bx-x)))bx=X}
     const r=bx===null?0:clamp((bx-x)/(W*.4),-1,1);m.style.setProperty('--t',(46+r*30).toFixed(0)+'%');m.style.setProperty('--r',(Math.random()*10-5).toFixed(1)+'deg');m.className='';void m.offsetWidth;m.className='on'}
   if(comic.mockT>0&&((comic.mockT-=raw)<=0||game.phase==='count'||game.phase==='menu')){comic.mockT=0;$('mock').className=''}
@@ -3099,6 +3105,7 @@ function drawComic(raw,dt){
   if(comic.tick++%90===0)renderer.shadowMap.needsUpdate=true;
   /* hot: the city wakes up. DRIVE and CUT: lines race past the edges */
   comic.hot=clamp(comic.hot+(onFire()&&game.phase!=='menu'?raw:-raw)/.7,0,1);hotSky.visible=comic.hot>0;hotSky.material.opacity=sm(comic.hot);
+  {const c=clamp((comic.cold||0)+(isCold()&&game.phase!=='menu'?raw:-raw)/.7,0,1),k=sm(c);if(c!==comic.cold){comic.cold=c;citySky.material.color.setRGB(1-.58*k,1-.4*k,1-.12*k)}}
   const U=inkMat.uniforms,run=!calmEyes&&sprintT>0&&game.offense===0&&game.phase==='play'&&Math.hypot(you.vel.x,you.vel.z)>2.5;comic.spd=clamp(comic.spd+(run?raw/.12:-raw/.25),0,1);if((comic.sdT-=raw)<=0){comic.sdT=.07;U.sd.value=Math.floor(Math.random()*90)}
   U.spd.value=comic.imp?0:comic.spd;U.hit.value=comic.imp;printPage(camera);U.hit.value=comic.imp=0;
   if(comic.grab){if(worth(comic.grab[0]))keepShot(comic.grab[0],comic.grab[1],canvas);comic.grab=null}
@@ -3145,7 +3152,7 @@ function frame(now){
   updateVisuals(dt);
   drawComic(Math.min(.05,raw/1000),dt);
 }
-window.__game={greenZone,set daze(v){comic.dizT=v},side,screenMate,tease,dizzy,spent,get fakes(){return fakes},checking,hasBall,music,mixSound,get AC(){return AC},get OUT(){return OUT},plus,impact,keepShot,drawPage,endGame,scoreShot,inkMat,set sprintT(v){sprintT=v},cheer,hype,drv,get combo_(){return combo},unseen,blindRisk,actPass,upgrade:upgradeLayup,nextDunk,DUNKS,countIn,comic,drawComic,sfx,swat,startShoot:startShot,blockMode,get box(){return box},run,actJump,get heat(){return heat},set heat(v){heat=v},rel,startFinish,dive,divePoint,canDive,hoop,actBox,lastMove,actFollow,actStay,actSwitch,def0,pace,keepPace,sun,get dribbled(){return dribbled},get rot(){return rot},get post(){return post},actPost,get pump(){return pump},ST,aiDefense,game,ball,P,you,update,updateVisuals,render:()=>renderer.render(scene,camera),startGame,actShootDown,actShootUp,actPass,actMove,actFinish,actSprint,combo,clearLine,BUF,audioInit,actScreen,placeCheck,pass,prac,startPractice,ALL,hud:updateHUD,input,camera,scene,renderer,get yaw(){return yaw},set yaw(v){yaw=v}};
+window.__game={greenZone,set daze(v){comic.dizT=v},side,screenMate,tease,dizzy,spent,get fakes(){return fakes},checking,hasBall,music,mixSound,get AC(){return AC},get OUT(){return OUT},plus,impact,keepShot,drawPage,endGame,scoreShot,inkMat,set sprintT(v){sprintT=v},cheer,hype,drv,get combo_(){return combo},unseen,blindRisk,actPass,upgrade:upgradeLayup,nextDunk,DUNKS,countIn,comic,drawComic,sfx,swat,startShoot:startShot,blockMode,get box(){return box},run,actJump,get heat(){return heat},set heat(v){heat=v},get cold(){return cold},set cold(v){cold=v},isCold,cool,rel,startFinish,dive,divePoint,canDive,hoop,actBox,lastMove,actFollow,actStay,actSwitch,def0,pace,keepPace,sun,get dribbled(){return dribbled},get rot(){return rot},get post(){return post},actPost,get pump(){return pump},ST,aiDefense,game,ball,P,you,update,updateVisuals,render:()=>renderer.render(scene,camera),startGame,actShootDown,actShootUp,actPass,actMove,actFinish,actSprint,combo,clearLine,BUF,audioInit,actScreen,placeCheck,pass,prac,startPractice,ALL,hud:updateHUD,input,camera,scene,renderer,get yaw(){return yaw},set yaw(v){yaw=v}};
 requestAnimationFrame(frame);
 }
 </script>
