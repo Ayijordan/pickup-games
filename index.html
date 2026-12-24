@@ -588,7 +588,7 @@ function hairOf(style,skin){
   return [A,B];
 }
 const HAIR=['wolf','g','c','wolf','c2','g2'];   /* by player: you, 7, 11, 1, 23, 9: wolf cut, long locs, medium curls */
-const TALL=.16,HIP=.92+TALL,DOWN=new V3(0,-1,0),lv=[new V3(),new V3(),new V3()];
+const TALL=.16,HIP=.92+TALL,DOWN=new V3(0,-1,0),lv=[new V3(),new V3(),new V3(),new V3()];
 /* Two-bone reach: puts the end of the limb at (or as near as it can get to) target, with the elbow or knee bent toward pole. */
 /* The wrist: fingers run on from the forearm and bend toward the palm by flex (minus is cocked back). A hand on the ball lays its palm on it. All in spine space. */
 const hA=new V3(),hN=new V3(),hF=new V3(),hX=new V3(),hM=new THREE.Matrix4(),hQ=new THREE.Quaternion(),hI=new THREE.Quaternion();
@@ -600,11 +600,13 @@ function poseHand(l,palm,flex,touch,snap,k){
   hN.addScaledVector(hF,-hN.dot(hF));if(hN.lengthSq()<1e-3)hN.copy(hA).multiplyScalar(-1).addScaledVector(hF,hA.dot(hF));if(hN.lengthSq()<1e-4)return;hN.normalize();
   hF.multiplyScalar(-1);hX.crossVectors(hF,hN);hM.makeBasis(hX,hF,hN);hQ.setFromRotationMatrix(hM);hI.copy(l.lo.quaternion).invert();hQ.premultiply(hI);const turn=l.hand.quaternion.angleTo(hQ);l.hand.quaternion.slerp(hQ,turn>1e-4?Math.min(k,.3/turn):1);
 }
-function reachLimb(l,target,pole){
+function reachLimb(l,target,pole,k){
   const [d,e,w]=lv;d.subVectors(target,l.up.position);let n=d.length();const m=clamp(n,.2,(l.a+l.b)*.995);
   if(n<1e-4){d.set(0,-1,0);n=1}d.divideScalar(n);
   const c=(l.a*l.a+m*m-l.b*l.b)/(2*m),h=Math.sqrt(Math.max(0,l.a*l.a-c*c));
-  e.copy(pole).addScaledVector(d,-pole.dot(d));if(e.lengthSq()<1e-6)e.set(1,0,0);e.normalize().multiplyScalar(h).addScaledVector(d,c);
+  e.copy(pole).addScaledVector(d,-pole.dot(d));const s=Math.min(1,e.length()/.45);if(s<1e-3)e.set(1,0,0);e.normalize();
+  if(l.bend){w.copy(l.bend).addScaledVector(d,-l.bend.dot(d));if(w.lengthSq()>.02){w.normalize();const q=w.dot(e);if(q<.999){if(q<-.96)w.addScaledVector(lv[3].crossVectors(d,w),.4).normalize();e.lerp(w,1-k*(.15+.85*s)).normalize()}}l.bend.copy(e)}else l.bend=e.clone();   /* turns there, never jumps */
+  e.multiplyScalar(h).addScaledVector(d,c);
   l.up.quaternion.setFromUnitVectors(DOWN,w.copy(e).normalize());
   l.lo.position.copy(l.up.position).add(e);
   l.lo.quaternion.setFromUnitVectors(DOWN,w.copy(d).multiplyScalar(m).sub(e).normalize());
@@ -1558,7 +1560,7 @@ const offCourt=(x,y,z)=>y<.3&&(Math.abs(x)>7.6||z<-.1||z>CD+.1)||Math.abs(x)>9.6
 function keepIn(p,dt){
   const has=ball.holder===p;if(game.phase!=='play'||p.jy>0||p.dv||p.hang||p.shoot&&p.shoot.kind!=='jump'||!has&&!ball.holder&&!ball.pass)return;
   const X=has?7.12:7.35,A=has?.3:.12,B=CD-(has?.3:.12),x=clamp(p.pos.x,-X,X),z=clamp(p.pos.z,A,B),dx=x-p.pos.x,dz=z-p.pos.z,d=Math.hypot(dx,dz);if(!d)return;
-  if(dx*p.vel.x<0)p.vel.x=0;if(dz*p.vel.z<0)p.vel.z=0;const k=Math.min(1,Math.max(.12,6.5*dt)/d);p.pos.x+=dx*k;p.pos.z+=dz*k;if(has&&p.you)stat('held');
+  if(dx*p.vel.x<0)p.vel.x=0;if(dz*p.vel.z<0)p.vel.z=0;const k=Math.min(1,Math.max(.02,4.4*dt)/d);p.pos.x+=dx*k;p.pos.z+=dz*k;if(has&&p.you)stat('held');
 }
 const DIVE={cd:6,range:1.05,speed:6.6};
 function watchOut(){
@@ -2382,7 +2384,7 @@ function posePlayer(p,dt){
   /* at full speed without the ball the body turns to where it runs; slower defenders stay square and slide */
   const defends=play&&p.team!==game.offense&&!down,runs=sp>(p.sprints?3.1:3.8);p.sprints=runs;
   const wantTurn=runs&&!hasB&&!p.shoot&&!scr&&!down&&!air?wrap(Math.atan2(-p.vel.x,-p.vel.z)-p.face):0;
-  p.turn=wrap(p.turn+wrap(wantTurn-p.turn)*ease(8));
+  {const h=Math.min(dt,.03),q=wrap(wantTurn-p.turn);p.tv=((p.tv||0)+q*196*h)*Math.exp(-28*h);p.turn=wrap(p.turn+p.tv*h)}
   const yw=p.face+p.turn,sn=Math.sin(yw),cs=Math.cos(yw);
   const fwd=-(p.vel.x*sn+p.vel.z*cs),side=-(p.vel.x*cs-p.vel.z*sn);           /* speed in body space, +side = model x */
   const mark=defends&&ball.holder&&(p.helpOn||guardOf(p))===ball.holder,near=mark?clamp((4.2-dXZ(p.pos,ball.holder.pos))/2,0,1):0;
@@ -2392,7 +2394,8 @@ function posePlayer(p,dt){
   tmpA.copy(p.vel).sub(p.pv).divideScalar(Math.max(dt,1e-3));p.pv.copy(p.vel);if(tmpA.length()>40)tmpA.set(0,0,0);p.acc.lerp(tmpA,ease(7));
   const Y=p.sty,plant=clamp((p.acc.length()-7)/14,0,1)*clamp(sp/2,0,1);   /* Y: each player's own way of moving; plant: how hard this cut is */
   const accF=clamp(-(p.acc.x*sn+p.acc.z*cs)*.017,-.16,.2),accS=clamp(-(p.acc.x*cs-p.acc.z*sn)*.014,-.15,.15);
-  if(p.air0>.05&&p.jy<=0)p.land=Math.min(1,p.air0*1.7);p.air0=p.jy>0?Math.max(p.air0,p.jy):0;p.land*=Math.exp(-dt*(p.rec>0?1.5:6));
+  if(p.air0>.05&&p.jy<=0){p.land=Math.min(1,p.air0*1.7);const q=p.sp.drop;if(q)q.v+=Math.min(3.4,Math.sqrt(2*G*p.air0))}   /* the knees take the speed of the landing */
+  p.air0=p.jy>0?Math.max(p.air0,p.jy):0;p.land*=Math.exp(-dt*(p.rec>0?1.5:6));
   const c=p.crouch,r=p.flow,gather=js?js.load*1.5:p.shoot&&!air&&!fin?Math.sin(clamp(p.shoot.t/p.shoot.ideal/.6,0,1)*PI):0,fast=clamp((sp-3.8)/2.4,0,1)*r;
   /* stride: a planted foot moves back exactly as fast as the body moves on, so it does not skate */
   const mv=clamp(sp/.6,0,1),cyc=lerp(lerp(1.25,.8,c),lerp(2.2,2.9,fast),r)*p.scale,st=lerp(.56,.36,r),A=cyc*st/2/p.scale;
@@ -2439,7 +2442,7 @@ function posePlayer(p,dt){
     if(p.dv||p.prone){x=sgn*.14;y=.12+.1*(sgn>0);z=-.12;pitch=1}
     else if(down){x=sgn*.22;y=.2;z=sgn*.12+.1;pitch=.3}
     tmpA.set(x,y,z).sub(p.pelvis.position).applyQuaternion(tq.copy(p.pelvis.quaternion).invert());l.cur.lerp(tmpA,ease(air||down?12:40));
-    pole.set(sgn*(.12+.45*c)+dx*.05,.1,1);l.pole.lerp(pole,ease(10));reachLimb(l,l.cur,l.pole);
+    pole.set(sgn*(.12+.45*c)+dx*.05,.1,1);l.pole.lerp(pole,ease(10));reachLimb(l,l.cur,l.pole,ease(24));
     l.fp=(l.fp||0)+(pitch-(l.fp||0))*ease(air?10:26);l.foot.rotation.x=l.fp;l.foot.rotation.y=sgn*(.12+.25*c)-hipY+.2*jt;
   }
   /* eyes on the ball, or on the rim for a shooter */
@@ -2495,7 +2498,7 @@ function posePlayer(p,dt){
     if(k>=26)l.cur.lerp(t,ease(k));
     else{const w=k*.95,h=Math.min(dt,.03);l.v.addScaledVector(tmpA.subVectors(t,l.cur),w*w*h).multiplyScalar(Math.exp(-1.5*w*h));l.cur.addScaledVector(l.v,h)}   /* a slightly loose spring, so the hands trail and settle */
     if(k>=26)l.v.set(0,0,0);
-    l.pole.lerp(pole,ease(11));reachLimb(l,l.cur,l.pole);
+    l.pole.lerp(pole,ease(11));reachLimb(l,l.cur,l.pole,ease(18));
     if(rest&&p.slot!==1)palm.set(-sgn,.2,.2);else if((call||contest||inc)&&!jf)palm.set(-sgn*.15,.1,1);else if(p.passF>0&&!hasB)palm.set(sgn*.5,-.3,1);
     else if(p.follow>0&&!hasB)right?palm.set(0,-.35,1):palm.set(-sgn,0,.2);else if(c>.3||ball.shot&&!hasB&&l.cur.y>.8)palm.set(-sgn*.35,.25,1);else if(hg&&(right||hg.two))palm.set(0,-.4,1);
     if(hasB&&!hg){tmpA.copy(ball.pos);p.spine.worldToLocal(tmpA).sub(l.cur);if(tmpA.length()<.3||on&&!p.shoot){touch=true;palm.copy(tmpA);snap=on&&!p.shoot&&!(p.fk>0||two)?.3-.45*drb:0}}   /* the fingers drop after each push of the dribble */
@@ -2508,12 +2511,29 @@ function posePlayer(p,dt){
 const PALM=new V3();
 const view={lift:0,back:0,sd:0,low:0,y:0,v:0,jy:0,top:0,lat:0,fwd:0,roll:0,nod:0};   /* how your head reacts: landing dip, bank, nod */
 const isOpen=p=>!!p&&p.team===0&&game.offense===0&&ball.holder===you&&nearestDef(p)[0]>2.1;
-function updateVisuals(dt){
+/* What is drawn follows the players without jolts: a shove or a dead stop is spread over about a tenth of a second. The game keeps the exact places, only the picture is eased. */
+const heldAt=new V3();let heldBall=false;
+function softOn(dt){
+  for(const p of P){
+    const s=p.soft||(p.soft={x:p.pos.x,z:p.pos.z,cx:0,cz:0,ox:0,oz:0,vx:0,vz:0,f:p.face,cf:0,of:0,vf:0}),df=wrap(p.face-s.f),dx=p.pos.x-s.x,dz=p.pos.z-s.z;s.x=p.pos.x;s.z=p.pos.z;s.f=p.face;
+    if(Math.hypot(dx,dz)>.45){s.cx=s.cz=s.ox=s.oz=s.vx=s.vz=s.cf=s.of=s.vf=0;continue}   /* put somewhere else, not moved */
+    if(dt>.002){
+      const h=dt,ax=dx/h-s.cx,az=dz/h-s.cz,al=Math.hypot(ax,az),k=al>55*h?55*h/al:1;s.cx+=ax*k;s.cz+=az*k;s.ox+=s.cx*h-dx;s.oz+=s.cz*h-dz;   /* no body changes its speed faster than this */
+      const w=p.hang||p.shoot&&p.shoot.kind!=='jump'?36:17,q=h*w*w,d=1/(1+2*h*w+h*q),x=s.ox,z=s.oz;s.ox=((1+2*h*w)*x+h*s.vx)*d;s.oz=((1+2*h*w)*z+h*s.vz)*d;s.vx=(s.vx-q*x)*d;s.vz=(s.vz-q*z)*d;
+      const l=Math.hypot(s.ox,s.oz);if(l>.24){s.ox*=.24/l;s.oz*=.24/l}
+      const T=110*h,cf=s.cf+clamp(df/h-s.cf,-T,T);s.cf=cf;s.of+=cf*h-df;const u=h*400,e=1/(1+40*h+h*u),y=s.of;s.of=clamp(((1+40*h)*y+h*s.vf)*e,-.7,.7);s.vf=(s.vf-u*y)*e}   /* the same for turning */
+    p.pos.x+=s.ox;p.pos.z+=s.oz;if(!p.you)p.face+=s.of}
+  const b=ball.holder&&!human(ball.holder)&&ball.holder.soft;heldBall=!!b;   /* your own ball is held in front of the camera, which is eased already */
+  if(b){heldAt.copy(ball.pos);const rx=ball.pos.x-b.x,rz=ball.pos.z-b.z,c=Math.cos(b.of),n=Math.sin(b.of),x=b.ox+rx*c+rz*n-rx,z=b.oz+rz*c-rx*n-rz;for(const q of [ball,ballMesh,ballShadow]){const o=q.pos||q.position;o.x+=x;o.z+=z}}
+}
+function softOff(){for(const p of P){p.pos.x=p.soft.x;p.pos.z=p.soft.z;if(!p.you)p.face=p.soft.f}if(heldBall)ball.pos.copy(heldAt)}
+function updateVisuals(dt){softOn(dt);try{drawState(dt)}finally{softOff()}}
+function drawState(dt){
   updateSides();
   for(const p of P){
     if(p.you){p.shadow.position.set(p.pos.x,.011,p.pos.z);p.shadow.material.opacity=.16;p.mk.visible=false;
       p.face=yaw;p.mesh.position.set(p.pos.x,p.jy,p.pos.z);if(p.hang){const h=p.hang,e=sm(h.t/.22);p.mesh.position.set(lerp(p.pos.x,RIM.x+h.ux*.4,e),lerp(p.jy,Math.min(p.jy,RIM.y-2.5*p.scale),e),lerp(p.pos.z,RIM.z+h.uz*.4,e))}p.mesh.rotation.y=p.face+PI+p.turn+twist(p);const keep=p.run;p.run=p.runB||0;posePlayer(p,dt);p.runB=p.run;p.run=keep;continue}
-    const g=p.mesh;g.position.set(p.pos.x,p.jy,p.pos.z);p.fall=lerp(p.fall,p.fallT>.35?1:0,1-Math.exp(-dt*(p.fallT>.35?9:6)));g.rotation.y=p.face+PI+p.turn+twist(p);p.dvF=lerp(p.dvF||0,p.dv||p.prone&&p.fallT>.3?1:0,1-Math.exp(-dt*(p.dv?16:6)));if(p.fallT<=0)p.prone=0;const back=p.prone||p.dv?0:p.fall;g.rotation.x=-1.35*back+1.4*p.dvF;g.position.y+=.12*Math.max(back,p.dvF);
+    const g=p.mesh;g.position.set(p.pos.x,p.jy,p.pos.z);if(!p.fall)p.sp.fall={x:0,v:0};p.fall=spring(p.sp,'fall',p.fallT>.35?1:0,p.fallT>.35?17:11,1,dt);g.rotation.y=p.face+PI+p.turn+twist(p);if(!p.dvF)p.sp.dvF={x:0,v:0};p.dvF=spring(p.sp,'dvF',p.dv||p.prone&&p.fallT>.3?1:0,p.dv?26:11,1,dt);if(p.prone||p.dv)p.lay=true;else if(p.fall<.02)p.lay=false;if(p.fallT<=0)p.prone=0;const back=p.lay?0:p.fall;g.rotation.x=-1.35*back+1.4*p.dvF;g.position.y+=.12*Math.max(back,p.dvF);
     p.sw=lerp(p.sw||0,p.hang?-.5*Math.sin(p.hang.t*8)*Math.exp(-p.hang.t*2):0,1-Math.exp(-dt*(p.hang?30:8)));
     if(Math.abs(p.sw)>.002){const H=2.05*p.scale,c=p.face+p.turn;g.rotation.x+=p.sw;const o=Math.sin(p.sw)*H;g.position.x+=Math.sin(c)*o;g.position.z+=Math.cos(c)*o;g.position.y+=H*(1-Math.cos(p.sw))}
     const nd=dXZ(p.pos,you.pos),near=(you.shoot&&p.team===1&&nd<1.9)||(p.fallT>0&&nd<1.6)?.3:p.team===1&&ball.holder===you&&nd<1.15?.5:1;p.fade=lerp(p.fade,near,1-Math.exp(-dt*12));
@@ -2786,7 +2806,7 @@ function boot(d){
 {let d=null;try{d=JSON.parse(localStorage.getItem('pickup-live')||'null')}catch(e){}boot(d||undefined)}
 
 /* ---------- the comic look (B) ----------
-   The scene is drawn once at a moderate resolution, then one short screen pass prints it: flat inks, dots only in the shade, ink lines from depth.
+   The scene is drawn once at a moderate resolution, then one short screen pass prints it: flat inks, plain shade, ink lines from depth.
    Everything moves at the full frame rate; shadows are redrawn every other frame. */
 let hotSky;const calmEyes=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const INK='#140a24',comic={imp:0,freeze:0,hot:0,spd:0,sdT:0,best:[],grab:null,page:false,blob:null,idle:0,up:0,upT:9,hold:.4,size:1,photoT:-1,snap:-1,by:null,tick:0,word:null,wordT:0,sayT:0,sayCD:3,sayP:null,sayX:-50,wx:0,wy:0};
@@ -2829,10 +2849,9 @@ float who(float a){return step(.925,a)*step(a,.975);}
 void main(){
  vec4 tx=texture2D(t,u);vec3 c=tx.rgb;float z=D(0.,0.);
  float al=tx.a,v=max(c.r,max(c.g,c.b))+1e-4,lo=min(c.r,min(c.g,c.b));vec3 h=c/v;h=clamp(mix(vec3(dot(h,vec3(.333))),h,1.12),0.,1.);float sat=1.-lo/v;v=pow(v,.62);
- /* three printed tones; the dots only join the two dark ones */
- vec3 ink=vec3(.13,.05,.30),mid=mix(ink,h,.70),dark=mix(ink,h,.30),o=v>.60?h:mid;
+ vec3 ink=vec3(.13,.05,.30),o=h;
  float far=smoothstep(.9985,.9995,z),flat_=max(step(al,.9),step(.35,sat)*step(h.r,h.b+.02)*step(v,.47)*(1.-who(al)));
- if(v<.50&&max(far,flat_)<1.){float s=7.2*k;vec2 q=mat2(.868,-.497,.497,.868)*(u*res)/s;float w=v>.30?(.50-v)*4.5:(.30-v)*2.67,r=sqrt(clamp(w,0.,1.))*.74,p=1.-smoothstep(r-.1,r+.1,length(fract(q)-.5));o=v>.30?mix(mid,dark,p):mix(dark,ink,p);}
+ if(v<.62&&max(far,flat_)<1.)o=mix(ink,h,.22+.14*smoothstep(.26,.29,v)+.28*smoothstep(.42,.45,v)+.36*smoothstep(.585,.615,v));   /* plain tones that move with the body: dots fixed to the screen flickered on it */
  /* sky, city and floor stay plain and quiet; a big moment lifts them a little */
  vec3 clean=c*mix(vec3(1.06,1.04,1.1),sat>.35?vec3(.64,.63,.70):vec3(.96),flat_*(1.-far));clean=mix(clean,clean*vec3(1.5,1.3,1.32)+vec3(.05,.015,.03),up);o=mix(o,clean,max(far,flat_));
  o*=1.-.12*step(sat,.25)*step(.6,v);o*=1.-.1*step(al,.65);   /* paper white, not glare */
@@ -2971,16 +2990,21 @@ function keepPace(ms){
   if(ms>200)return;pace.sum+=ms;pace.n++;if(pace.sum<1100)return;
   const avg=pace.sum/pace.n;pace.sum=pace.n=0;if(pace.wait>0){pace.wait--;return}
   if(pace.done){if(!pace.rest)pace.rest=avg;else if(avg>pace.rest*1.25&&pace.level<LEVELS.length-1){pace.done=false;pace.rest=0;pace.before=0}else return;if(pace.done)return}   /* a phone that gets hot later gets another go */
-  if(pace.before&&avg>pace.before*.93){setLevel(Math.max(0,pace.level-1));pace.done=true;pace.rest=0;pace.wait=1;return}
-  if(avg>18.3&&!pace.before&&!pace.slow){pace.slow=true;return}   /* measure one whole slow stretch first, so the comparison is fair */
+  if(pace.before&&avg>pace.before*.93&&avg>17.1){setLevel(Math.max(0,pace.level-1));pace.done=true;pace.rest=0;pace.wait=1;return}
+  if(avg>17.5&&!pace.before&&!pace.slow){pace.slow=true;return}   /* measure one whole slow stretch first, so the comparison is fair */
   pace.slow=false;
-  if(avg>18.3&&pace.level<LEVELS.length-1){pace.before=avg;pace.wait=1;setLevel(pace.level+1)}else pace.before=0;
+  if(avg>17.5&&pace.level<LEVELS.length-1){pace.before=avg;pace.wait=1;setLevel(pace.level+1)}else pace.before=0;
 }
 {let l=0;try{l=+localStorage.getItem('pickup-lvl')||0}catch(e){}if(l>1)setLevel(Math.min(l,LEVELS.length)-1)}   /* a phone that needed less sharpness last time starts one step above it */
+const meter=/[?#&]fps\b/.test(location.search+location.hash)?(()=>{const e=document.createElement('div');e.id='fps';e.style.cssText='position:fixed;left:50%;bottom:calc(6px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;padding:4px 10px;border-radius:8px;background:rgba(10,8,24,.82);color:#fff;font:700 13px/1.35 ui-monospace,Menlo,Consolas,monospace;white-space:pre;text-align:center;pointer-events:none';document.body.append(e);
+  let a=[],scr=[],l=0,s=0,t=0;return {tick(n){if(s&&n-s<500)scr.push(n-s);s=n},draw(n){if(l&&n-l<500)a.push(n-l);l=n;if(n-t<1000)return;t=n;if(a.length<5)return;
+    const avg=a.reduce((x,y)=>x+y,0)/a.length,q=a.slice().sort((x,y)=>x-y),m=scr.slice().sort((x,y)=>x-y)[scr.length>>1]||0,late=a.filter(x=>x>25).length;
+    e.textContent=Math.round(1000/avg)+' FPS   slowest '+Math.round(1000/q[q.length-1])+'   late frames '+late+'\nscreen '+Math.round(1000/m)+' Hz   sharpness '+Math.round(100*renderer.getPixelRatio()/maxPR)+'%   '+canvas.width+'x'+canvas.height;a=[];scr=[]}}})():null;
 function frame(now){
   requestAnimationFrame(frame);   /* first, so one bad frame can never stop the game */
+  if(meter)meter.tick(now);
   if(now-last<10.5)return;   /* a 120 Hz screen: every second turn is enough */
-  const raw=now-last;last=now;mixSound();if(game.paused)return;   /* a pause: the last picture stays */
+  const raw=now-last;last=now;if(meter)meter.draw(now);mixSound();if(game.paused)return;   /* a pause: the last picture stays */
   keepPace(raw);smooth=Math.abs(raw-smooth)<9?lerp(smooth,raw,.15):raw;   /* evens out small timing jitter */
   if(comic.freeze>0&&!comic.imp){comic.freeze-=raw/1000;return}   /* the impact frame stands still: nothing to compute, nothing to draw */
   slowT-=raw/1000;const dt=Math.min(.05,smooth/1000)*SPEED*(slowT>0?.3:1);   /* a blink of slow motion when a dunk lands */
