@@ -969,14 +969,20 @@ function dead(sec,next,txt){if(game.phase!=='play')return;game.phase='dead';game
 const BEAT=SPEED;   /* one real second */
 function countIn(){if(game.still||game.mode==='solo')return;game.phase='count';game.cntT=BEAT*2-.001;
   const a=ball.holder,b=guardOf(a);for(const p of mates(1-a.team))if(!p.you){const m=guardOf(p);p.face=Math.atan2(-(m.pos.x-p.pos.x),-(m.pos.z-p.pos.z))}   /* everyone faces their man */
-  game.chk={a,b,at:a,to:null,n:0,p0:new V3()};a.held=true;ball.glide.set(0,0,0);camera.position.set(you.pos.x,EYE,you.pos.z);camera.rotation.set(pitch,yaw,0,'YXZ');camera.updateMatrixWorld();checkSpot(a,ball.pos)}
+  game.chk={a,b,at:a,to:null,n:0,p0:new V3(),see:null};
+  if(!a.you&&!b.you&&human(you)){   /* off the ball: eyes on the check, then a turn of the head to your matchup */
+    const m=guardOf(you),look=(x,z,y)=>{const dx=x-you.pos.x,dz=z-you.pos.z;return [Math.atan2(-dx,-dz),-Math.atan2(EYE-y,Math.max(1,Math.hypot(dx,dz)))]};
+    game.chk.see=[look((a.pos.x+b.pos.x)/2,(a.pos.z+b.pos.z)/2,1.25),look(m.pos.x,m.pos.z,1.35)];[yaw,pitch]=game.chk.see[0]}
+  a.held=true;ball.glide.set(0,0,0);camera.position.set(you.pos.x,EYE,you.pos.z);camera.rotation.set(pitch,yaw,0,'YXZ');camera.updateMatrixWorld();checkSpot(a,ball.pos)}
 /* The check ball. While the count runs the ball goes to the defender and back; ball.holder stays the ball handler all along, game.chk.at is who has it in his hands. */
 const CHK=[.42,.76,1.12,1.46];   /* real seconds: pass, caught, passed back, caught */
 const checking=()=>game.phase==='count'?game.chk:null,hasBall=p=>{const c=checking();return c?c.at===p:ball.holder===p};
 function checkSpot(p,o){return human(p)?camera.localToWorld(o.set(.07,-.36,-.52)):o.set(p.pos.x-Math.sin(p.face)*.3,1.15*p.scale,p.pos.z-Math.cos(p.face)*.3)}
 function showBall(){ballMesh.quaternion.normalize();ballMesh.position.copy(ball.pos);ballMesh.scale.setScalar(1);ballShadow.position.set(ball.pos.x,.012,ball.pos.z);ballShadow.material.opacity=clamp(.3-ball.pos.y*.1,.03,.3)}
 function checkBall(dt){
-  const c=game.chk;if(!c)return;const t=2-game.cntT/BEAT;for(const p of [c.a,c.b])p.passF=Math.max(0,p.passF-dt);
+  const c=game.chk;if(!c)return;const t=2-game.cntT/BEAT;
+  if(c.see){const [p,q]=c.see,d=Math.atan2(Math.sin(q[0]-p[0]),Math.cos(q[0]-p[0])),t0=lerp(1.15,.88,Math.abs(d)/PI),u=sm((t-t0)/(1.93-t0));   /* a wide turn starts a little earlier */yaw=p[0]+d*u;pitch=lerp(p[1],q[1],u)}
+  for(const p of [c.a,c.b])p.passF=Math.max(0,p.passF-dt);
   while(c.n<4&&t>=CHK[c.n]){const out=c.n%2===0,p=c.n<2?c.a:c.b,q=p===c.a?c.b:c.a;c.n++;
     if(out){c.p0.copy(ball.pos);c.at=null;c.to=q;p.passF=.34;p.passK=0}else{c.at=q;c.to=null;if(q.you)buzz(8)}}   /* silent: Ai wants no pass or catch sound here */
   if(c.at){ball.pos.lerp(checkSpot(c.at,tmp),1-Math.exp(-dt*30));showBall();return}
