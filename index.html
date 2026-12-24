@@ -902,7 +902,7 @@ function giveBall(p,why){
   if(!human(p)&&game.cleared&&p.team===game.offense&&rimDist(p)<3.8){p.driving=true;p.decT=0}
   else if(kick||rot&&!human(p)&&p.team===game.offense&&nearestDef(p)[0]>1.5)p.hot=true;
   if(human(p)){input.turnT=0;input.turn=turnover?1.7:.55;pump=null;post=null;combo.n=0;burst=null;ball.mv='';ball.drib=0;ball.from=ball.pos.clone();holdLive()}
-  sfx.catch(vol(p.pos));
+  if(why!=='check')sfx.catch(vol(p.pos));
   if(why==='save'){stat('save'+p.team);setTimeout(()=>{if(game.phase==='play')pop(p.you?'GREAT SAVE!':p.team===0?'TEAMMATE SAVES IT!':'OPPONENT SAVES IT!',game.cleared||p.team?'':'Clear the ball first',p.team===0?'#38e07b':'#ff8a7a')},30);buzz(p.you?[20,30,40]:0)}
   if(turnover){stat('to_'+(why||'loose')+p.team);
     game.offense=p.team;game.cleared=isOut(p.pos.x,p.pos.z);game.clock=12;if(p.team===1)mixUp(true);
@@ -948,7 +948,7 @@ function placeCheck(team){comic.poster='';
   for(const p of P){p.vel.set(0,0,0);p.lp=p.rec=p.flop=0;p.jy=0;p.jv=0;p.shoot=null;noRoute(p);p.stun=0;p.driving=false;p.spotT=1+rnd();p.spot=null;p.armsUp=0;p.contest=undefined;p.follow=0;p.fallT=0;p.fall=0;p.cutT=0;p.dive=false;p.helpOn=null;p.slowT=0;p.bitT=0;p.bite=0;p.hang=null;p.dv=null;p.blk=null;p.pun=0;p.punS=false;game.lateT=0;p.kick=p.look=null;p.prone=0;p.hot=false;p.cns=p.slam=0;p.cnsN=p.slamN=false;p.rollT=0;p.boostT=0;
     p.face=Math.atan2(-(RIM.x-p.pos.x),-(RIM.z-p.pos.z))}
   const h=order[0];game.dho=null;sprintT=0;sprintCD=0;pump=null;post=null;input.off=0;input.turn=0;game.beatT=0;rot=null;for(const p of ALL)p.zone=null;game.diveT=0;game.scr=null;
-  ball.dead=false;ball.vel.set(0,0,0);ball.pos.copy(chest(h));giveBall(h);
+  ball.dead=false;ball.vel.set(0,0,0);ball.pos.copy(chest(h));giveBall(h,game.still||game.mode==='solo'?undefined:'check');
   if(team===0){yaw=Math.atan2(-(RIM.x-you.pos.x),-(RIM.z-you.pos.z));pitch=-.05}
   else{const m=guardOf(you);yaw=Math.atan2(-(m.pos.x-you.pos.x),-(m.pos.z-you.pos.z));pitch=-.08}
 }
@@ -978,7 +978,7 @@ function showBall(){ballMesh.quaternion.normalize();ballMesh.position.copy(ball.
 function checkBall(dt){
   const c=game.chk;if(!c)return;const t=2-game.cntT/BEAT;for(const p of [c.a,c.b])p.passF=Math.max(0,p.passF-dt);
   while(c.n<4&&t>=CHK[c.n]){const out=c.n%2===0,p=c.n<2?c.a:c.b,q=p===c.a?c.b:c.a;c.n++;
-    if(out){c.p0.copy(ball.pos);c.at=null;c.to=q;p.passF=.34;p.passK=0;sfx.pass(vol(p.pos))}else{c.at=q;c.to=null;sfx.catch(vol(q.pos));if(q.you)buzz(8)}}
+    if(out){c.p0.copy(ball.pos);c.at=null;c.to=q;p.passF=.34;p.passK=0}else{c.at=q;c.to=null;if(q.you)buzz(8)}}   /* silent: Ai wants no pass or catch sound here */
   if(c.at){ball.pos.lerp(checkSpot(c.at,tmp),1-Math.exp(-dt*30));showBall();return}
   const i=c.n-1,u=clamp((t-CHK[i])/(CHK[i+1]-CHK[i]),0,1);ball.pos.lerpVectors(c.p0,checkSpot(c.to,tmp),u);ball.pos.y+=.5*u*(1-u);ballMesh.rotateOnWorldAxis(tmp.set(1,0,0),-7*dt);showBall();
 }
