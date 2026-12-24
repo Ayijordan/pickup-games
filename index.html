@@ -142,16 +142,6 @@ ul.sub li::before{content:'';display:inline-block;width:6px;height:6px;border-ra
 #mock{position:absolute;visibility:hidden;pointer-events:none;font-family:Bangers,Anton,sans-serif;--t:46%;--r:0deg;padding:4px 14px 3px;border:2.5px solid #140a24;border-radius:50%/50%;background:#fffdf2;color:#d81f3a;font-size:20px;white-space:nowrap;transform:translate(-50%,-50%) rotate(var(--r))}
 #mock::after{content:'';position:absolute;left:var(--t);bottom:-9px;border:solid transparent;border-width:9px 6px 0 2px;border-top-color:#140a24}
 #mock.on{visibility:visible}
-#dizzy{position:absolute;inset:0;overflow:hidden;visibility:hidden;opacity:0;pointer-events:none}
-#dizzy.on{visibility:visible;animation:daze 1.05s linear both}
-/* drawn once, then only turned: .sq squashes the round swirl to the shape of the screen */
-#dizzy .sq{position:absolute;left:50%;top:50%;width:100vmax;height:100vmax;margin:-50vmax 0 0 -50vmax;transform:scale(var(--x,1),var(--y,1))}
-#dizzy svg{position:absolute;display:block;overflow:visible;will-change:transform}
-#dizzy .sw{inset:0;width:100%;height:100%;fill:none;stroke-linecap:round}#dizzy .o{stroke:#140a24;stroke-width:2.1}#dizzy .i{stroke:#fffdf2;stroke-width:1}
-#dizzy .st{left:50%;top:50%;width:100vmin;height:100vmin;margin:-50vmin 0 0 -50vmin;fill:#ffd23f;stroke:#140a24;stroke-width:1.6;stroke-linejoin:round}
-#dizzy.on .sw{animation:whirl 1.05s cubic-bezier(.2,.6,.5,1) both}#dizzy.on .st{animation:whirl 1.05s cubic-bezier(.2,.5,.6,1) both}
-@keyframes daze{0%{opacity:0}12%{opacity:.92}60%{opacity:.85}100%{opacity:0}}
-@keyframes whirl{0%{transform:rotate(-70deg) scale(1.1)}100%{transform:rotate(95deg) scale(.94)}}
 #say{left:0;top:0;padding:3px 12px 2px;border:2.5px solid #140a24;border-radius:50%/50%;background:#fffdf2;color:#140a24;font-size:17px;white-space:nowrap}
 #say{--t:46%}#say::after{content:'';position:absolute;left:var(--t);bottom:-9px;border:solid transparent;border-width:9px 6px 0 2px;border-top-color:#140a24}
 #word{width:200px;height:127px;margin:-64px 0 0 -100px;display:flex;align-items:center;justify-content:center}
@@ -170,7 +160,7 @@ ul.sub li::before{content:'';display:inline-block;width:6px;height:6px;border-ra
 @keyframes blink1{0%,45%{opacity:1}100%{opacity:0}}
 @keyframes pow{0%{transform:scale(.55)}35%{transform:scale(1.18)}70%{transform:scale(1.05)}100%{transform:none}}
 @keyframes snap{0%{transform:translate(-50%,-38%) rotate(4deg) scale(.8)}100%{transform:translate(-50%,-50%) rotate(-3deg)}}
-@media(prefers-reduced-motion:reduce){#word.on,#photo.on,#cnt.on,#dizzy.on .sw,#dizzy.on .st{animation:none}}
+@media(prefers-reduced-motion:reduce){#word.on,#photo.on,#cnt.on{animation:none}}
 /* comic cover */
 #menu{background:#140a24}
 #cover{position:fixed;inset:0;overflow:hidden;pointer-events:none}
@@ -260,7 +250,6 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--y);outline-offset:2
 <canvas id="c"></canvas>
 <div id="touch"></div>
 <div id="hud" class="off">
-  <div id="dizzy" aria-hidden="true"><div class="sq"><svg class="sw" viewBox="-100 -100 200 200"><defs><path id="swirl" d="M58.0 0.0Q59.1 10.4 58.6 15.8Q58.1 21.2 56.4 26.4Q54.7 31.7 51.8 36.4Q48.9 41.2 45.1 45.3Q41.2 49.3 36.6 52.6Q32.0 55.8 26.9 58.3Q21.9 60.7 16.5 62.4Q11.1 64.2 5.4 65.3Q-0.3 66.3 -6.2 66.7Q-12.2 67.1 -18.3 66.6Q-24.5 66.2 -30.7 64.6Q-36.9 63.1 -42.9 60.4Q-48.9 57.6 -54.3 53.5Q-59.8 49.5 -64.2 44.3Q-68.7 39.0 -72.0 32.9Q-75.2 26.7 -77.2 20.0Q-79.2 13.3 -79.9 6.3Q-80.6 -0.7 -80.2 -7.7Q-79.7 -14.8 -78.3 -21.8Q-76.9 -28.8 -74.5 -35.7Q-72.2 -42.6 -68.8 -49.3Q-65.4 -56.0 -60.8 -62.3Q-56.3 -68.6 -50.5 -74.1Q-44.8 -79.7 -37.9 -84.1Q-31.1 -88.6 -23.3 -91.5Q-15.5 -94.5 -7.1 -95.8Q1.2 -97.1 9.7 -96.6Q18.2 -96.1 26.6 -94.0Q34.9 -91.9 42.7 -88.4Q50.6 -84.8 57.8 -80.1Q65.1 -75.3 71.7 -69.5Q78.3 -63.7 84.2 -56.9Q90.0 -50.1 94.9 -42.3Q99.8 -34.5 103.4 -25.8Q107.0 -17.1 109.1 -7.6Q111.1 1.9 111.2 11.7Q111.4 21.6 109.4 31.5Q107.5 41.3 103.6 50.7Q99.7 60.0 93.9 68.4Q88.2 76.9 81.0 84.2Q73.8 91.5 65.4 97.5Q57.1 103.5 47.8 108.2Q38.5 112.9 28.6 116.3Q18.6 119.6 8.0 121.5Q-2.6 123.4 -13.6 123.6Q-24.6 123.8 -35.7 122.0Q-46.8 120.3 -57.6 116.4"/></defs><g class="o"><use href="#swirl"/><use href="#swirl" transform="rotate(120)"/><use href="#swirl" transform="rotate(240)"/></g><g class="i"><use href="#swirl"/><use href="#swirl" transform="rotate(120)"/><use href="#swirl" transform="rotate(240)"/></g></svg></div><svg class="st" viewBox="-100 -100 200 200"><defs><path id="star" d="M0 -9L2.5 -3L9 -2.8L3.9 1.3L5.7 7.8L0 4L-5.7 7.8L-3.9 1.3L-9 -2.8L-2.5 -3Z"/></defs><use href="#star" transform="translate(0 -70)"/><use href="#star" transform="rotate(120) translate(0 -70)"/><use href="#star" transform="rotate(240) translate(0 -70)"/></svg></div>
   <div id="say">I'M OPEN!</div>
   <div id="mock"></div>
   <div id="word"><svg viewBox="-110 -70 220 140" aria-hidden="true"><path d="M112 0L58 9L90 29L51 28L52 46L26 42L10 53L-9 45L-33 53L-38 34L-78 43L-52 17L-110 17L-56 0L-110 -17L-52 -17L-77 -42L-38 -34L-33 -53L-9 -45L10 -53L26 -42L52 -46L50 -28L91 -30L58 -9Z"/></svg><b></b></div>
@@ -1420,11 +1409,18 @@ function trade(a,b){
     const [s,d]=rimDist(a)>rimDist(b)?[a,b]:[b,a],mid=[(a.pos.x+b.pos.x)/2,(a.pos.z+b.pos.z)/2];toArc(s,arcSpot(d));toRim(d,mid);stat('switch0');return;
   }
   a.spot=[b.pos.x,b.pos.z];b.spot=[a.pos.x,a.pos.z];for(const p of [a,b]){noRoute(p);p.spotT=2.1;p.quick=1.9;p.cutT=0}stat('switch'+a.team);const m=guardOf(you);if(a.team===1&&(a===m||b===m))askSwitch(m,a===m?b:a,'trade')}
+function passScreen(from,to,third){
+  if(from.shoot||from.stun>0||rimDist(to)<4||game.clock<4)return false;
+  const m=human(you)?guardOf(you):null,ok=third&&third.stun<=0&&!third.shoot,off=ok&&m!==to&&(m===third||rnd()<.5),T=off?third:to;
+  if(dXZ(from.pos,T.pos)>7.5)return false;
+  startScreen(from,T,!off);game.scr.pop=rnd()<.5;stat(off?'passscr_off':'passscr_on');if(T===m)stat('passscr_you');return true;
+}
 function flow(from,to){
   if(game.mode!=='match'||!game.cleared||post||game.scr||game.dho)return;
   const third=mates(from.team).find(p=>p!==from&&p!==to),ai=p=>p&&!human(p)&&p.stun<=0;
   if(from.team===0&&third&&(third.cns>0||third.slam>0))return;
   if(!ai(from)){if(ai(third)&&third.cutT<=0&&!third.route&&rnd()<.4){third.cutT=1.7;third.cx=third.pos.x>0?.9:-.9;stat('thirdcut')}return}
+  if(from.team&&rnd()<.42&&passScreen(from,to,third))return;
   if(from.shoot||rnd()>(from.team?.6:.8))return;
   {const k=rnd()+(from.team?.12:0),sx=from.pos.x>=0?1:-1;   /* what the passer does next also varies */
     if(k<.16&&ai(from)&&dXZ(from.pos,to.pos)<6.5&&rimDist(to)>4){startScreen(from,to,true);game.scr.pop=rnd()<.5;stat('next_screen');return}   /* follows the pass and screens */
@@ -1436,6 +1432,8 @@ function flow(from,to){
 }
 /* is the lane clear both to where a teammate is and to where the ball will meet them */
 const safe=(p,m)=>{if(passKind(p,m)==='over')return true;const t=Math.max(.22,dXZ(p.pos,m.pos)/14);return laneClear(p,m.pos,.8)&&laneClear(p,{x:m.pos.x+m.vel.x*t,z:m.pos.z+m.vel.z*t},.8)};
+/* nobody but his own defender between him and the rim */
+const alone=p=>P.every(q=>{if(q.team===p.team||q===guardOf(p))return true;const x=RIM.x-p.pos.x,z=RIM.z-p.pos.z,t=clamp(((q.pos.x-p.pos.x)*x+(q.pos.z-p.pos.z)*z)/(x*x+z*z||1),0,1);return Math.hypot(p.pos.x+x*t-q.pos.x,p.pos.z+z*t-q.pos.z)>.6});
 function laneClear(a,b,min){
   for(const q of P){if(q.team===a.team)continue;
     const ax=a.pos.x,az=a.pos.z,bx=b.x-ax,bz=b.z-az,l2=bx*bx+bz*bz||1;
@@ -1751,9 +1749,16 @@ function aiHandler(p,dt){
     if(c.st!=='use')return;
     const [nx,nz]=across(p),wx=c.x+nx*c.side*.85,wz=c.z+nz*c.side*.85;
     if(c.t<.75&&Math.hypot(wx-p.pos.x,wz-p.pos.z)>.5){moveTo(p,wx,wz,5.2);return}
-    p.driving=true;
+    if(!c.plan)c.plan=d>3.2&&d<7.9&&rnd()<(p.team?.15:.42)?'shoot':'drive';
+    if(c.plan==='shoot'&&od>(p.team?1.3:1.15)){stat('scrshot'+p.team);startShot(p);return}
+    if(!p.driving){stat('scrdrive'+p.team);if(p.team)p.boostT=.35}p.driving=true;
   }
-  if(c&&!c.on&&!c.sw&&c.st==='use'&&c.t>.25&&nearestDef(c.T)[0]>1.25&&laneClear(p,c.T.pos,.5)&&rnd()<6*dt){stat('scrpass'+p.team);pass(p,c.T);return}
+  /* a screen away from the ball: mostly he waits for the runner to come open; at times he uses the moment himself, with a shot or a drive */
+  if(c&&!c.on&&!c.sw&&c.st==='use'&&!c.plan){const r=rnd();c.plan=r<.6?'pass':r<.8?'shoot':'drive'}
+  if(c&&!c.on&&!c.sw&&c.st==='use'&&c.t>.25&&(c.plan==='pass'||c.t>.9)&&nearestDef(c.T)[0]>1.25&&laneClear(p,c.T.pos,.5)&&rnd()<6*dt){stat('scrpass'+p.team);pass(p,c.T);return}
+  if(c&&!c.on&&c.st==='use'&&!p.driving){
+    if((c.plan==='shoot'||c.t>.75)&&c.t>.2&&od>1.15&&d>2.8&&d<7.8){stat('offshot'+p.team);startShot(p);return}
+    if((c.plan==='drive'||c.t>.95)&&c.t>.2&&d<8.8&&alone(p)){const g=guardOf(p);if(!human(g))g.slowT=Math.max(g.slowT,.32);stat('offdrive'+p.team);p.driving=true;p.boostT=.45;return}}   /* his defender peeks at the screen and is a step late */
   if(c&&!c.on&&!p.driving&&game.clock>3&&(c.st!=='use'||c.t<1)){p.want=0;return}   /* let the screen develop */
   if(p.team===0&&human(you)&&you.rollT>0&&you!==p&&rimDist(you)<4.5&&od<1.4&&nearestDef(you)[0]>1.2&&laneClear(p,you.pos,.5)&&rnd()<4*dt){pass(p,you);return}
   if(p.holdT>.4){const m=mates(p.team).find(m=>m!==p&&m.postT>0&&laneClear(p,m.pos,.3));if(m&&rnd()<(p.team?1.2:2.2)*dt){stat('feedpost');pass(p,m);return}}
@@ -1969,9 +1974,15 @@ function hitScreen(q,S){
   if(human(q)){c.T.scrd=2;c.T.boostT=1;if(!(q.tough>0)){q.slowT=1.25;dizzy()}shake=.25;buzz(30);pop('SCREENED!','Get back to your matchup',"#ff8a7a")}
   else if(human(S)){buzz(20);pop('GOOD SCREEN!','Roll to the rim and call for it',"#38e07b")}
 }
+/* the stick, or the letter keys */
+const stick=()=>{const k=input.keys;return [input.jx+(k.KeyD?1:0)-(k.KeyA?1:0),input.jy+(k.KeyW?1:0)-(k.KeyS?1:0)]};
+/* Who you would screen for: the teammate the stick points at, else the nearest. Whoever has the ball, or is about to catch it, gets a ball screen, the other one a screen away from the ball. */
+const withBall=()=>ball.holder||ball.pass&&ball.pass.to;
 function screenMate(){
-  if(game.mode!=='match'||game.offense!==0||!ball.holder||ball.holder===you||!game.cleared)return null;
-  let b=3.6,m=null;for(const q of mates(0)){if(q===you)continue;const d=dXZ(q.pos,you.pos);if(d<b){b=d;m=q}}return m;
+  const h=withBall();if(game.mode!=='match'||game.offense!==0||!h||h===you||h.team||h.shoot||!game.cleared||you.stun>0)return null;
+  const a=mates(0).filter(q=>q!==you&&q.stun<=0&&!q.shoot),[jx,jy]=stick(),aim=Math.hypot(jx,jy)>.3,x=Math.cos(yaw)*jx-Math.sin(yaw)*jy,z=-Math.sin(yaw)*jx-Math.cos(yaw)*jy;
+  const v=q=>{const dx=q.pos.x-you.pos.x,dz=q.pos.z-you.pos.z,d=Math.hypot(dx,dz)||1;return aim?(dx*x+dz*z)/d:-d};
+  return a.sort((p,q)=>v(q)-v(p))[0]||null;
 }
 /* the teammate who would come: the nearer one who can, or nobody while you are in the air, posting up or still have to clear */
 function screener(){
@@ -1992,13 +2003,13 @@ function actScreen(){
   if(game.phase!=='play')return;
   if(ball.holder===you&&game.offense===0){callScreen();return}
   if(game.scr&&game.scr.S===you){endScreen();return}
-  const m=screenMate();if(!m){pop('TOO FAR','Get closer to a teammate',"#ffd23f");return}
-  const on=ball.holder===m;game.scr=null;startScreen(you,m,on);pop(on?'ON-BALL SCREEN':'OFF-BALL SCREEN','',"#ffd23f");
+  const m=screenMate();if(!m){pop(game.cleared?'NO SCREEN HERE':'CLEAR IT FIRST','',"#ffd23f");return}
+  const on=withBall()===m;game.scr=null;game.dho=null;startScreen(you,m,on);game.scr.call=true;stat(on?'myscr_on':'myscr_off');buzz(12);pop(on?'ON-BALL SCREEN':'OFF-BALL SCREEN','For '+'AB'[side.indexOf(m)],"#ffd23f");
 }
 function aiOffBall(p,dt){
   const c=game.scr;
   if(c&&c.S===p){if(c.st==='go')moveTo(p,c.x,c.z,5);const g=guardOf(c.T);faceTo(p,g.pos.x,g.pos.z);return}
-  if(c&&c.T===p){if(c.st==='use')moveTo(p,c.D[0],c.D[1],5.7);faceTo(p,ball.pos.x,ball.pos.z);p.spot=c.D;p.spotT=1.5;return}
+  if(c&&c.T===p&&c.D){if(c.st==='use')moveTo(p,c.D[0],c.D[1],5.7);faceTo(p,ball.pos.x,ball.pos.z);p.spot=c.D;p.spotT=1.5;return}
   if(game.dho&&game.dho.m===p&&ball.holder===game.dho.h){moveTo(p,ball.holder.pos.x,ball.holder.pos.z,5.6);faceTo(p,ball.pos.x,ball.pos.z);return}
   if(p.cutT>0)noRoute(p);
   if(p.route){
@@ -2182,7 +2193,7 @@ function update(dt){
   /* integrate players */
   for(const p of P){
     const acc=p.you?(sprintT>0&&game.offense===0?17.5:16):11;
-    const slow=p.slowT>0?.28:p.boostT>0?1.3:1,go=p.want&&!(p.rec>0&&p.jy<=0),fast=inPlay(p)?1.1:1;want.set(go?p.dx*slow*fast:0,0,go?p.dz*slow*fast:0);if(go&&!human(p)&&p.slowT<=0)runAround(p,want);
+    const slow=p.slowT>0?.28:p.boostT>0?1.3:1,go=p.want&&!(p.rec>0&&p.jy<=0),fast=inPlay(p)?1.1:1;want.set(go?p.dx*slow*fast:0,0,go?p.dz*slow*fast:0);if(go&&(!human(p)||game.scr&&game.scr.S===p&&game.scr.st==='go')&&p.slowT<=0)runAround(p,want);
     let ax=want.x-p.vel.x,az=want.z-p.vel.z;const al=Math.hypot(ax,az),lim=Math.min(acc*dt,al*(1-Math.exp(-dt*13)))*(p.jy>0?.25:1);   /* quick push, soft arrival */
     if(al>lim){ax*=lim/al;az*=lim/al}
     p.vel.x+=ax;p.vel.z+=az;
@@ -2211,9 +2222,9 @@ function update(dt){
 /* v: where p wants to run. Bends it past a teammate (and, for a player running a pattern, past anyone in the way) before they meet; head on, both keep right */
 function runAround(p,v){
   const s=Math.hypot(v.x,v.z);if(s<1.2||p.jy>0||p.shoot||p.dv)return;
-  const D=game.dho,c=game.scr,run=p.team===game.offense&&ball.holder!==p&&!!(p.route||p.cutT>0||c&&c.T===p);let k=0;
+  const D=game.dho,c=game.scr,run=p.team===game.offense&&ball.holder!==p&&!!(p.route||p.cutT>0||c&&(c.T===p||c.S===p&&c.st==='go'));let k=0;
   for(const o of P){
-    if(o===p||D&&(D.h===p&&D.m===o||D.h===o&&D.m===p)||o.fallT>0)continue;const own=o.team===p.team;if(!own&&!run)continue;
+    if(o===p||D&&(D.h===p&&D.m===o||D.h===o&&D.m===p)||o.fallT>0)continue;const own=o.team===p.team;if(!own&&!run||c&&c.S===p&&o===guardOf(c.T))continue;
     const dx=o.pos.x-p.pos.x,dz=o.pos.z-p.pos.z,d=Math.hypot(dx,dz);if(d>2.4||d<1e-3)continue;
     const rx=v.x-o.vel.x,rz=v.z-o.vel.z,t=clamp((dx*rx+dz*rz)/(rx*rx+rz*rz+.01),0,.8);if(t<=0)continue;
     const cx=dx-rx*t,cz=dz-rz*t,cd=Math.hypot(cx,cz),need=planted(o)?.68:own?.9:.78;if(cd>=need)continue;
@@ -2736,7 +2747,7 @@ function updateHUD(){
   const d=rimDist(you),near=(id,k)=>has&&(you.shoot?you.shoot.kind===k:attacking()||d<finishRange(you,k)+(placed[id]>=0?.25:0));put('bLay',near('bLay','lay')?7:-1);put('bDunk',near('bDunk','dunk')?6:-1);
   lbl('bLay',post?'DROP\nLAYUP':you.shoot&&you.shoot.kind==='lay'?{rev:'REVERSE',jelly:'JELLY',uu:'UP &\nUNDER',high:'HIGH\nGLASS'}[layupPick()]:'LAYUP',has&&!you.shoot&&!attacking()&&rimDist(you)>finishRange(you,'lay'));lbl('bDunk',post?'DROP\nDUNK':'DUNK',has&&!you.shoot&&!attacking()&&rimDist(you)>finishRange(you,'dunk'));
   const off0=!has&&off&&game.mode==='match',onb=has&&off&&game.mode==='match'&&!you.shoot&&!post,scr=off0?game.scr&&game.scr.S===you:myScreen();put('bScreen',off0||onb?2:-1);$('bScreen').classList.toggle('act',!!scr);
-  if(off0||onb)lbl('bScreen','SCREEN',!scr&&!(off0?screenMate():screener()));
+  if(off0||onb){const m=off0?screenMate():screener();lbl('bScreen',off0&&(scr||m)?'SCREEN'+($('btns').classList.contains('pc')?' ':'\n')+'AB'[side.indexOf(scr?game.scr.T:m)]:'SCREEN',!scr&&!m)}
   const dfn=!off&&match&&!has&&game.phase==='play',w=dfn?def0.sw:null;put('bFollow',dfn?2:-1);$('bFollow').classList.toggle('act',!!def0.follow);
   put('bStay',w?3:-1);put('bSwitch',w?4:-1);if(w){lbl('bStay','STAY\n'+guardOf(you).num);lbl('bSwitch','SWITCH\n'+w.o.num)}
   const run=has?'DRIVE':off&&game.mode==='match'?'CUT':'SPRINT';lbl('bSprint',sprintT<=0&&sprintCD>0?Math.ceil(sprintCD)+'':run,sprintT<=0&&(sprintCD>0||dead_()));$('bSprint').classList.toggle('act',sprintT>0);
@@ -2929,14 +2940,30 @@ void main(){
   o=mix(o,vec3(.96,.95,.93),step(abs(fract(a)-.5),.42*(l-st))*step(.675,rn(c0*3.1+sd))*.85);}
  gl_FragColor=vec4(o,1.);}`});
 const inkS=new THREE.Scene(),inkC=new THREE.OrthographicCamera(-1,1,1,-1,0,1);{const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),inkMat);m.frustumCulled=false;inkS.add(m);inkS.autoUpdate=false}
-function sizeInk(){const v=renderer.getDrawingBufferSize(new THREE.Vector2());rt.setSize(v.x,v.y);inkMat.uniforms.px.value.set(1/v.x,1/v.y);inkMat.uniforms.res.value.copy(v);inkMat.uniforms.k.value=Math.min(v.x,v.y)/520}
+function sizeInk(){const v=renderer.getDrawingBufferSize(new THREE.Vector2());rt.setSize(v.x,v.y);for(const t of [rtS,soft,soft2])t.setSize(Math.ceil(v.x/2),Math.ceil(v.y/2));inkMat.uniforms.px.value.set(1/v.x,1/v.y);inkMat.uniforms.res.value.copy(v);inkMat.uniforms.k.value=Math.min(v.x,v.y)/520}
 for(const p of ALL)for(const m of p.mats)m.opacity=.95;fpMat.opacity=.95;   /* .95 marks a player for the ink pass */
 /* a shadow only marks the floor in the alpha channel; the screen pass darkens marked floor by a tenth */
 for(const p of ALL){p.shadow.scale.set(1.25,1,.8);p.shadow.material.color.set(INK)}
 Object.assign(ring.material,{blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.OneFactor});
 /* each body in the coarsest copy whose steps stay below a pixel from here */
 function pickLod(cam){const k=canvas.height/(2*Math.tan(cam.fov*PI/360)),e=cam.matrixWorld.elements;for(const p of ALL){const g=(p.skin3||(p.skin3=p.mesh.children.find(o=>o.isSkinnedMesh))).geometry,L=g.userData.lod,px=k/Math.max(.1,Math.hypot(e[12]-p.pos.x,e[14]-p.pos.z)-.4);let i=L.length-1;while(i&&L[i][2]*px>1)i--;g.setDrawRange(L[i][0],L[i][1])}}
-function printPage(cam,all){you.mesh.visible=!!all;scene.updateMatrixWorld();pickLod(cam);renderer.setRenderTarget(rt);renderer.render(scene,cam);renderer.setRenderTarget(null);renderer.render(inkS,inkC)}
+/* The soft picture is cheaper than the sharp one: drawn, inked and spread out at half size, then laid over the screen */
+let daze=0,softOk=false;const half=()=>new THREE.WebGLRenderTarget(8,8,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false,stencilBuffer:false}),soft=half(),soft2=half();
+const rtS=new THREE.WebGLRenderTarget(8,8,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});rtS.depthTexture=new THREE.DepthTexture(8,8,THREE.UnsignedIntType);
+const softMat=new THREE.ShaderMaterial({uniforms:{t:{value:soft.texture},r:{value:new THREE.Vector2()}},vertexShader:inkMat.vertexShader,depthTest:false,depthWrite:false,
+fragmentShader:`varying vec2 u;uniform sampler2D t;uniform vec2 r;vec3 g(float x,float y){return texture2D(t,u+vec2(x,y)*r).rgb;}
+void main(){gl_FragColor=vec4((g(0.,0.)*2.+(g(.5,0.)+g(-.5,0.)+g(0.,.5)+g(0.,-.5))*1.5+g(1.,0.)+g(-1.,0.)+g(0.,1.)+g(0.,-1.)+g(.71,.71)+g(-.71,.71)+g(.71,-.71)+g(-.71,-.71))/16.,1.);}`});
+const layMat=new THREE.ShaderMaterial({uniforms:{t:{value:soft2.texture}},vertexShader:inkMat.vertexShader,depthTest:false,depthWrite:false,fragmentShader:'varying vec2 u;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,u).rgb,1.);}'});
+const softS=new THREE.Scene(),layS=new THREE.Scene();for(const [S,M] of [[softS,softMat],[layS,layMat]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),M);m.frustumCulled=false;S.add(m);S.autoUpdate=false}
+/* d: how soft, 0 to 1. Run once before the first match, so that the first use does not stutter */
+function softPage(cam,d){
+  const U=inkMat.uniforms,v=U.res.value,W=v.x,H=v.y,k=U.k.value,w=rtS.width,h=rtS.height,to=(t,S,c)=>{renderer.setRenderTarget(t);renderer.render(S,c)};
+  const r=Math.max(d*5*k,1.8);softMat.uniforms.r.value.set(r/W,r/H);U.t.value=rtS.texture;U.d.value=rtS.depthTexture;v.set(w,h);U.px.value.set(1/w,1/h);U.k.value=k/2;
+  to(rtS,scene,cam);to(soft,inkS,inkC);to(soft2,softS,inkC);to(null,layS,inkC);
+  U.t.value=rt.texture;U.d.value=rt.depthTexture;v.set(W,H);U.px.value.set(1/W,1/H);U.k.value=k;
+}
+function printPage(cam,all){you.mesh.visible=!!all;scene.updateMatrixWorld();pickLod(cam);if(cam===camera&&(daze>.08||!softOk)){softOk=true;softPage(cam,daze);if(daze>.08)return}
+  renderer.setRenderTarget(rt);renderer.render(scene,cam);renderer.setRenderTarget(null);renderer.render(inkS,inkC)}
 /* a dunk is one press photo from the baseline: drawn once, then it is only a picture on the page */
 const photoCam=new THREE.PerspectiveCamera(40,1.5,.07,1500);
 /* side low, other side, behind the dunker, from above, under the net, from behind the board; d out from the rim toward the dunker, s to the side */
@@ -2970,8 +2997,8 @@ function freeSpot(bw,bh){
   for(let i=0;i<24;i++){const a=lerp(96,W-96,Math.random()),b=lerp(H*.2,H*.72,Math.random()),far=Math.min(1,Math.hypot((a-comic.wx)/W,(b-comic.wy)/H)*3);let v=far+Math.random()*.6;
     for(const r of box)v-=.004*Math.max(0,Math.min(a+bw,r.right)-Math.max(a-bw,r.left))*Math.max(0,Math.min(b+bh,r.bottom)-Math.max(b-bh,r.top));if(v>best){best=v;x=a;y=b}}
   return [x,y]}
-/* 4. a screen or a fall leaves you seeing swirls for a second */
-function dizzy(){const e=$('dizzy');if(game.phase==='menu')return;const W=innerWidth,H=innerHeight,m=Math.max(W,H);e.style.setProperty('--x',(W/m).toFixed(3));e.style.setProperty('--y',(H/m).toFixed(3));e.className='';void e.offsetWidth;e.className='on';comic.dizT=1.05;stat('dizzy')}
+/* a screen or a fall leaves you dazed: the picture goes soft for a second */
+function dizzy(){if(game.phase==='menu')return;comic.dizT=1;stat('dizzy')}
 function flare(hold,size){comic.upT=0;comic.hold=hold;comic.size=size}
 /* the picture stops for a blink on one flat colour. at: where the rays come from */
 function impact(at,team,sec){if(calmEyes)return;const q=tmpA.copy(at).project(camera);if(q.z>1||Math.abs(q.x)>1.25||Math.abs(q.y)>1.4)return;const U=inkMat.uniforms;U.hp.value.set(q.x*.5+.5,q.y*.5+.5);U.hc.value.set(team?'#d81f3a':'#1f5ff0');U.hr.value.set(team?'#5a0c26':'#ffc933');comic.imp=1;comic.freeze=sec}
@@ -3035,7 +3062,8 @@ function drawComic(raw,dt){
     let bx=null;for(const p of P)if(p.team===1&&p.stun<=0&&unseen(p.pos)<0){const q=tmpB.copy(p.pos).setY(1.7).project(camera),X=(q.x*.5+.5)*W;if(q.z<1&&(bx===null||Math.abs(X-x)<Math.abs(bx-x)))bx=X}
     const r=bx===null?0:clamp((bx-x)/(W*.4),-1,1);m.style.setProperty('--t',(46+r*30).toFixed(0)+'%');m.style.setProperty('--r',(Math.random()*10-5).toFixed(1)+'deg');m.className='';void m.offsetWidth;m.className='on'}
   if(comic.mockT>0&&((comic.mockT-=raw)<=0||game.phase==='count'||game.phase==='menu')){comic.mockT=0;$('mock').className=''}
-  if(comic.dizT>0&&((comic.dizT-=raw)<=0||game.phase==='count'||game.phase==='menu')){comic.dizT=0;$('dizzy').className=''}
+  if(comic.dizT>0&&((comic.dizT-=raw)<=0||game.phase==='count'||game.phase==='menu'))comic.dizT=0;
+  daze=comic.dizT>0?sm((1-comic.dizT)/.1)*sm(comic.dizT/.5):0;
   if(comic.sayP){const p=comic.sayP,q=tmpB.copy(p.pos).setY(2.55+.1*dXZ(p.pos,you.pos)*.5).project(camera),W=innerWidth,H=innerHeight,x=(q.x*.5+.5)*W,y=(.5-q.y*.5)*H;comic.sayT-=raw;
     const on=comic.sayT>0&&(comic.sayH||isOpen(p)&&!you.shoot)&&game.phase==='play'&&q.z<1&&x>W*(comic.sayH?.12:.2)&&x<W*(comic.sayH?.86:.7)&&y>H*.27&&y<H*.6;e.className=on?'on':'';if(on)e.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(${comic.sayX.toFixed(0)}%,-100%)`;if(comic.sayT<=0){comic.sayP=null;if(comic.sayH){comic.sayH=false;e.className='';e.textContent="I'M OPEN!"}}}
   if(comic.snap>0&&(comic.snap-=raw)<=0&&comic.by){takePhoto(comic.by);const e=$('photo'),t=e.lastElementChild.style;e.lastElementChild.textContent=comic.poster||'THWAM!';if(comic.cut)keepShot(comic.cut[0],comic.poster||'THWAM!',e.firstElementChild,comic.fx);comic.poster='';const l=Math.random()<.5,u=Math.random()<.5;t.left=l?'-14px':'auto';t.right=l?'auto':'-14px';t.top=u?'-20px':'auto';t.bottom=u?'auto':'-22px';t.transform=`rotate(${(Math.random()*20-10).toFixed(1)}deg)`;e.className='on';comic.photoT=1.25;$('word').className='';comic.wordT=0}
@@ -3088,7 +3116,7 @@ function frame(now){
   updateVisuals(dt);
   drawComic(Math.min(.05,raw/1000),dt);
 }
-window.__game={greenZone,tease,dizzy,spent,get fakes(){return fakes},checking,hasBall,music,mixSound,get AC(){return AC},get OUT(){return OUT},plus,impact,keepShot,drawPage,endGame,scoreShot,inkMat,set sprintT(v){sprintT=v},cheer,hype,drv,get combo_(){return combo},unseen,blindRisk,actPass,upgrade:upgradeLayup,nextDunk,DUNKS,countIn,comic,drawComic,sfx,swat,startShoot:startShot,blockMode,get box(){return box},run,actJump,get heat(){return heat},set heat(v){heat=v},rel,startFinish,dive,divePoint,canDive,hoop,actBox,lastMove,actFollow,actStay,actSwitch,def0,pace,keepPace,sun,get dribbled(){return dribbled},get rot(){return rot},get post(){return post},actPost,get pump(){return pump},ST,aiDefense,game,ball,P,you,update,updateVisuals,render:()=>renderer.render(scene,camera),startGame,actShootDown,actShootUp,actPass,actMove,actFinish,actSprint,combo,clearLine,BUF,audioInit,actScreen,placeCheck,pass,prac,startPractice,ALL,hud:updateHUD,input,camera,scene,renderer,get yaw(){return yaw},set yaw(v){yaw=v}};
+window.__game={greenZone,set daze(v){comic.dizT=v},side,screenMate,tease,dizzy,spent,get fakes(){return fakes},checking,hasBall,music,mixSound,get AC(){return AC},get OUT(){return OUT},plus,impact,keepShot,drawPage,endGame,scoreShot,inkMat,set sprintT(v){sprintT=v},cheer,hype,drv,get combo_(){return combo},unseen,blindRisk,actPass,upgrade:upgradeLayup,nextDunk,DUNKS,countIn,comic,drawComic,sfx,swat,startShoot:startShot,blockMode,get box(){return box},run,actJump,get heat(){return heat},set heat(v){heat=v},rel,startFinish,dive,divePoint,canDive,hoop,actBox,lastMove,actFollow,actStay,actSwitch,def0,pace,keepPace,sun,get dribbled(){return dribbled},get rot(){return rot},get post(){return post},actPost,get pump(){return pump},ST,aiDefense,game,ball,P,you,update,updateVisuals,render:()=>renderer.render(scene,camera),startGame,actShootDown,actShootUp,actPass,actMove,actFinish,actSprint,combo,clearLine,BUF,audioInit,actScreen,placeCheck,pass,prac,startPractice,ALL,hud:updateHUD,input,camera,scene,renderer,get yaw(){return yaw},set yaw(v){yaw=v}};
 requestAnimationFrame(frame);
 }
 </script>
