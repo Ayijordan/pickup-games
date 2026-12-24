@@ -252,7 +252,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--y);outline-offset:2
   <div id="plus" aria-hidden="true"><svg viewBox="-110 -70 220 140"><path d="M112 0L58 9L90 29L51 28L52 46L26 42L10 53L-9 45L-33 53L-38 34L-78 43L-52 17L-110 17L-56 0L-110 -17L-52 -17L-77 -42L-38 -34L-33 -53L-9 -45L10 -53L26 -42L52 -46L50 -28L91 -30L58 -9Z"/></svg><b></b><small></small></div>
   <div id="cnt" aria-hidden="true"></div>
   <div id="photo"><canvas width="960" height="640"></canvas><b>THWAM!</b></div>
-  <div id="score"><div class="tm a" id="ta"><span id="la">YOU</span><b id="sa">0</b></div><div id="clk"><b id="sc">12</b><small id="tgt">to 21</small></div><div class="tm b" id="tb"><b id="sb">0</b><span id="lb">THEM</span></div></div>
+  <div id="score"><div class="tm a" id="ta"><span id="la">YOU</span><b id="sa">0</b></div><div id="clk"><b id="sc">12</b><small id="tgt">to 21</small></div><div class="tm b" id="tb"><b id="sb">0</b><span id="lb">OPP</span></div></div>
   <div id="chip"></div>
   <canvas id="radar" width="240" height="180"></canvas>
   <div id="box" class="t"></div>
@@ -2679,7 +2679,7 @@ function updateHUD(){
 }
 function updateScore(){
   const m=game.mode,set=(a,b,c,d,e,f)=>{$('la').textContent=a;$('sa').textContent=b;$('sb').textContent=c;$('lb').textContent=d;$('tgt').textContent=e;if(f!==undefined)$('sc').textContent=f};
-  if(m==='match')set('YOU',game.score[0],game.score[1],'THEM',clockText());
+  if(m==='match')set('YOU',game.score[0],game.score[1],'OPP',clockText());
   else if(m==='solo')set('MADE',prac.mk,prac.att,'SHOTS','streak',prac.streak);
   else set('YOU',prac.mk,prac.stop,'STOPS','FG',prac.att?Math.round(prac.mk/prac.att*100)+'%':'0%');
 }
