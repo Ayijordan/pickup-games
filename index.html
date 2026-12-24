@@ -1041,7 +1041,7 @@ function newShot(p,kind,tag){
   ball.holder=null;ball.pass=null;ball.lastTeam=p.team;ball.ignore=p;ball.swat=null;ball.ignoreT=.45;ball.inNet=false;ball.lastKind='shot';
   ball.shot={team:p.team,pts:isOut(p.pos.x,p.pos.z)?2:1,cleared:game.cleared,by:p,age:0,rim:false,board:false,scored:false,kind,tag,late:game.mode==='match'&&game.phase!=='play'};
   if(p.you){mine=ball.shot;if(game.cleared&&!ball.shot.late)box.fga++}
-  ball.shot.from=p.gotFrom&&p.holdT<4&&p.gotFrom.team===p.team?p.gotFrom:null;p.shoot=null;p.follow=.5;p.jf=0;tryShot(p);if(kind!=='dunk')sfx.shoot(vol(p.pos));
+  ball.shot.from=p.gotFrom&&p.holdT<4&&p.gotFrom.team===p.team?p.gotFrom:null;p.shoot=null;p.follow=.5;p.jf=p.lf=0;tryShot(p);if(kind!=='dunk')sfx.shoot(vol(p.pos));
 }
 function tryShot(p){if(game.mode==='match'||!p.you)return;prac.att++;prac.pend=true;updateScore()}
 /* throw the ball from start so that it would pass through T */
@@ -1141,19 +1141,20 @@ function nextDunk(p){const b=bags[p.you?0:p.team?2:1];if(!b.length){b.push(...Ob
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 function twist(p){const s=p.shoot;if(!s)return 0;
   if(s.dk==='spin'){const a=s.jt*.35,b=s.jt+.7*(s.T-s.jt);return s.hand*2*PI*sm(clamp((s.t-a)/(b-a),0,1))}
-  return s.kind==='jelly'?-s.hand*.4*Math.sin(PI*layK(s)):0}
+  return s.kind==='jelly'?-s.hand*(p.you?.16:.4)*Math.sin(PI*layK(s)):0}
 const layK=s=>clamp((s.t-s.t0)/(s.T-s.t0),0,1);
 /* how long the other hand stays on the ball, 1 to 0, and which hand finishes (1 right, -1 left) */
-const guide=s=>s.kind==='uu'?1-sm((layK(s)-.6)/.2):1-sm((layK(s)-.34)/.24),lastHand=s=>s.kind==='uu'&&layK(s)>.5?s.s:s.hand;
+const guide=s=>{const k=layK(s);return 1-sm(s.kind==='uu'?(k-.6)/.2:s.kind==='lay'?(k-.64)/.2:s.kind==='jelly'?(k-.52)/.2:(k-.34)/.24)},lastHand=s=>s.kind==='uu'&&layK(s)>.5?s.s:s.hand;
 function startFinish(p,kind){
   if(ball.holder!==p||p.shoot)return false;
   const d=rimDist(p);if(d>finishRange(p,kind))return false;
   const dunk=kind==='dunk',dx=p.pos.x-RIM.x,dz=Math.max(.4,p.pos.z-RIM.z),l=Math.hypot(dx,dz),r=dunk?(human(p)?.6:.36):1.15;
-  const x1=RIM.x+dx/l*r,z1=RIM.z+dz/l*r,go=Math.hypot(x1-p.pos.x,z1-p.pos.z);
-  const T=dunk?clamp(go/5.2,.64,.76):clamp(go/4.8,.46,.62);
-  p.shoot={kind,t:0,t0:0,T,ideal:T,two:false,wm:false,jt:T-(dunk?.46:.3),jumped:false,x0:p.pos.x,z0:p.pos.z,cx:(p.pos.x+x1)/2,cz:(p.pos.z+z1)/2,x1,z1,
+  const you_=human(p)&&!dunk,hd=Math.abs(dx)>.35?Math.sign(dx):((human(p)?ball.side:p.hs1)||1),an=you_?hd*Math.max(Math.abs(Math.atan2(dx,dz)),.62):Math.atan2(dx,dz);
+  const x1=RIM.x+Math.sin(an)*r,z1=RIM.z+Math.cos(an)*r,go=Math.hypot(x1-p.pos.x,z1-p.pos.z);
+  const T=dunk?clamp(go/5.2,.64,.76):you_?clamp(go/4.7,.57,.66):clamp(go/4.8,.46,.62);
+  p.shoot={kind,t:0,t0:0,T,ideal:T,two:false,wm:false,jt:T-(dunk?.46:you_?.34:.3),jumped:false,x0:p.pos.x,z0:p.pos.z,cx:(p.pos.x+x1)/2,cz:(p.pos.z+z1)/2,x1,z1,
     auto:!human(p)&&!dunk&&rnd()<.42};
-  {const s=p.shoot,x=p.pos.x-RIM.x;s.hand=Math.abs(x)>.35?Math.sign(x):((human(p)?ball.side:p.hs1)||1);   /* the hand away from the middle */
+  {const s=p.shoot;s.hand=hd;   /* the hand away from the middle */
     if(dunk){s.dk=nextDunk(p);stat('dk_'+s.dk+(p.you?'Y':p.team));s.wm=s.dk==='wm';s.two=s.dk==='back'||s.dk==='spin'||s.dk==='reg'&&(Math.hypot(p.vel.x,p.vel.z)<2.4||rnd()<.4)}
     else if(human(p)&&!post)s.auto=rnd()<.34}
   p.driving=false;
@@ -1180,7 +1181,7 @@ function upgradeLayup(p,pick){
   if(kind==='rev'){
     let s=-near;if(human(p)&&Math.abs(x)<.9){const w=Math.cos(yaw)*(input.jx+(input.keys.KeyD?1:0)-(input.keys.KeyA?1:0));if(Math.abs(w)>.2)s=Math.sign(w)}   /* from the middle you choose the side; from a side it is always the far one */
     sh.x1=s*1.05;sh.z1=RIM.z+.5;sh.cx=0;sh.cz=RIM.z+.25;sh.T=sh.t+.58;
-  }else if(kind==='jelly'){const s=-near;sh.x1=RIM.x+s*.75;sh.z1=RIM.z+.9;sh.cx=RIM.x-s*.35;sh.cz=(p.pos.z+sh.z1)/2;sh.T=sh.t+.5}
+  }else if(kind==='jelly'){const s=sh.hand;sh.x1=RIM.x+s*.86;sh.z1=RIM.z+.72;sh.cx=(p.pos.x+sh.x1)/2+s*.22;sh.cz=(p.pos.z+sh.z1)/2+.1;sh.T=sh.t+(human(p)?.55:.5)}   /* it stays on its own side of the rim */
   else if(kind==='high'){const l=Math.hypot(x,p.pos.z-RIM.z)||1;sh.x1=RIM.x+x/l*1.3;sh.z1=RIM.z+Math.max(.5,(p.pos.z-RIM.z)/l*1.3);sh.cx=(p.pos.x+sh.x1)/2;sh.cz=(p.pos.z+sh.z1)/2;sh.T=sh.t+.48}
   else{   /* shows it on one side, brings it under and finishes on the other */
     const s=-near;sh.s=s;sh.x1=s*.95;sh.z1=RIM.z+.75;sh.cx=-s*.75;sh.cz=RIM.z+1.05;sh.T=sh.t+.68;
@@ -1247,28 +1248,28 @@ function swat(p,q,good){
   stat('blk'+q.team);pop(q.team===0?'BLOCK!':'BLOCKED!','',q.team===0?'#38e07b':'#ff8a7a');sfx.block(vol(q.pos));if(q.you||p.you)buzz(40);
 }
 /* kiss the ball off the board, then drop it through (or near) T */
-function bank(start,T,tIn,tOut,up){
-  const b=new V3(clamp(start.x*.35,-.32,.32),RIM.y+(up||.38),BZ+BR);
+function bank(start,T,tIn,tOut,up,jelly){   /* jelly: the side it comes from; it turns off the board into the ring */
+  const b=new V3(jelly?jelly*.4:clamp(start.x*.35,-.32,.32),RIM.y+(up||.38),BZ+BR);
   ball.pos.copy(start);ball.vel.subVectors(b,start).divideScalar(tIn);ball.vel.y+=.5*G*tIn;
-  ball.shot.bank={T,t:tOut};
+  ball.shot.bank={T,t:tOut,hook:jelly?2.7*(T.x-b.x)/(tOut*tOut):0};
 }
 function finishLayup(p){
   const sh=p.shoot,kind=sh.kind,fancy=kind!=='lay',[c,q]=nearestDef(p,null,true),up=q&&!human(q)&&q.jy>.12;
   if(blockTry(p))return;
   if(sh.dbl)p.flop=1;
   stat('att'+p.team+'L');
-  if(up&&c<1.15&&rnd()<({rev:.12,jelly:.12,uu:.12,high:.05}[kind]||.3)){swat(p,q);return}
+  if(up&&c<1.15&&rnd()<({rev:.12,jelly:.05,uu:.12,high:.05}[kind]||.3)){swat(p,q);return}
   let k=c<.9?.52:c<1.5?.66:c<2.2?.8:.9;
   const wall=P.some(o=>o.team!==p.team&&o.wall&&dXZ(o.pos,p.pos)<1.75);if(up&&c<1.5)k-=.08;else if(wall)k-=.1;
-  k=fancy&&!sh.free?(c<1.5?k+(kind==='high'?.13:.17):k-(kind==='high'?.11:.08)):k;
+  k=fancy&&!sh.free?(c<1.5?k+(kind==='high'?.13:kind==='jelly'&&human(p)?.24:.17):k-(kind==='high'?.11:.08)):k;
   const ok=rnd()<k,start=ball.pos.clone();if(!ok&&human(p))p.flop=1;stat('ly_'+kind+(kind==='lay'?sh.hand<0?'L':'R':'')+(p.you?'Y':p.team));p.vel.set((sh.x1-sh.cx)/(sh.T-sh.t0)*.8,0,(sh.z1-sh.cz)/(sh.T-sh.t0)*.8);   /* leaves the hand where the hand is, and the run carries on through the landing */
   clearOfRim(start,.8);start.y=Math.min(start.y,2.85);
   const T=RIM.clone();
   if(ok){T.x+=gauss()*.012;T.z+=gauss()*.012}
   else{const tx=RIM.x-start.x,tz=RIM.z-start.z,l=Math.hypot(tx,tz)||1,o=(rnd()<.6?1:-1)*(.25+rnd()*.05),w=(rnd()-.5)*.24;T.x+=tx/l*o-tz/l*w;T.z+=tz/l*o+tx/l*w}
   if(wall)stat('w'+p.team+(ok?'mk':'ms'));if(wall&&!ok&&you.wall&&p.team===1)setTimeout(()=>pop('GOOD HELP!','',"#38e07b"),60);
-  newShot(p,kind,wall?(p.team===0?'TOUGH FINISH!':''):fancy?NAME[kind]+'!':sh.hand<0?'LEFT HAND LAYUP!':'RIGHT HAND LAYUP!');kind==='high'?bank(start,T,.52,.5,.8):bank(start,T,.42,.31);
-  if(fancy){ball.spinAxis.set(0,1,.2);ball.spin=20;ball.square=false}else backSpin(RIM.x-start.x,RIM.z-start.z,7);
+  newShot(p,kind,wall?(p.team===0?'TOUGH FINISH!':''):fancy?NAME[kind]+'!':sh.hand<0?'LEFT HAND LAYUP!':'RIGHT HAND LAYUP!');kind==='high'?bank(start,T,.52,.5,.8):kind==='jelly'?bank(start,T,.44,.46,.6,sh.hand):bank(start,T,.42,.31);if(human(p))p.lf=lastHand(sh);
+  if(fancy){ball.spinAxis.set(0,1,kind==='jelly'?.55:.2);ball.spin=kind==='jelly'?-22*sh.hand:20;ball.square=false}else backSpin(RIM.x-start.x,RIM.z-start.z,7);
 }
 /* a dunk in three beats: gather low, cock the ball back on the way up, throw it down. g and a run 0 to 1 before and after take-off. */
 const dunkBeat=s=>{const g=clamp(s.t/s.jt,0,1),a=clamp((s.t-s.jt)/(s.T-s.jt),0,1),w=clamp((a-.64)/.36,0,1);return {g,a,cock:sm(a/.55),slam:w*w,wm:s.wm?mill(s):null}};
@@ -2278,7 +2279,8 @@ function holdBallAI(p,dt){
     if(!s.b0){const x=ball.pos.x-p.pos.x,z=ball.pos.z-p.pos.z;s.b0=[clamp(x*r.x+z*r.z,-.45,.45),clamp(x*f.x+z*f.z,-.1,.5),clamp((ball.pos.y-p.jy)/q,.4,2.4)]}
     let sd=lerp(.1,.2,u)*h,fw=lerp(.3,.36,u),y=lerp(1.12,2.44,u);
     if(s.kind==='high')y=lerp(1.12,2.54,u);
-    else if(s.kind==='jelly'){sd=h*(.1+.27*w);fw=.32+.06*w;y=lerp(1,2.44,u)-.14*w}
+    else if(s.kind==='jelly'){const b=sm(k/.44),c=sm((k-.4)/.6);sd=h*(.08+.4*b-.26*c);fw=.32+.06*w;y=1.05-.05*Math.sin(PI*b)+1.4*c}
+    else if(s.kind==='lay'){const b=sm((k-.2)/.4),c=sm((k-.5)/.5);sd=h*(-.08+.42*b-.14*c);y=1.02+.1*b+1.32*c}
     else if(s.kind==='rev'){sd=h*lerp(.26,-.02,u);fw=lerp(.32,.2,u);y=lerp(1.1,2.48,u)}
     else if(s.kind==='uu'){sd=lerp(-.25,.25,sm((k-.3)/.4))*(Math.sign(r.x*s.s)||1);fw=.3;y=2.08+.42*k-1.15*Math.sin(PI*clamp((k-.3)/.45,0,1))}
     const e=sm(k/.32);sd=lerp(s.b0[0],sd,e);fw=lerp(s.b0[1],fw,e);y=lerp(s.b0[2],y,e);
@@ -2303,8 +2305,9 @@ function finishHand(kind,k,h){
   if(kind==='high')return [h*lerp(.06,.14,u),lerp(-.28,.21,u),lerp(-.46,-.62,u)];
   if(kind==='uu'){const s=you.shoot&&you.shoot.s||1,a=sm(k/.36),b=sm((k-.36)/.27),c=sm((k-.6)/.4);return [lerp(-s*.2*a,s*.22,b),-.24+.36*a-.38*b+.44*c,lerp(-.48,-.56,c)]}
   if(kind==='rev')return [h*lerp(.28,-.14,u),lerp(-.28,.18,u),-.53];
-  if(kind==='jelly')return [h*(.05+.27*w+.05*u),lerp(-.29,.2,u)-.07*w,lerp(-.45,-.6,u)];
-  return [h*lerp(.06,.17,u),lerp(-.28,.2,u),lerp(-.46,-.58,u)];
+  const sweep=(a,b)=>sm((k-a)/(b-a));
+  if(kind==='jelly'){const b=sweep(0,.44),c=sweep(.4,1);return [h*(.08+.38*b-.26*c),-.27-.05*Math.sin(PI*b)+.55*c,-.5-.12*c]}   /* wide around, then a scoop */
+  const b=sweep(.2,.6),c=sweep(.5,1);return [h*(-.08+.43*b-.13*c),-.31+.09*b+.5*c,-.5-.12*c];   /* picked up in the middle, to the side, up */
 }
 /* Your own dribble. Places are given from where you stand: x right, y height, z ahead. */
 const myBall={go:0,vx:0,vz:0,x:.32,w:.5,at:new V3(),n:0,seat:0,up:false,was:new V3(),v:new V3(),e:new V3(),ev:new V3(),t:-1};   /* e: the ball never turns on the spot. What speed it had runs out softly when a move, a hold or a shot begins */
@@ -2369,7 +2372,7 @@ function placeHeld(){
       const s0=you.shoot,l0=s0.l0||(s0.l0=camera.worldToLocal(ball.pos.clone()));
       const b=camera.localToWorld(new V3().copy(l0).lerp(tmpA.set(two?0:innerWidth<innerHeight?.06:.12,-.2,-.54),sm(d.g*2.2)).lerp(s0.dk==='tom'?new V3(innerWidth<innerHeight?.12:.22,.25,-.43):s0.dk==='back'?new V3(0,.28,-.4):new V3(two?0:innerWidth<innerHeight?.08:.16,.17,-.49),s0.dk==='spin'?sm((d.a-.28)/.36):d.cock));if(d.wm){const a=2.3+d.wm.u*5,k=innerWidth<innerHeight?.62:1;b.lerp(camera.localToWorld(tmp.set((.12+.21*Math.cos(a))*k,-.04+.22*Math.sin(a),-.5+.07*Math.cos(a+.7))),d.wm.on)}b.lerp(tmp.set(RIM.x,RIM.y+.15,RIM.z),d.slam);b.y+=(s0.dk==='back'?.2:s0.dk==='tom'?.14:.07)*Math.sin(PI*d.slam);
       ball.pos.copy(b);return}
-    if(kd!=='jump'){const s=you.shoot,q=layK(s),l0=s.l0||(s.l0=camera.worldToLocal(ball.pos.clone())),[x,y,z]=finishHand(kd,q,s.hand);ball.pos.copy(camera.localToWorld(tmp.copy(l0).lerp(tmpA.set(x*(innerWidth<innerHeight?.7:1),y,z),sm(q/.32))));return}
+    if(kd!=='jump'){const s=you.shoot,q=layK(s),l0=s.l0||(s.l0=camera.worldToLocal(ball.pos.clone())),[x,y,z]=finishHand(kd,q,s.hand);ball.pos.copy(camera.localToWorld(tmp.copy(l0).lerp(tmpA.set(innerWidth<innerHeight?clamp(x*.7,-.205,.205):x,y,z),sm(q/(kd==='lay'?.24:.32)))));return}
     if(you.shoot.hook){const e=k*k*(3-2*k);ball.pos.copy(camera.localToWorld(tmp.set(you.shoot.hook*(.16+.3*Math.sin(k*PI*.8)),lerp(-.34,.36,e),lerp(-.54,-.56,k))));return}
     /* it stays on the side of the hand that has it until the other hand is there, then goes up */
     const s0=you.shoot,b=shotBeat(s0),l0=s0.l0||(s0.sd=pump?0:ball.side,s0.l0=camera.worldToLocal(ball.pos.clone()));
@@ -2423,7 +2426,7 @@ function updateBall(dt){
     const H=1/240;let n=Math.ceil(dt/H);const h=dt/n;
     for(let i=0;i<n;i++){
       ball.prevY=ball.pos.y;
-      ball.vel.y-=G*h;ball.pos.addScaledVector(ball.vel,h);
+      ball.vel.y-=G*h;{const q=ball.shot;if(q&&q.hookT>0){if(q.rim)q.hookT=0;else{const e=Math.min(h,q.hookT);ball.vel.x+=q.hook*e;q.hookT-=e}}}ball.pos.addScaledVector(ball.vel,h);
       const b=ball.pos,v=ball.vel;
       if(b.y<BR){b.y=BR;if(v.y<-.6){sfx.dribble(vol(b)*clamp(-v.y/6,.2,1))}
         v.y=-v.y*.72;v.x*=.9;v.z*=.9;if(Math.abs(v.y)<.35)v.y=0;
@@ -2435,7 +2438,7 @@ function updateBall(dt){
       if(b.y<=BR+.001){const f=1-1.2*h;v.x*=f;v.z*=f}
       if(v.z<0&&b.z-BR<BZ&&b.z>BZ-.12&&Math.abs(b.x)<.9+BR*.4&&b.y>2.9-BR*.4&&b.y<3.95+BR*.4){
         b.z=BZ+BR;const vz=-v.z,bk=ball.shot&&ball.shot.bank;
-        if(bk){v.subVectors(bk.T,b).divideScalar(bk.t);v.y+=.5*G*bk.t;ball.shot.bank=null}else{v.z=vz*.55;v.x*=.85;v.y*=.92}
+        if(bk){v.subVectors(bk.T,b).divideScalar(bk.t);v.y+=.5*G*bk.t;v.x-=.5*bk.hook*bk.t;ball.shot.bank=null;if(bk.hook){ball.shot.hook=bk.hook;ball.shot.hookT=bk.t}}else{v.z=vz*.55;v.x*=.85;v.y*=.92}
         sfx.board(clamp(vz/6,.2,1)*vol(b));if(ball.shot)ball.shot.board=true;}
       if(b.z<BZ&&b.z>-1&&Math.abs(b.x)<.95&&b.y>2.85&&b.y<4&&v.z>0&&b.z+BR>BZ-.04){b.z=BZ-.04-BR;v.z=-v.z*.5}
       const qx=b.x-RIM.x,qz=b.z-RIM.z,hl=Math.hypot(qx,qz);
@@ -2773,7 +2776,7 @@ function drawState(dt){
   camera.position.set(you.pos.x+Math.cos(yaw)*sideB+Math.sin(yaw)*view.back,EYE-view.low+you.jy+bob+view.y,you.pos.z-Math.sin(yaw)*sideB+Math.cos(yaw)*view.back);
   /* a body pressed against you while you box out never fills the view */
   for(const p of P)if(!p.you){const c=camera.position,dx=p.pos.x-c.x,dz=p.pos.z-c.z,mate=p.team===0&&game.offense===1&&-Math.sin(yaw)*dx-Math.cos(yaw)*dz>0;p.mesh.visible=!(Math.hypot(dx,dz)<(mate?1.15:p.team===1&&game.mode==='match'&&(you.box||boardUp())?.62:.5)&&c.y-p.jy<2.3)}   /* a teammate right in your face on defense does not block the view */
-  camera.rotation.y=yaw+(calm.matches?0:twist(you));camera.rotation.x=Math.min(1.35,pitch+view.lift)+view.nod;camera.rotation.z=view.roll+Math.cos(you.run*.5)*Math.min(.005,sp*.001)+(you.shoot&&(you.shoot.kind==='jelly'||you.shoot.kind==='rev'||you.shoot.kind==='uu')?.12*Math.sin(clamp(you.shoot.t/you.shoot.T,0,1)*PI):0);
+  camera.rotation.y=yaw+(calm.matches?0:twist(you));camera.rotation.x=Math.min(1.35,pitch+view.lift)+view.nod;camera.rotation.z=view.roll+Math.cos(you.run*.5)*Math.min(.005,sp*.001)+(you.shoot&&(you.shoot.kind==='rev'||you.shoot.kind==='uu')?.12*Math.sin(clamp(you.shoot.t/you.shoot.T,0,1)*PI):you.shoot&&(you.shoot.kind==='lay'||you.shoot.kind==='jelly')?-you.shoot.hand*(you.shoot.kind==='lay'?.075:.12)*Math.sin(clamp(you.shoot.t/you.shoot.T,0,1)*PI):0);
   { const m=hasBall(you)&&ball.from&&!you.shoot&&!calm.matches?ball.mv:'',u=m?Math.sin(PI*clamp(ball.drib,0,1)):0,o=ball.side,e=1-Math.exp(-dt*16),A={cross:[.05,.055,.034],legs:[.085,.075,.018],back:[.035,.02,.045]}[m]||[0,0,0];
     view.mD=lerp(view.mD||0,A[0]*u,e);view.mN=lerp(view.mN||0,A[1]*u,e);view.mR=lerp(view.mR||0,A[2]*u*o,e);
     camera.position.y-=view.mD;camera.rotation.x-=view.mN;camera.rotation.z-=view.mR; }
@@ -2800,6 +2803,7 @@ function drawState(dt){
   else if(you.shoot){own=true;shotHands()}
   else if(you.passF>0&&!has){const k=Math.sin(PI*Math.min(1,you.passF/.34+.25));const y=[-.36,-.2,.13][(you.passK||0)+1];L=new V3(-.09,y,-.46-.26*k);R=new V3(.09,y,-.46-.26*k)}
   else if(you.follow>0&&you.jf){const q=sm(you.follow/.22);snap=q;R=new V3(.07,lerp(-.2,.27,q),-.6);L=new V3(-.17,lerp(-.3,.15,q),-.5)}   /* hold the follow-through */
+  else if(you.follow>0&&you.lf){const h=you.lf,u=sm((.5-you.follow)/.3),A=new V3(h*.2,lerp(.27,.33,u),-.62),B=new V3(-h*.27,-.3,-.52);if(h>0){R=A;L=B}else{L=A;R=B}}
   else if(you.follow>0){R=new V3(.06,.36,-.6);L=new V3(-.14,.26,-.48)}
   else if(has&&pump){own=true;bothHands('p',GUIDE,SHOT)}
   else if(has){own=true;dribHands()}
