@@ -1078,7 +1078,7 @@ let fakes=0;const FAKED=[1,1,.5,.25,.12];
 /* full size up to about a step behind the arc, a fifth of it from 10.5 m */
 const deep=()=>1-.8*clamp((rimDist(you)-7.7)/2.8,0,1);
 const greenZone=()=>(onFire()?.031:isCold()?.01225:.0175)*FAKED[Math.min(fakes,4)]*deep();
-/* Outside the green zone the chance of an open shot falls off smoothly, the same early or late; the bar is painted with this very curve.
+/* Outside the green zone the chance of an open shot falls off smoothly, the same early or late.
    u: seconds outside the zone, w: how wide the fade is. It narrows with fakes and distance, like the zone */
 const fadeW=()=>(isCold()?.028:.04)*Math.sqrt(FAKED[Math.min(fakes,4)]*deep()),leftAt=(u,w)=>Math.exp(-u/w),chance=(u,w)=>.06+.92*leftAt(u,w);
 /* spread of the ball that gives such a chance, measured from 4 to 7.4 m. A long ball gets help from the board, so it needs more spread than a short one */
@@ -2833,9 +2833,10 @@ function trackShot(dt){
   if(rel.t>0)rel.t-=dt;
   if(mine&&ball.shot!==mine){if(!mine.scored&&!mine.late)cool();mine=null}
 }
-/* full green in the zone, then as strong as the chance that is left */
-function greenFade(mid,T,hw,w){const U=[4,3,2.3,1.7,1.2,.8,.4,0],at=x=>(x/T*100).toFixed(2)+'%',g=u=>'rgba(56,224,123,'+(.85*leftAt(u*w,w)).toFixed(3)+')',G='#38e07b';
-  return 'linear-gradient(to top,'+[...U.map(u=>g(u)+' '+at(mid-hw-u*w)),G+' '+at(mid-hw),G+' '+at(mid+hw),...U.slice().reverse().map(u=>g(u)+' '+at(mid+hw+u*w))].join()+')'}
+/* One flat green in the zone, then only its opacity runs out, up and down, over a short way. The chance itself (chance()) reaches further than what is painted */
+const FADE=[[1.05,0],[.8,.07],[.6,.2],[.4,.42],[.2,.72],[0,1]];
+function greenFade(mid,T,hw,w){const at=x=>(x/T*100).toFixed(2)+'%',g=a=>'rgba(56,224,123,'+a+')',row=k=>FADE.map(([u,a])=>g(a)+' '+at(mid+k*(hw+u*w)));
+  return 'linear-gradient(to top,'+[...row(-1),...row(1).reverse()].join()+')'}
 function updateMeter(){
   const m=$('meter'),s=you.shoot||(rel.t>0?rel.s:null),on=!!s&&s.kind==='jump',hw=s&&s.hw||greenZone();m.classList.toggle('hot',onFire());m.classList.toggle('cold',isCold());$('rel').classList.toggle('on',rel.t>0&&!you.shoot);if(on!==m.classList.contains('on'))m.classList.toggle('on',on);
   if(on){$('mfill').style.transform=`scaleY(${clamp(s.t/s.T,0,1).toFixed(3)})`;const w=s.hw?s.fw:fadeW(),b=hw.toFixed(4)+w.toFixed(3);if(m.dataset.b!==b){m.dataset.b=b;$('mwin').style.background=greenFade(s.ideal,s.T,hw,w)}}
