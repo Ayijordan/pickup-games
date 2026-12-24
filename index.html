@@ -923,7 +923,7 @@ function giveBall(p,why){
   p.hang=null;p.dive=false;ball.holder=p;ball.shot=null;ball.pass=null;ball.lastTeam=p.team;ball.inNet=false;p.holdT=0;p.decT=.3+rnd()*.3;p.driving=false;p.fk=0;p.faked=false;p.held=false;p.hold0=0;p.cutT=0;p.quick=0;p.go=false;noRoute(p);if(turnover)for(const q of P)noRoute(q);p.hot=!!game.scr&&game.scr.T===p&&!game.scr.on&&game.scr.st==='use'||p.cns>0;p.slamN=p.slam>0;p.cnsN=p.cns>0;p.cns=p.slam=0;if(turnover)for(const q of P)q.cns=q.slam=0;
   if(!human(p)&&game.cleared&&p.team===game.offense&&rimDist(p)<3.8){p.driving=true;p.decT=0}
   else if(kick||rot&&!human(p)&&p.team===game.offense&&nearestDef(p)[0]>1.5)p.hot=true;
-  if(human(p)){input.turnT=0;input.turn=turnover?1.7:.55;pump=null;post=null;combo.n=0;burst=null;ball.mv='';ball.drib=0;ball.from=ball.pos.clone();holdLive()}
+  if(human(p)){input.turnT=0;input.turn=turnover?1.7:.55;pump=null;fakes=0;post=null;combo.n=0;burst=null;ball.mv='';ball.drib=0;ball.from=ball.pos.clone();holdLive()}
   if(why!=='check')sfx.catch(vol(p.pos));
   if(why==='save'){stat('save'+p.team);setTimeout(()=>{if(game.phase==='play')pop(p.you?'GREAT SAVE!':p.team===0?'TEAMMATE SAVES IT!':'OPPONENT SAVES IT!',game.cleared||p.team?'':'Clear the ball first',p.team===0?'#38e07b':'#ff8a7a')},30);buzz(p.you?[20,30,40]:0)}
   if(turnover){stat('to_'+(why||'loose')+p.team);
@@ -969,7 +969,7 @@ function placeCheck(team){comic.poster='';
   def.forEach(p=>{const m=guardOf(p);const d=new V3(RIM.x-m.pos.x,0,RIM.z-m.pos.z).normalize();p.pos.copy(m.pos).addScaledVector(d,2.2);p.pos.x+=(rnd()-.5)*.8;p.lt.copy(p.pos)});
   for(const p of P){p.vel.set(0,0,0);p.lp=p.rec=p.flop=0;p.jy=0;p.jv=0;p.shoot=null;noRoute(p);p.stun=0;p.driving=false;p.spotT=1+rnd();p.spot=null;p.armsUp=0;p.contest=undefined;p.follow=0;p.fallT=0;p.fall=0;p.cutT=0;p.dive=false;p.helpOn=null;p.slowT=0;p.bitT=0;p.bite=0;p.hang=null;p.dv=null;p.blk=null;p.pun=p.scrd=0;p.punS=false;game.lateT=0;p.kick=p.look=null;p.prone=0;p.hot=false;p.cns=p.slam=0;p.cnsN=p.slamN=false;p.rollT=0;p.boostT=0;
     p.face=Math.atan2(-(RIM.x-p.pos.x),-(RIM.z-p.pos.z))}
-  const h=order[0];game.dho=null;sprintT=0;sprintCD=0;pump=null;post=null;input.off=0;input.turn=0;game.beatT=0;rot=null;for(const p of ALL)p.zone=null;game.diveT=0;game.scr=null;
+  const h=order[0];game.dho=null;sprintT=0;sprintCD=0;pump=null;fakes=0;post=null;input.off=0;input.turn=0;game.beatT=0;rot=null;for(const p of ALL)p.zone=null;game.diveT=0;game.scr=null;
   ball.dead=false;ball.vel.set(0,0,0);ball.pos.copy(chest(h));giveBall(h,game.still||game.mode==='solo'?undefined:'check');
   if(team===0){yaw=Math.atan2(-(RIM.x-you.pos.x),-(RIM.z-you.pos.z));pitch=-.05}
   else{const m=guardOf(you);yaw=Math.atan2(-(m.pos.x-you.pos.x),-(m.pos.z-you.pos.z));pitch=-.08}
@@ -1065,16 +1065,18 @@ function shotSigma(p,base){
   return {s:Math.sqrt(base*base+con*con+far*far+mov*mov),con};
 }
 /* half as wide as it was up to v48; wider after three in a row */
-const greenZone=()=>onFire()?.031:.0175;
+/* one pump fake is free; every further one in the same hold cuts the green zone, until you catch the ball anew */
+let fakes=0;const FAKED=[1,1,.5,.25,.12];
+const greenZone=()=>(onFire()?.031:.0175)*FAKED[Math.min(fakes,4)];
 function releaseShot(p){
   const sh=p.shoot;if(!sh||sh.kind!=='jump')return;
   if(blockTry(p))return;
   let base,bias=0,label='',col='#fff';
-  const e=sh.t-sh.ideal,ae=Math.abs(e);
+  const fk=human(p)?FAKED[Math.min(fakes,4)]:1,e=sh.t-sh.ideal+(fk<1?(rnd()-.5)*SPEED/60:0),ae=Math.abs(e);
   if(human(p)){
     const hw=greenZone();   /* three in a row: a wider green zone */
     if(ae<hw){base=.012;label='PERFECT';col='#38e07b'}
-    else if(ae<hw+.045){base=.055;label='GOOD';col='#bdf5cf'}
+    else if(ae<hw+.045*fk){base=.055;label='GOOD';col='#bdf5cf'}
     else if(ae<.15){base=.11;label=e<0?'A BIT EARLY':'A BIT LATE';col='#ffd23f'}
     else{base=.22;label=e<0?'TOO EARLY':'TOO LATE';col='#ff8a7a'}
     if(label!=='PERFECT')bias=Math.sign(e)*base*.5;
@@ -1533,7 +1535,7 @@ function hype(p,dt){
   return {k:h.t<.45?0:h.t<.95?1:2,t:h.t};
 }
 function pumpFake(){
-  const loc=camera.worldToLocal(ball.pos.clone());you.shoot=null;stat('fake');
+  const loc=camera.worldToLocal(ball.pos.clone());you.shoot=null;fakes++;stat('fake');
   const live=!dribbled;pump={live,t:0,f:0,y:loc.y,x:pump&&!pump.live?pump.x:you.pos.x,z:pump&&!pump.live?pump.z:you.pos.z};combo.n=0;burst=null;ball.mv='';ball.from=null;sprintT=0;sfx.squeak();
   const [d,q]=nearestDef(you);let bite=false;
   if(q&&d<2.8&&q.jy<=0&&!(q.bitT>0)&&rnd()<.5){bite=true;q.bite=.07;q.bitT=1.5;q.contest=undefined;stat('bite');cheer()}
@@ -3015,7 +3017,7 @@ function frame(now){
   updateVisuals(dt);
   drawComic(Math.min(.05,raw/1000),dt);
 }
-window.__game={checking,hasBall,music,mixSound,get AC(){return AC},get OUT(){return OUT},plus,impact,keepShot,drawPage,endGame,scoreShot,inkMat,set sprintT(v){sprintT=v},cheer,hype,drv,get combo_(){return combo},unseen,blindRisk,actPass,upgrade:upgradeLayup,nextDunk,DUNKS,countIn,comic,drawComic,sfx,swat,startShoot:startShot,blockMode,get box(){return box},run,actJump,get heat(){return heat},set heat(v){heat=v},rel,startFinish,dive,divePoint,canDive,hoop,actBox,lastMove,actFollow,actStay,actSwitch,def0,pace,keepPace,sun,get dribbled(){return dribbled},get rot(){return rot},get post(){return post},actPost,get pump(){return pump},ST,aiDefense,game,ball,P,you,update,updateVisuals,render:()=>renderer.render(scene,camera),startGame,actShootDown,actShootUp,actPass,actMove,actFinish,actSprint,combo,clearLine,BUF,audioInit,actScreen,placeCheck,pass,prac,startPractice,ALL,hud:updateHUD,input,camera,scene,renderer,get yaw(){return yaw},set yaw(v){yaw=v}};
+window.__game={greenZone,get fakes(){return fakes},checking,hasBall,music,mixSound,get AC(){return AC},get OUT(){return OUT},plus,impact,keepShot,drawPage,endGame,scoreShot,inkMat,set sprintT(v){sprintT=v},cheer,hype,drv,get combo_(){return combo},unseen,blindRisk,actPass,upgrade:upgradeLayup,nextDunk,DUNKS,countIn,comic,drawComic,sfx,swat,startShoot:startShot,blockMode,get box(){return box},run,actJump,get heat(){return heat},set heat(v){heat=v},rel,startFinish,dive,divePoint,canDive,hoop,actBox,lastMove,actFollow,actStay,actSwitch,def0,pace,keepPace,sun,get dribbled(){return dribbled},get rot(){return rot},get post(){return post},actPost,get pump(){return pump},ST,aiDefense,game,ball,P,you,update,updateVisuals,render:()=>renderer.render(scene,camera),startGame,actShootDown,actShootUp,actPass,actMove,actFinish,actSprint,combo,clearLine,BUF,audioInit,actScreen,placeCheck,pass,prac,startPractice,ALL,hud:updateHUD,input,camera,scene,renderer,get yaw(){return yaw},set yaw(v){yaw=v}};
 requestAnimationFrame(frame);
 }
 </script>
