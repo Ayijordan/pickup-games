@@ -2945,7 +2945,7 @@ function keepPace(ms){
 function frame(now){
   requestAnimationFrame(frame);   /* first, so one bad frame can never stop the game */
   const raw=now-last;last=now;keepPace(raw);smooth=Math.abs(raw-smooth)<9?lerp(smooth,raw,.15):raw;   /* evens out small timing jitter */
-  if(comic.freeze>0){comic.freeze-=raw/1000;return}   /* the impact frame stands still: nothing to compute, nothing to draw */
+  if(comic.freeze>0&&!comic.imp){comic.freeze-=raw/1000;return}   /* the impact frame stands still: nothing to compute, nothing to draw */
   slowT-=raw/1000;const dt=Math.min(.05,smooth/1000)*SPEED*(slowT>0?.3:1);   /* a blink of slow motion when a dunk lands */
   tick++;
   if(game.phase==='play'||game.phase==='dead'||game.phase==='count'){update(dt);if(tick%3===0)updateHUD();else updateMeter()}
