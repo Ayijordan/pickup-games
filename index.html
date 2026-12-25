@@ -318,7 +318,7 @@ B</button>
 <div id="pz" role="dialog" aria-modal="true" aria-label="Paused"><div><button class="go" id="pzGo">RESUME</button><button class="go2" id="pzMenu">BACK TO MENU</button></div></div>
 
 <div id="menu" class="scr">
-  <div id="cover" aria-hidden="true"><div class="fr l"><img class="n" loading="lazy" decoding="async" src="lobby-l-bg.webp" alt=""><img class="d" loading="lazy" decoding="async" src="lobby-l-sunset.webp" alt=""><img class="def" style="left:49.227%;top:52.0%;width:21.955%" loading="lazy" decoding="async" src="lobby-l-def.webp" alt=""><img class="me" style="left:61.182%;top:74.182%;width:15.727%" loading="lazy" decoding="async" src="lobby-l-me.webp" alt=""></div><div class="fr p"><img class="n" loading="lazy" decoding="async" src="lobby-p-bg.webp" alt=""><img class="d" loading="lazy" decoding="async" src="lobby-p-sunset.webp" alt=""><img class="def" style="left:10.091%;top:18.091%;width:49.364%" loading="lazy" decoding="async" src="lobby-p-def.webp" alt=""><img class="me" style="left:36.818%;top:32.727%;width:35.455%" loading="lazy" decoding="async" src="lobby-p-me.webp" alt=""></div><i></i></div>
+  <div id="cover" aria-hidden="true"><div class="fr l"><img class="n" loading="lazy" decoding="async" src="lobby-l-bg.webp" alt=""><img class="d" loading="lazy" decoding="async" src="lobby-l-sunset.webp" alt=""><img class="def" style="left:49.273%;top:52.0%;width:21.864%" loading="lazy" decoding="async" src="lobby-l-def.webp" alt=""><img class="me" style="left:61.182%;top:74.182%;width:15.727%" loading="lazy" decoding="async" src="lobby-l-me.webp" alt=""></div><div class="fr p"><img class="n" loading="lazy" decoding="async" src="lobby-p-bg.webp" alt=""><img class="d" loading="lazy" decoding="async" src="lobby-p-sunset.webp" alt=""><img class="def" style="left:10.091%;top:18.091%;width:49.364%" loading="lazy" decoding="async" src="lobby-p-def.webp" alt=""><img class="me" style="left:36.818%;top:32.727%;width:35.455%" loading="lazy" decoding="async" src="lobby-p-me.webp" alt=""></div><i></i></div>
   <div class="card">
     <div>
       <h1><span>PICKUP</span> <i>GAMES</i></h1>
@@ -3791,23 +3791,24 @@ const smear=new THREE.Mesh(new THREE.CylinderGeometry(.07,.006,1,12,1,true),flat
 const ballWas=new V3(),UP=new V3(0,1,0);
 const target=deep=>{const t=new THREE.WebGLRenderTarget(8,8,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:!!deep,stencilBuffer:false});if(deep){t.depthTexture=new THREE.DepthTexture(8,8,THREE.UnsignedIntType);t.texture.minFilter=t.texture.magFilter=THREE.NearestFilter}return t};   /* the marks in the alpha must not be mixed */
 const rt=target(true),rtI=target(),rtE=target(),SCREEN_V='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
-/* one dot for each square of n x n pixels. x: is the depth anywhere in it, or at its border, not that of one even surface? Bends too small for a line do not count. y: if so, is there a player or the ball? */
-const edgeMat=new THREE.ShaderMaterial({uniforms:{t:{value:rt.texture},d:{value:rt.depthTexture},px:{value:new THREE.Vector2()},n:{value:6}},vertexShader:SCREEN_V,depthTest:false,depthWrite:false,
-fragmentShader:`uniform sampler2D d,t;uniform vec2 px;uniform float n;
+/* Two kinds of lines. The world: where the depth bends, finer the further away (e). Players, ball and your own hands: a clean line just outside of their shape (g): a pixel is ink when there is a part in front of it within the width of the pen.
+   PENS: that width near by, in pixels of a picture 520 high. NIB: up to so many metres it stays the same, further away it gets finer, a little faster than the body gets smaller, and paler, down to that much ink. cam: near plane, and how much of a metre the full width covers one metre away */
+const PENS=2.95,NIB={near:3.5,fall:1.4,pale:.55},PEN_AT=`float penAt(float m){return min(1.,pow(${NIB.near.toFixed(2)}/max(m,.01),${NIB.fall.toFixed(2)}));}\n`;
+/* one dot for each square of n x n pixels. x: is the depth anywhere in it, or at its border, not that of one even surface? Bends too small for a line do not count. y: if so, how wide is the pen for the nearest player in it (or the ball), 0: nobody there */
+const edgeMat=new THREE.ShaderMaterial({uniforms:{cam:{value:new THREE.Vector2()},t:{value:rt.texture},d:{value:rt.depthTexture},px:{value:new THREE.Vector2()},n:{value:6}},vertexShader:SCREEN_V,depthTest:false,depthWrite:false,
+fragmentShader:`uniform sampler2D d,t;uniform vec2 px,cam;uniform float n;
+${PEN_AT}
 float bend(float a,float b,float c){return step(.004*max(1.-max(a,max(b,c)),2e-5),abs(a+c-2.*b));}
 void main(){
  vec2 o=floor(gl_FragCoord.xy)*n+.5;float p[17],q[17],e=0.;
  for(int y=0;y<17;y++){if(float(y)>n||e>0.)break;float a=0.,b=0.;
   for(int x=0;x<17;x++){if(float(x)>n)break;float c=texture2D(d,(o+vec2(float(x),float(y)))*px).x;if(x>1)e+=bend(a,b,c);if(y>1)e+=bend(q[x],p[x],c);a=b;b=c;q[x]=p[x];p[x]=c;}}
- float who=0.;if(e>0.)for(int y=0;y<9;y++){if(float(y*2)>n||who>0.)break;for(int x=0;x<9;x++){if(float(x*2)>n||who>0.)break;float a=texture2D(t,(o+vec2(float(x*2),float(y*2)))*px).a;who=step(.9,a)*step(a,.975);}}
+ float who=0.;if(e>0.)for(int y=0;y<9;y++){if(float(y*2)>n||who>.99)break;for(int x=0;x<9;x++){if(float(x*2)>n||who>.99)break;vec2 s=(o+vec2(float(x*2),float(y*2)))*px;float a=texture2D(t,s).a;if(a>.9&&a<.975)who=max(who,penAt(cam.x/max(1.-texture2D(d,s).x,1e-6)));}}
  gl_FragColor=vec4(min(e,1.),who,0.,1.);}`});
-/* Two kinds of lines. The world: where the depth bends, finer the further away (e). Players, ball and your own hands: a line of the same thickness for everybody, near and far, just outside of their shape (g):
-   a pixel is ink when there is a part in front of it within that distance. PENS: that distance, in pixels of a picture 520 high. cam: near plane, and how much of a metre the line covers one metre away */
-const PENS=2.95;
-const inkMat=new THREE.ShaderMaterial({uniforms:{cam:{value:new THREE.Vector2()},t:{value:rt.texture},d:{value:rt.depthTexture},m:{value:rtE.texture},ms:{value:new THREE.Vector2()},all:{value:0},px:{value:new THREE.Vector2()},res:{value:new THREE.Vector2()},k:{value:1},up:lift,hit:{value:0},hc:{value:new THREE.Color()},hr:{value:new THREE.Color()},hp:{value:new THREE.Vector2()},spd:{value:0},sd:{value:0}},
+const inkMat=new THREE.ShaderMaterial({uniforms:{cam:edgeMat.uniforms.cam,cell:{value:new THREE.Vector2()},t:{value:rt.texture},d:{value:rt.depthTexture},m:{value:rtE.texture},ms:{value:new THREE.Vector2()},all:{value:0},px:{value:new THREE.Vector2()},res:{value:new THREE.Vector2()},k:{value:1},up:lift,hit:{value:0},hc:{value:new THREE.Color()},hr:{value:new THREE.Color()},hp:{value:new THREE.Vector2()},spd:{value:0},sd:{value:0}},
 vertexShader:SCREEN_V,depthTest:false,depthWrite:false,
-fragmentShader:`varying vec2 u;uniform sampler2D t,d,m;uniform vec2 px,res,ms,cam;uniform float k,up,hit,spd,sd,all;uniform vec3 hc,hr;uniform vec2 hp;
-${RAISE}float rn(float n){return fract(sin(n*12.9898)*43758.5453);}
+fragmentShader:`varying vec2 u;uniform sampler2D t,d,m;uniform vec2 px,res,ms,cam,cell;uniform float k,up,hit,spd,sd,all;uniform vec3 hc,hr;uniform vec2 hp;
+${RAISE}${PEN_AT}float rn(float n){return fract(sin(n*12.9898)*43758.5453);}
 float D(float x,float y){return texture2D(d,u+vec2(x,y)*px).x;}
 void main(){
  vec4 tx=texture2D(t,u);vec3 c=tx.rgb,h=c,o=c;float al=tx.a,v=0.,lo=0.,e=0.,g=0.,who=step(.9235,al)*step(al,.975);   /* who: a player */
@@ -3823,12 +3824,18 @@ void main(){
   if(w>.12){float r=max(R*mix(.45,1.,w),.75),i=max(1.-z,2e-5);if(r!=R){d1=D(r,0.);d2=D(-r,0.);d3=D(0.,r);d4=D(0.,-r);}vec2 q=abs(vec2(d1+d2,d3+d4)-2.*z)/i;
    if(max(q.x,q.y)>.04)q*=1.-smoothstep(.04*i,.085*i,min(vec2(max(d1,d2),max(d3,d4)),vec2(D(d1>d2?-2.4*r:2.4*r,0.),D(0.,d3>d4?-2.4*r:2.4*r)))-z);   /* a thing hardly wider than its lines keeps its own colour: the rim, a far arm */
    e=smoothstep(.04,.085,max(q.x,q.y))*(1.-smoothstep(.86,.95,lo))*smoothstep(.12,.85,w);}}
-  if(near.y>.001){float far=cam.x/max(1.-z,1e-6),T=cam.y*far,n=0.;vec2 q=vec2(0.,1.);   /* four looks halfway, then ten at the full distance: how many of those hit tells how far in the pixel is */
-  for(int i=0;i<14;i++){bool half_=i<4;vec2 a=u+q*px*(half_?float(${PENS})*.5*k:float(${PENS})*k+.5);float b=texture2D(t,a).a;q=half_?vec2(q.y,-q.x):vec2(.809*q.x+.588*q.y,.809*q.y-.588*q.x);
-   if(b<.9||b>.975&&!(me&&half_))continue;
-   if(al>.9){float gap=far-cam.x/max(1.-texture2D(d,a).x,1e-6);if(gap<(b>.975?.04*far:!me?-.02:abs(b-al)<.002?.28+3.*T:.006+1.3*T))continue;}   /* floor and sky are always behind a player. The same part has to be far in front: that is somebody else */
-   if(half_){g=1.;break;}n+=1.;if(n>2.)break;}
-  g=max(g,min(1.,n/2.2));}
+  if(near.y>.001){float far=cam.x/max(1.-z,1e-6),T=cam.y*far,n=0.,pen=0.;vec2 q=vec2(0.,1.);
+   if(all>0.)for(int i=0;i<16;i++){vec2 a=u+q*px*(float(${PENS})*k*(i<4?.25:i<8?.55:1.)+(i<8?0.:.6));float b=texture2D(t,a).a;q=i<8?vec2(q.y,-q.x):vec2(.7071*(q.x+q.y),.7071*(q.y-q.x));if(b>.9&&b<.975)pen=max(pen,penAt(cam.x/max(1.-texture2D(d,a).x,1e-6)));}
+   else{vec2 f=(floor(gl_FragCoord.xy*ms/cell-.5)+.5)*cell;pen=max(max(texture2D(m,f).y,texture2D(m,f+cell).y),max(texture2D(m,f+vec2(cell.x,0.)).y,texture2D(m,f+vec2(0.,cell.y)).y));q=vec2(0.,1.);}   /* the widest pen of the four squares around */
+   float low=0.;
+   for(int r=0;r<2;r++){if(pen<=0.||g>.99)break;float W=float(${PENS})*k*pen;q=vec2(0.,1.);n=0.;low=0.;   /* four looks halfway, then ten at the full width: how many of those hit tells how far in the pixel is */
+   for(int i=0;i<14;i++){bool half_=i<4;vec2 a=u+q*px*(half_?max(.5*W,1.):W+.5);float b=texture2D(t,a).a;q=half_?vec2(q.y,-q.x):vec2(.809*q.x+.588*q.y,.809*q.y-.588*q.x);
+    if(b<.9||b>.975&&!(me&&half_))continue;
+    float to=cam.x/max(1.-texture2D(d,a).x,1e-6),gap=far-to;
+    if(al>.9&&gap<(b>.975?.04*far:!me?-.02:abs(b-al)<.002?.28+3.*T:.006+1.3*T))continue;   /* floor and sky are always behind a player. The same part has to be far in front: that is somebody else */
+    float p=b>.975?pen:penAt(to);if(p<pen*(half_?.45:.8)){low=max(low,p);continue;}   /* somebody further away than the one the pen is for: his turn comes in the second round, with his own pen */
+    if(half_){n=3.;break;}n+=1.;if(n>2.)break;}
+   g=max(g,min(1.,n/2.2)*mix(float(${NIB.pale}),1.,smoothstep(.1,.55,pen)));pen=low;}}
   o=mix(o,vec3(.078,.04,.14),max(e,g));}
  /* impact: one drawing on a flat team colour, with rays out of the hit. Characters, ball and rim stay */
  if(hit>.5){vec2 q=(u-hp)*vec2(res.x/res.y,1.);float a=atan(q.y,q.x)*4.1380,c0=floor(a),f=fract(a),l=length(q),w=.16+.30*rn(c0);
@@ -3861,7 +3868,7 @@ void main(){
 const page=M=>{const S=new THREE.Scene(),m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),M);m.frustumCulled=false;S.add(m);S.autoUpdate=false;return S};
 const edgeS=page(edgeMat),inkS=page(inkMat),evenS=page(evenMat),inkC=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
 function sizeInk(){const v=renderer.getDrawingBufferSize(new THREE.Vector2());rt.setSize(v.x,v.y);rtI.setSize(v.x,v.y);for(const t of [rtS,soft,soft2])t.setSize(Math.ceil(v.x/2),Math.ceil(v.y/2));const U=inkMat.uniforms,E=edgeMat.uniforms,k=Math.min(v.x,v.y)/520;U.px.value.set(1/v.x,1/v.y);U.res.value.copy(v);U.k.value=k;
-  const n=E.n.value=Math.min(16,2*Math.ceil(PENS*k+.5)),w=Math.ceil(v.x/n),h=Math.ceil(v.y/n);rtE.setSize(w,h);E.px.value.copy(U.px.value);U.ms.value.set(1/(n*w),1/(n*h))}   /* as wide as a line reaches, and one pixel more */
+  const n=E.n.value=Math.min(16,2*Math.ceil(PENS*k+.5)),w=Math.ceil(v.x/n),h=Math.ceil(v.y/n);rtE.setSize(w,h);E.px.value.copy(U.px.value);U.ms.value.set(1/(n*w),1/(n*h));U.cell.value.set(1/w,1/h)}   /* as wide as a line reaches, and one pixel more */
 const lens=c=>inkMat.uniforms.cam.value.set(c.near,2*Math.tan(c.fov*PI/360)*PENS*inkMat.uniforms.k.value/inkMat.uniforms.res.value.y);
 for(const p of ALL)for(const m of p.mats)m.opacity=.95;fpMat.opacity=.95;   /* below .94 one can see through them */
 /* A body one can see through leaves its colour mixed with what is behind it. Then a second look puts only its number into the alpha, so that it gets the same line as everybody */
