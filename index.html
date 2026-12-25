@@ -340,7 +340,7 @@ B</button>
 <div id="pz" role="dialog" aria-modal="true" aria-label="Paused"><div><button class="go" id="pzGo">RESUME</button><button class="go2" id="pzMenu">BACK TO MENU</button></div></div>
 
 <div id="menu" class="scr">
-  <div id="cover" aria-hidden="true"><div class="fr l"><img class="n" loading="lazy" decoding="async" src="lobby-l-bg.webp" alt=""><img class="d" loading="lazy" decoding="async" src="lobby-l-sunset.webp" alt=""><img class="def" style="left:48.955%;top:52.273%;width:22.273%" loading="lazy" decoding="async" src="lobby-l-def.webp" alt=""><img class="me" style="left:61.0%;top:74.182%;width:15.909%" loading="lazy" decoding="async" src="lobby-l-me.webp" alt=""></div><div class="fr p"><img class="n" loading="lazy" decoding="async" src="lobby-p-bg.webp" alt=""><img class="d" loading="lazy" decoding="async" src="lobby-p-sunset.webp" alt=""><img class="def" style="left:9.364%;top:18.318%;width:50.273%" loading="lazy" decoding="async" src="lobby-p-def.webp" alt=""><img class="me" style="left:36.364%;top:32.727%;width:35.909%" loading="lazy" decoding="async" src="lobby-p-me.webp" alt=""></div><i></i></div>
+  <div id="cover" aria-hidden="true"><div class="fr l"><img class="n" loading="lazy" decoding="async" src="lobby-l-bg.webp" alt=""><img class="d" loading="lazy" decoding="async" src="lobby-l-sunset.webp" alt=""><img class="def" style="left:49.5%;top:50.182%;width:22.773%" loading="lazy" decoding="async" src="lobby-l-def.webp" alt=""><img class="me" style="left:61.0%;top:74.182%;width:15.909%" loading="lazy" decoding="async" src="lobby-l-me.webp" alt=""></div><div class="fr p"><img class="n" loading="lazy" decoding="async" src="lobby-p-bg.webp" alt=""><img class="d" loading="lazy" decoding="async" src="lobby-p-sunset.webp" alt=""><img class="def" style="left:10.636%;top:17.091%;width:51.273%" loading="lazy" decoding="async" src="lobby-p-def.webp" alt=""><img class="me" style="left:36.364%;top:32.727%;width:35.909%" loading="lazy" decoding="async" src="lobby-p-me.webp" alt=""></div><i></i></div>
   <div class="card">
     <div>
       <h1><span>PICKUP</span> <i>GAMES</i></h1>
@@ -445,7 +445,7 @@ const rgb=c=>new THREE.Color(c);
 const LIT={up:{value:rgb('#fff')},dn:{value:rgb('#fff')},sa:{value:rgb('#fff')},sb:{value:rgb('#fff')},da:{value:new V3(-7,15,7.5).normalize()},db:{value:new V3(6,8,-10).normalize()}};
 const setLight=(sky,lamp)=>{LIT.up.value.set('#dfe6ff').multiplyScalar(sky);LIT.dn.value.set('#3a2f38').multiplyScalar(sky);LIT.sa.value.set(LIT.warm).multiplyScalar(lamp);LIT.sb.value.set('#ffdcb4').multiplyScalar(.4)};
 /* Every colour is printed at its full strength, so dark cloth would come out violet. It is dyed with a code instead, which no skin, hair or paper has: nearly no red against the blue. How much green there is says how light the cloth is, a little red makes it dark red */
-const dark=(g,r)=>`rgb(${Math.round((r||0)*158)},${Math.round(g*158)},158)`,grey=g=>`rgb(${[g,g,g].map(x=>Math.round(clamp(x,0,1)*255))})`,DYE='bool dyed(vec3 q){return q.b>.99&&q.r<.46;}vec3 dye(vec3 q){return q.g*vec3(.92,.94,1.1)+q.r*vec3(1.5,.1,.3);}';
+const green=g=>`rgb(${Math.round((g-.1)/1.5*158)},158,79)`,dark=(g,r)=>`rgb(${Math.round((r||0)*158)},${Math.round(g*158)},158)`,grey=g=>`rgb(${[g,g,g].map(x=>Math.round(clamp(x,0,1)*255))})`,DYE='bool dyed(vec3 q){return q.b>.99&&q.r<.46||q.g>.99&&q.b<.72&&q.r<.42;}vec3 dye(vec3 q){return q.g>.99&&q.b<.72?vec3(.05,1.,.47)*(.1+1.5*q.r):q.g*vec3(.92,.94,1.1)+q.r*vec3(1.5,.1,.3);}';
 const seeThrough=(m,op)=>{Object.defineProperty(m,'opacity',{get:()=>op.value,set:x=>{op.value=x}});return m};
 /* people. col: their colour, or what the colours of their corners are toned with; map: the jersey */
 const JOINTS='#ifdef USE_SKINNING\nuniform mat4 boneMatrices[24];\nmat4 at(){mat4 m=boneMatrices[int(skinIndex.x)];if(skinWeight.y>0.)m=m*skinWeight.x+boneMatrices[int(skinIndex.y)]*skinWeight.y;return m;}\n#else\nmat4 at(){return modelMatrix;}\n#endif\n';
@@ -559,13 +559,13 @@ const ballShadow=blob(.13,.13,.35);
 /* ---------- players ---------- */
 const SKIN=['#8d5a3b','#c68a5e','#5a3825','#e0b089','#a86f48','#6e452d'];
 /* ---------- clothes ----------
-   Your team wears black, the opponents white, and nobody the same shade. By player: you, 7, 11, 1, 23, 9. dark cloth is dyed, see DYE. top, rib: the shirt and the edge of its neck and sleeves; long: long sleeves, bare: none; cut: jorts, pants or shorts; low, seam: their colour and that of the stitching;
+   Your team wears black, the opponents white, and nobody the same shade. By player: you, 7, 11, 0, 23, 9. dark cloth is dyed, see DYE. top, rib: the shirt and the edge of its neck and sleeves; long: long sleeves, bare: none; cut: jorts, pants or shorts; low, seam: their colour and that of the stitching;
    shoe: [upper, sole, heel, tongue], boot: with a shaft; band: at the wrist; ink: the number on the back */
 const FITS=[
   {no:3,top:dark(.2),dk:.2,rib:dark(.32),cut:'jorts',low:dark(.33),seam:dark(.62),sock:'#f3f0e8',boot:true,shoe:['#b57f41','#cfa670','#a87339','#9c6a34'],band:'#f1ece0',ink:'#f1ece0',print:0},
-  {no:7,top:dark(.4),dk:.4,rib:dark(.28),cut:'pants',low:dark(.17),seam:dark(.26),sock:dark(.15),shoe:[dark(.2),dark(.36),dark(.14),dark(.3)],band:dark(.17),ink:'#f0dfc0',print:1},
+  {no:7,top:dark(.33),dk:.33,rib:dark(.22),bare:true,cut:'pants',low:dark(.17),seam:dark(.26),sock:dark(.15),shoe:[dark(.2),dark(.36),dark(.14),dark(.3)],band:dark(.17),ink:'#f0dfc0',print:1},
   {no:11,top:dark(.16),dk:.16,rib:dark(.27),cut:'shorts',low:dark(.6),seam:dark(.74),sock:'#f6f4ee',shoe:['#f6f4ee','#ffffff',dark(.16),dark(.16)],band:'#f1ece0',ink:'#f4f2ec',print:2},
-  {no:1,top:'#f6f2e7',rib:'#ddd6c4',cut:'pants',low:'#6f95c9',wash:true,seam:'#6288bf',sock:'#ffffff',shoe:['#fbfaf6','#ffffff','#e6e7ea','#eceef0'],band:dark(.16),ink:grey(.15),print:3},
+  {no:0,top:'#f6f2e7',rib:'#ddd6c4',cut:'shorts',low:green(.4),seam:'#f7f5ee',line:dark(.1),pipe:true,sock:'#ffffff',shoe:['#fbfaf6','#ffffff','#e6e7ea','#eceef0'],band:dark(.16),ink:grey(.15),print:3},
   {no:23,top:'#e6eaef',rib:'#c9d1da',bare:true,cut:'jorts',low:dark(.18),seam:dark(.34),sock:'#f6f4ee',shoe:[dark(.06,.25),'#f3efe6',dark(.03,.19),dark(.1,.28)],band:dark(.16),ink:grey(.2),print:4},
   {no:9,top:'#efeff0',rib:'#cfd3d8',cut:'shorts',long:true,low:dark(.16),seam:'#f4f4f4',stripe:true,sock:dark(.16),shoe:[dark(.17),dark(.34),dark(.12),dark(.3)],ink:grey(.2),print:5}];
 /* the prints on the chest, 1.45 mm a dot, the middle of the chest at 0,0 */
@@ -584,9 +584,9 @@ const PRINT=[
     const pic=[q=>{q.beginPath();q.arc(0,0,17,0,7);q.fill();q.stroke();q.beginPath();q.moveTo(-17,0);q.lineTo(17,0);q.moveTo(0,-17);q.lineTo(0,17);q.stroke()},q=>{q.strokeRect(-17,-19,34,20);q.beginPath();q.ellipse(0,3,12,4,0,0,7);q.stroke();q.beginPath();q.moveTo(-11,5);q.lineTo(-6,20);q.lineTo(6,20);q.lineTo(11,5);q.moveTo(-6,6);q.lineTo(4,20);q.moveTo(6,6);q.lineTo(-4,20);q.stroke()},
       q=>{q.font='400 40px Anton, Impact, sans-serif';q.fillText(n,0,2)},q=>{q.beginPath();q.moveTo(-19,12);q.lineTo(-17,-12);q.lineTo(-5,-13);q.lineTo(2,-2);q.lineTo(17,3);q.lineTo(19,12);q.closePath();q.fill();q.stroke()}];
     pic.forEach((f,i)=>{g.save();g.translate((i-1.5)*56,-38);g.fillStyle=i%2?'#e9e7e1':'#b9b8b6';g.fillRect(-26,-28,52,56);g.fillStyle=i%2?grey(.4):'#f6f4ee';g.strokeStyle=grey(.16);g.lineWidth=4;if(i===2)g.fillStyle=grey(.16);f(g);g.restore()})},
-  (g,n)=>{   /* a big number whose nought is a ball */
-    g.fillStyle=grey(.15);g.font='400 158px Anton, Impact, sans-serif';g.fillText(n,58,-8);g.beginPath();g.arc(-34,-8,66,0,7);g.fill();g.strokeStyle='#f6f2e7';g.lineWidth=6;g.beginPath();g.moveTo(-100,-8);g.lineTo(32,-8);g.moveTo(-34,-74);g.lineTo(-34,58);g.stroke();for(const o of [-1,1]){g.beginPath();g.arc(-34+o*86,-8,54,o<0?-.95:PI-.95,o<0?.95:PI+.95);g.stroke()}
-    g.font='400 58px Anton, Impact, sans-serif';g.fillText('OPEN RUN',0,92)},
+  (g,n)=>{   /* a nought that is a ball */
+    g.save();g.translate(0,-14);g.fillStyle=grey(.15);g.beginPath();g.ellipse(0,0,68,86,0,0,7);g.fill();g.beginPath();g.ellipse(0,0,45,63,0,0,7);g.fillStyle='#f07a24';g.fill();g.clip();g.strokeStyle=grey(.15);g.lineWidth=6;g.beginPath();g.moveTo(-70,0);g.lineTo(70,0);g.moveTo(0,-90);g.lineTo(0,90);g.stroke();for(const o of [-1,1]){g.beginPath();g.ellipse(o*56,0,34,62,0,0,7);g.stroke()}g.restore();
+    g.fillStyle=grey(.15);g.font='400 58px Anton, Impact, sans-serif';g.fillText('OPEN RUN',0,108)},
   (g,n)=>{   /* a slanted word like on a bag of sweets */
     g.save();g.translate(0,-34);g.rotate(-.2);g.font='84px Bangers, Anton, Impact, sans-serif';g.lineWidth=22;g.strokeStyle='#0b7362';g.strokeText('BUCKETS',3,6);g.lineWidth=7;g.strokeStyle='#ffffff';g.strokeText('BUCKETS',0,0);g.fillStyle='#17c8a4';g.fillText('BUCKETS',0,0);g.restore();
     g.fillStyle=grey(.22);g.font='400 44px Anton, Impact, sans-serif';g.fillText('NO. '+n,0,62)},
@@ -629,24 +629,25 @@ const CREASE=.25,   /* how strong all folds are, 1 = as in the photo */
 SEAT=[[2.1,.12,3.7,.17,1.1,1.8],[2.5,.2,4.1,.245,1,1.6]],KNEE=[[2,.465,4.2,.485,1.5,1.7],[2.2,.53,4.3,.515,1.4,1.6],[2.5,.59,4,.6,1,1.5]],
 FOLD={
   7:[[-1.3,.13,.9,.2,1.2,1.8],[-1.25,.19,.5,.31,1.2,1.7],[-1,.44,.9,.5,1.5,1.9],[.1,.55,1.9,.5,1.3,1.8],[-1.1,.6,.4,.69,1.2,1.9],[.7,.6,.35,.78,1.2,2],[-1.7,.79,.5,.74,1.7,1.9],[.2,.82,2.4,.78,1.9,1.9],[-1.2,.865,1.1,.845,1.9,1.7],[.9,.9,3,.87,1.8,1.6],[-2,.925,.4,.92,1.7,1.5],[2.6,.82,4.5,.85,1.7,1.7],[3,.92,4.6,.905,1.5,1.5]],
-  1:[[-1.2,.1,1,.15,1,1.4],[-1.25,.16,1.15,.25,1.4,1.6],[-1.2,.23,.8,.345,1.4,1.6],[.2,.27,1.7,.32,1,1.5],[-1.2,.35,1.1,.42,1.6,1.7],[-1,.445,1.4,.49,1.6,1.7],[-.8,.52,.9,.6,1.4,1.7],[1.3,.56,.1,.74,1.3,2],[-1.4,.64,-.3,.78,1.2,1.9],[-1.5,.86,.8,.82,1.6,1.7],[.1,.885,2.2,.86,1.7,1.6],[-1.3,.925,.9,.905,1.5,1.4],[2.6,.87,4.4,.89,1.4,1.6],[2.4,.7,3.6,.78,1,1.8]],
+  0:[[-1.25,.26,.4,.2,1,1.2],[-1.2,.36,1.1,.46,1.1,1.3],[-.9,.6,.6,.72,1.1,1.3],[.2,.3,.75,.56,.9,1.3],[.9,.5,1.9,.68,1,1.4],[-1.7,.62,-.9,.76,.9,1.3],[2.1,.38,3.9,.45,1,1.4],[2.3,.64,4.1,.72,1,1.4]],
   23:[[-1.2,.17,.7,.27,1.1,1.5],[-1.15,.3,-.1,.5,1.2,1.7],[-.55,.46,-.25,.8,1.2,1.7],[.1,.42,.25,.74,1.1,1.7],[.85,.3,.6,.62,1.1,1.8],[.8,.72,1.9,.62,1.1,1.6],[-1.5,.78,-.4,.85,1.1,1.6],[2,.35,3.9,.41,1.1,1.6],[2.3,.63,4.2,.71,1.2,1.7]],
   3:[[-1.2,.2,.9,.3,1.1,1.5],[-1.1,.32,.5,.5,1.2,1.5],[.2,.42,1.6,.36,1,1.5],[-.6,.62,1,.76,1.3,1.7],[.9,.55,1.9,.72,1,1.6],[-1.5,.7,-.5,.86,1.1,1.6],[2,.36,3.9,.44,1.1,1.6],[2.3,.66,4.2,.74,1.2,1.7]],
   11:[[-1.25,.3,1,.2,.9,1.1],[-1.25,.4,1.2,.42,1.1,1.2],[-1.2,.5,.9,.7,1.1,1.2],[-.4,.34,.7,.56,.8,1.1],[.8,.55,1.9,.78,.9,1.4],[2.1,.4,4,.5,1,1.4],[2.4,.68,4.1,.74,.9,1.4]],
   9:[[-1.05,.18,1.05,.2,1,1.3,.13],[-1.1,.32,1.1,.33,1.2,1.4,.17],[-1,.46,1,.48,1.2,1.4,.19],[-.8,.62,.9,.62,1.1,1.4,.17],[1.1,.4,1.9,.7,.9,1.5],[2,.3,4.2,.34,1.1,1.5,.14],[2.2,.52,4,.54,1.1,1.5,.16]]};
 /* pts: outline from the hem up, as for turned; end: the height of the hem; st: how much it is stretched later */
 function folded(pts,F,o,end,st){
-  const long=F.cut==='pants',c=new THREE.SplineCurve(pts.map(p=>new THREE.Vector2(p[0],p[1]))).getPoints(200),cm=long?.019:.0145,L=[],W=[],J=()=>(rnd()-.5),trim=long?.016:F.cut==='jorts'?.021:.028,side=long?0:F.stripe?.24:F.cut==='jorts'?.07:0;
+  const long=F.cut==='pants',c=new THREE.SplineCurve(pts.map(p=>new THREE.Vector2(p[0],p[1]))).getPoints(200),cm=long?.019:.0145,L=[],W=[],J=()=>(rnd()-.5),E=F.line?[[.012,F.seam],[.023,F.line],[.036,F.seam]]:[[long?.016:F.cut==='jorts'?.021:.028,F.seam]],side=long?0:F.stripe?.24:F.cut==='jorts'||F.pipe?.07:0;
   for(let i=0,q=c[0];i<c.length;i++){const d=Math.hypot(c[i].x-q.x,(c[i].y-q.y)*st);if(!i||d>=(c[i].y>end*.08?.03:cm)||i===c.length-1){L.push(c[i]);q=c[i]}}
-  {const k=L.findIndex(v=>(v.y-end)*st>trim);L[k]=L[k].clone();L[k].hem=1;L.splice(k,0,L[k].clone());for(let i=0;i<k;i++)L[i].hem=1;L[k].hem=1;L[k+1].hem=0}   /* the edge of the trim, twice: once in each colour */
+  {const row=(y,col)=>{const k=c.findIndex(v=>v.y>=y),a=c[Math.max(k-1,0)],b=c[k],t=clamp((y-a.y)/(b.y-a.y||1),0,1),v=new THREE.Vector2(lerp(a.x,b.x,t),y);v.hem=col;return v},R=[];let y=end;   /* the edge: every line of it, twice where two colours meet */
+    for(const [h,col] of E){const C=colOf(col),z=end+h/st;R.push(row(y,C),row(z,C));y=z}R[0].x=L[0].x;R.push(row(y,0));while(L.length&&(L[0].y-y)*st<cm*.4)L.shift();L.unshift(...R)}
   {const N=30,a=(o>0?PI/2:PI*1.5)-side/2;for(let i=0;i<N;i++){const f=i/N*2*PI;if(!side||f<a-.05||f>a+side+.05)W.push([f,0])}if(side)W.push([a,0],[a,1],[a+side,1],[a+side,0]);W.sort((p,q)=>p[0]-q[0]||(p[0]===a?p[1]-q[1]:q[1]-p[1]));W.push([2*PI,W[0][1]])}
   const m=L.length,n=W.length-1,H=-end*st,S=[...FOLD[F.no],...long?[...SEAT,...KNEE]:[]].map(([a,b,d,e,h,w,sag])=>{a+=J()*.24;d+=J()*.24;b+=J()*.022;e+=J()*.022;const M=(a+d)/2,x=(d-a)*.125,y=(e-b)*H,l=Math.hypot(x,y);return [M,(b+e)/2*H,x/l,y/l,l/2,h*(.0085+J()*.002),w*.0092,(sag||J()*.03)*H]}),hem=long?.955:.93,
     fold=(f,y)=>{let r=0,q=0,t=y/H;for(const [M,Y,x,z,l,h,w,sag] of S){let a=f-M;a-=Math.round(a/(2*PI))*2*PI;a*=.125;const b=y-Y,s=(a*x+b*z)/l;if(s<-1||s>1)continue;const u=1-s*s,d=(b*x-a*z)-sag*u,k=Math.sqrt(u)*Math.min(1,u*2.2),v=Math.exp(-(d*d)/(w*w)),p=(d+1.75*w)/(1.25*w),g=Math.exp(-p*p);r+=h*k*(g*.95-v);q+=k*(g*.5-v)}
       const e=clamp(Math.min((1-t)/(1-hem),t/.05),0,1);return [clamp(r,-.02,.022)*e*CREASE,clamp(q,-1,.8)*e*CREASE]};
   const P=[],N=[],T=[],I=[],R=[],C=F.wash?null:F.low.match(/\d+/g).map(v=>v/255),D=colOf(F.seam),K=F.wash&&denim(o,end/2);
   for(let i=0;i<m;i++)for(let j=0;j<=n;j++){const f=j===n?0:W[j][0],y=-L[i].y*st,[r,q]=fold(f*o,y),s=L[i].x+r+(L[i].hem&&i?.002:0),x=s*Math.sin(f),z=s*Math.cos(f);P.push(x,L[i].y,z);R.push(r);
-    if(L[i].hem||W[j][1]&&L[i].y<end*.12){T.push(D.r,D.g,D.b);continue}
-    if(K){const c=K(x,L[i].y,z),k=q<0?-q*.8:-q*.35;T.push(c.r-.125*k,c.g-.08*k,c.b)}else T.push(C[0],clamp(C[1]*(1+(q<0?.62:.6)*q),.03,C[2]*.98),C[2])}
+    if(L[i].hem||W[j][1]&&L[i].y<end*.12){const c=L[i].hem||D;T.push(c.r,c.g,c.b);continue}
+    if(K){const c=K(x,L[i].y,z),k=q<0?-q*.8:-q*.35;T.push(c.r-.125*k,c.g-.08*k,c.b)}else if(C[1]>C[2]*1.5)T.push(clamp(C[0]*(1+(q<0?.75:.6)*q),.02,.25),C[1],C[2]);else T.push(C[0],clamp(C[1]*(1+(q<0?.62:.6)*q),.03,C[2]*.98),C[2])}
   const id=(i,j)=>(clamp(i,0,m-1)*(n+1)+(j+n)%n)*3,same=(i,j,d)=>j>=0&&j<n&&W[j][0]===W[(j+d+n)%n][0]?2*d:d,flat=(i,d)=>L[i+d]&&L[i+d].y===L[i].y?2*d:d,a=new V3(),b=new V3();
   for(let i=0;i<m;i++)for(let j=0;j<=n;j++){const J=j%n,u=id(i+flat(i,1),J),d=id(i+flat(i,-1),J),l=id(i,J+same(i,J,-1)),r=id(i,J+same(i,J,1));a.set(P[r]-P[l],(P[r+1]-P[l+1])*st,P[r+2]-P[l+2]);b.set(P[u]-P[d],(P[u+1]-P[d+1])*st,P[u+2]-P[d+2]);b.cross(a).normalize().negate();if(b.x*P[id(i,j)]+b.z*P[id(i,j)+2]<0&&Math.abs(b.y)<.8)b.negate();N.push(b.x,b.y*st,b.z);
     if(i<m-1&&j<n){const q=i*(n+1)+j,w=q+n+1;if(W[j][0]===W[j+1][0]||L[i].y===L[i+1].y)continue;   /* cut each square along the fold, not across it */
@@ -812,7 +813,7 @@ function hairOf(style,skin){
     for(let i=0;i<17;i++){const a=lerp(-.82,.82,i/16),t=onSkull(a,.222,.016),e=onSkull(a,.176+R(0,.004),.009);A.push([lock([t,t.clone().lerp(e,.5).multiplyScalar(1.02),e],.0092,5),mixCol(c,'#3a2a20',rnd()*.4)])}}
   return [A,B];
 }
-const HAIR=['m','g','c','wolf','c2','g2'];   /* by player: you, 7, 11, 1, 23, 9: medium curls, short locs, curls on top, wolf cut, big curls, tied locs */
+const HAIR=['m','g','c','wolf','c2','g2'];   /* by player: you, 7, 11, 0, 23, 9: medium curls, short locs, curls on top, wolf cut, big curls, tied locs */
 const TALL=.16,HIP=.92+TALL,DOWN=new V3(0,-1,0),lv=[new V3(),new V3(),new V3(),new V3()];
 /* Two-bone reach: puts the end of the limb at (or as near as it can get to) target, with the elbow or knee bent toward pole. */
 /* The wrist: fingers run on from the forearm and bend toward the palm by flex (minus is cocked back). A hand on the ball lays its palm on it. All in spine space. */
@@ -896,7 +897,7 @@ function makePlayer(team,slot,num,you){
 }
 LOD=.7;const you=makePlayer(0,0,'3',true);
 makePlayer(0,1,'7');makePlayer(0,2,'11');
-makePlayer(1,0,'1');makePlayer(1,1,'23');makePlayer(1,2,'9');LOD=1;
+makePlayer(1,0,'0');makePlayer(1,1,'23');makePlayer(1,2,'9');LOD=1;
 const ALL=P.slice();              /* P holds only the players on court in the current mode */
 const mates=t=>P.filter(p=>p.team===t);
 const guardOf=p=>p.mt||ALL[(p.team?0:3)+p.slot];        /* the opponent in the same slot */
@@ -1576,7 +1577,7 @@ function layupPick(){
 /* The others finish the way you do. An open rim: a dunk or a plain layup. When a body comes, the layup turns into a second move, like your second tap.
    They see it a moment later than it happens and not every time, so the defense can still win. Two bodies and a free man: the ball goes out from the air. */
 const SEE={jump:.7,body:.5,you:.55},FLAIR=.12;
-const TASTE={1:{jelly:1.6,rev:1.5,dunk:.8},23:{uu:1.7,dunk:.9},9:{dunk:1.2},7:{high:1.8,dunk:.9},11:{dunk:1.1,uu:1.3},3:{uu:1.5}},taste=(p,k)=>(TASTE[p.num]||{})[k]||1;   /* everybody has every move, this only tilts the choice */
+const TASTE={0:{jelly:1.6,rev:1.5,dunk:.8},23:{uu:1.7,dunk:.9},9:{dunk:1.2},7:{high:1.8,dunk:.9},11:{dunk:1.1,uu:1.3},3:{uu:1.5}},taste=(p,k)=>(TASTE[p.num]||{})[k]||1;   /* everybody has every move, this only tilts the choice */
 function trouble(p){   /* lv 2: somebody is going up for it, 1: a body in the way. n: how many are around him */
   const s=p.shoot;let who=null,lv=0,n=0;
   for(const q of P){if(q.team===p.team||q.stun>0||q.bitT>.25)continue;
@@ -2467,7 +2468,7 @@ const ISO=[.11,.16],MVT={cross:.36,legs:.36,hesi:.4,back:.44,pound:.3},TURN={leg
 /* fx: a move on the spot outside a one on one. dribOf: the move that is on, onSpot: without going anywhere */
 const dribOf=p=>p.iso?p.iso.k:p.fx||'',onSpot=p=>p.iso?!!p.iso.s:!!p.fx;
 /* k: his moves, n: how many he plans, d / b / s: his taste for the drive, the step back and the side step */
-const STYLE={1:{k:['cross','cross','legs','cross','back'],n:[2,3],d:1.2,b:.5,s:.6},23:{k:['legs','hesi','cross','legs'],n:[1,3],d:.7,b:1.9,s:.6},9:{k:['hesi','hesi','cross'],n:[1,2],d:1.6,b:.4,s:.5},
+const STYLE={0:{k:['cross','cross','legs','cross','back'],n:[2,3],d:1.2,b:.5,s:.6},23:{k:['legs','hesi','cross','legs'],n:[1,3],d:.7,b:1.9,s:.6},9:{k:['hesi','hesi','cross'],n:[1,2],d:1.6,b:.4,s:.5},
   7:{k:['legs','cross','back','hesi'],n:[1,3],d:.9,b:.6,s:1.6},11:{k:['cross','hesi','cross'],n:[1,2],d:1.3,b:.8,s:.6},3:{k:['cross','legs','hesi'],n:[1,3],d:1,b:1,s:1}};
 function isoStart(p,d){
   if(p.isoD||game.still||game.mode!=='match'||game.scr||game.dho||rot||p.held||p.holdT<.35||game.clock<4||d<4.6||d>9)return false;
@@ -3992,7 +3993,7 @@ void main(){
  else{
   v=max(c.r,max(c.g,c.b))+1e-4;lo=min(c.r,min(c.g,c.b));float sat=1.-lo/v;h=c/v;bool dy=who>.5&&dyed(h);vec3 q0=h;h=clamp(mix(vec3(dot(h,vec3(.333))),h,1.12),0.,1.);o=h;
   if(sat>.35&&h.r<h.b+.02&&v<.296&&(who<.5||al>.97))o=raise(c*mix(vec3(.96),${PLAIN},smoothstep(.25,.4,sat)));   /* the dark roof and the seams of the ball are as quiet as the floor */
-  else if(dy)o=dye(q0)*mix(.62,1.,smoothstep(.236,.29,v))*(1.+.3*smoothstep(.6,.68,v))+vec3(.015,0.,.035)*smoothstep(.29,.236,v);   /* dark cloth: shade, cloth, light */
+  else if(dy)o=dye(q0)*(q0.b<.99?mix(.72,1.,smoothstep(.17,.36,v)):mix(.62,1.,smoothstep(.236,.29,v)))*(1.+.3*smoothstep(.6,.68,v))+vec3(.015,0.,.035)*smoothstep(.29,.236,v);   /* dark cloth: shade, cloth, light */
   else if(who>.5&&h.b-h.r>.18){vec3 s=h*mix(vec3(.70,.74,.86),vec3(1.),smoothstep(.06,.66,v));o=v<.4625?mix(vec3(.13,.05,.30),h,.22+.14*smoothstep(.114,.136,v)+.28*smoothstep(.247,.276,v)+.36*smoothstep(.421,.457,v)):h;o=mix(o,s,smoothstep(.18,.24,h.b-h.r));}   /* denim: its shade runs on softly */
   else if(v<.4625)o=mix(vec3(.13,.05,.30),h,.22+.14*smoothstep(.114,.136,v)+.28*smoothstep(.247,.276,v)+.36*smoothstep(.421,.457,v));   /* plain tones that move with the body: dots fixed to the screen flickered on it */
   o*=1.-.12*smoothstep(.3,.2,sat)*step(.439,v);if(!dy&&who>.5)o*=1.-.17*smoothstep(.22,.34,h.b-h.r);}   /* paper white, not glare; jeans are not a lamp either */
