@@ -1946,7 +1946,10 @@ const stickX=()=>input.jx+(input.keys.KeyD?1:0)-(input.keys.KeyA?1:0),stickY=()=
 const gliding=()=>stickX()*ball.side>.25&&Math.abs(stickY())<.62&&sprintT<=0;
 /* A tap while a move is still on: that move is finished at once and the next one starts. least: the shortest a move can be, in seconds of game time.
    The defender gets used to your tempo (p.tm, the time he expects between two moves). A sudden quick one, or a sudden slow one after quick ones, catches him leaning: a lost step, at times a stumble. The same tempo all the time he reads. */
-const TEMPO={least:.185,rest:.075,learn:.5,quick:.66,slow:1.6,busy:.34,ai:1.9,mix:.45,step:.3,fall:.17,both:.28,read:.14},taps=[];
+const TEMPO={least:.185,rest:.075,learn:.5,quick:.66,slow:1.6,busy:.34,ai:1.9,mix:.45,step:.3,fall:.17,both:.28,read:.14,down:.145,late:.62,lean:1.5},taps=[];
+/* The move worked. down: the share of the times that he ends on the floor. Else he goes the wrong way for a moment (late, in seconds of game time) and stands a step behind */
+const floored=()=>rnd()<TEMPO.down;
+function wrongWay(g,x,z){g.slowT=Math.max(g.slowT||0,TEMPO.late);g.vel.x-=x*TEMPO.lean;g.vel.z-=z*TEMPO.lean;stat('late'+g.team)}
 function tempo(p,iv){
   if(!(iv<1.5)){p.tm=0;p.tn=0;return 0}
   if(!p.tm){p.tm=iv;p.tn=0;return 0}   /* the first two moves tell him the rhythm */
@@ -1986,7 +1989,7 @@ function actMove(tap){
   const tm=tempo(g,iv),fast=iv<TEMPO.busy;if(tm)stat(tm>0?'tm_quick':'tm_slow');
   g.slowT=Math.max(g.slowT||0,kind==='hesi'&&!fl||floated&&kind==='cross'?.32:tm?TEMPO.step:fast?.06:.12);   /* he went with the float, now he has to come back */
   if((pull||snap)&&combo.big<=0||tm&&combo.tm<=0||combo.roll<=0){const hard=pull||snap,big=hard&&combo.big<=0||tm&&combo.tm<=0;combo.roll=1.5;if(big){combo.big=2.5;if(tm)combo.tm=1.6;stat(pull?'try_pull':snap?'try_snap':'try_tempo')}else stat('try_plain');   /* one roll per exchange, not per tap */
-    if(rnd()<(!big?.02:hard?tm?TEMPO.both:fast||g.tn>2?TEMPO.read:.22:TEMPO.fall)){if(tm)stat('stumble_tempo');knock(g,1.7);stat(big?pull?'stumble_pull':'stumble_snap':'stumble_plain');stat('stumble');box.ank++;sfx.fall(g);pop('STUMBLE!',game.mode==='match'?'Help is coming, find the open teammate':'The lane is open',"#38e07b");buzz([20,30,20])}}
+    if(rnd()<(!big?.02:hard?tm?TEMPO.both:fast||g.tn>2?TEMPO.read:.22:TEMPO.fall)){if(!floored()){wrongWay(g,r.x*dir,r.z*dir);return}if(tm)stat('stumble_tempo');knock(g,1.7);stat(big?pull?'stumble_pull':'stumble_snap':'stumble_plain');stat('stumble');box.ank++;sfx.fall(g);pop('STUMBLE!',game.mode==='match'?'Help is coming, find the open teammate':'The lane is open',"#38e07b");buzz([20,30,20])}}
 }
 function loseDribble(){
   const [,q]=nearestDef(you);combo.n=0;stat('overdribble');
@@ -2164,7 +2167,7 @@ function isoBeat(p){
   const tm=tempo(g,iv),fast=iv<TEMPO.busy;if(tm)stat('iso_tm'+p.team);
   g.slowT=Math.max(g.slowT||0,fl?.32:tm?TEMPO.step:fast?.06:.12);
   const big=snap&&I.big<=0||tm&&!(I.tm>0);
-  if(big||I.roll<=0){I.roll=1.5;if(big){I.big=2.5;if(tm)I.tm=1.6}if(rnd()<(!big?.02:snap?tm?TEMPO.both:fast||g.tn>2?TEMPO.read:.22:TEMPO.fall)){knock(g,1.7);stat('iso_ankle'+p.team);sfx.fall(g)}}
+  if(big||I.roll<=0){I.roll=1.5;if(big){I.big=2.5;if(tm)I.tm=1.6}if(rnd()<(!big?.02:snap?tm?TEMPO.both:fast||g.tn>2?TEMPO.read:.22:TEMPO.fall)){if(floored()){knock(g,1.7);stat('iso_ankle'+p.team);sfx.fall(g)}else wrongWay(g,nx*I.dir,nz*I.dir)}}
 }
 function isoOut(p){   /* nothing there: the open man, or a teammate comes to screen */
   let m=null,b=1.15;for(const o of mates(p.team)){if(o===p||o.stun>0)continue;const v=nearestDef(o)[0]+(rimDist(o)<4?.4:0);if(v>b&&safe(p,o)){b=v;m=o}}
