@@ -318,7 +318,7 @@ B</button>
 <div id="pz" role="dialog" aria-modal="true" aria-label="Paused"><div><button class="go" id="pzGo">RESUME</button><button class="go2" id="pzMenu">BACK TO MENU</button></div></div>
 
 <div id="menu" class="scr">
-  <div id="cover" aria-hidden="true"><div class="fr l"><img class="n" loading="lazy" decoding="async" src="lobby-l-bg.webp" alt=""><img class="d" loading="lazy" decoding="async" src="lobby-l-sunset.webp" alt=""><img class="def" style="left:49.0%;top:50.545%;width:22.591%" loading="lazy" decoding="async" src="lobby-l-def.webp" alt=""><img class="me" style="left:61.364%;top:74.182%;width:15.545%" loading="lazy" decoding="async" src="lobby-l-me.webp" alt=""></div><div class="fr p"><img class="n" loading="lazy" decoding="async" src="lobby-p-bg.webp" alt=""><img class="d" loading="lazy" decoding="async" src="lobby-p-sunset.webp" alt=""><img class="def" style="left:9.455%;top:17.318%;width:51.0%" loading="lazy" decoding="async" src="lobby-p-def.webp" alt=""><img class="me" style="left:37.273%;top:32.682%;width:35.0%" loading="lazy" decoding="async" src="lobby-p-me.webp" alt=""></div><i></i></div>
+  <div id="cover" aria-hidden="true"><div class="fr l"><img class="n" loading="lazy" decoding="async" src="lobby-l-bg.webp" alt=""><img class="d" loading="lazy" decoding="async" src="lobby-l-sunset.webp" alt=""><img class="def" style="left:48.909%;top:50.545%;width:22.909%" loading="lazy" decoding="async" src="lobby-l-def.webp" alt=""><img class="me" style="left:61.0%;top:74.182%;width:15.909%" loading="lazy" decoding="async" src="lobby-l-me.webp" alt=""></div><div class="fr p"><img class="n" loading="lazy" decoding="async" src="lobby-p-bg.webp" alt=""><img class="d" loading="lazy" decoding="async" src="lobby-p-sunset.webp" alt=""><img class="def" style="left:9.273%;top:17.318%;width:51.636%" loading="lazy" decoding="async" src="lobby-p-def.webp" alt=""><img class="me" style="left:36.364%;top:32.727%;width:35.909%" loading="lazy" decoding="async" src="lobby-p-me.webp" alt=""></div><i></i></div>
   <div class="card">
     <div>
       <h1><span>PICKUP</span> <i>GAMES</i></h1>
@@ -591,34 +591,34 @@ const ball3=(r,x,y,z,sx,sy,sz,q)=>{if(LOD<1&&(q||16)>7)q=Math.round((q||16)*LOD)
 const slab=(w,h,d,x,y,z)=>{const g=new THREE.BoxGeometry(w,h,d);g.translate(x,y,z);return g};
 /* ---------- hands ----------
    One skin around the bones, so palm, fingers and thumb run into each other without a seam. How far a point is from the skin is a plain sum over the bones, with the bones of the palm melted together;
-   a net is laid where that is nought and every knot is pulled onto it. Palm down (-y), fingers to -z, thumb at side t (-1 or 1), the slim wrist ends at z = .064, or at .033 where there is a forearm. step: how fine the net is, in metres.
+   a net is laid where that is nought and every knot is pulled onto it. Palm down (-y), fingers to -z, thumb at side t (-1 or 1), the hand ends round at the heel of the palm, z = .006: there is no wrist. step: how fine the net is, in metres.
    Four fingers and the thumb have three joints each. HAND: where those are, little finger first and the thumb last. Every knot knows which two joints it goes along with (joint: one, the other, how much of the other);
    0 is the palm, 1 + 3 * finger + n a joint. */
-const HAND=[[[-.0285,-.0015,-.0535],.056,.15,.0083],[[-.0104,.0008,-.0608],.069,.05,.0092],[[.0084,.0016,-.0636],.0745,-.02,.0095],[[.0268,.0004,-.0604],.0675,-.12,.0094]].map(([k,l,a,r])=>{   /* knuckle, length, how far out it points, thickness */
-  const P=[k],R=[r,r*.94,r*.87,r*.74],E=[.16,.4,.62],L=[.47,.3,.23];for(let i=0;i<3;i++){const p=P[i],c=Math.cos(E[i])*l*L[i];P.push([p[0]-Math.sin(a)*c,p[1]-Math.sin(E[i])*l*L[i],p[2]-Math.cos(a)*c])}return {P,R}});
-HAND.push({P:[[.0175,-.0045,-.004],[.0445,-.0105,-.0335],[.0592,-.0142,-.0555],[.0662,-.018,-.0735]],R:[.0125,.0104,.0094,.0078]});
+const HAND=[[[-.0300,-.0015,-.0525],.059,.22,.0090],[[-.0104,.0008,-.0592],.0725,.075,.0097],[[.0096,.0016,-.0612],.078,-.035,.0099],[[.0290,.0004,-.0580],.0705,-.17,.0098]].map(([k,l,a,r])=>{   /* knuckle, length, how far out it points, thickness */
+  const P=[k],R=[r,r*.96,r*.91,r*.82],E=[.1,.26,.42],L=[.47,.3,.23];for(let i=0;i<3;i++){const p=P[i],c=Math.cos(E[i])*l*L[i];P.push([p[0]-Math.sin(a)*c,p[1]-Math.sin(E[i])*l*L[i],p[2]-Math.cos(a)*c])}return {P,R}});
+HAND.push({P:[[.0195,-.0045,-.0135],[.0490,-.0095,-.0370],[.0650,-.0125,-.0580],[.0735,-.0155,-.0765]],R:[.0130,.0112,.0104,.0090]});
 const skinHand=(()=>{
   const palm=[],tips=[],nets={};   /* a bone: from, thickness, to, thickness */
-  for(const {P:[k],R} of HAND.slice(0,4))palm.push([k[0]*.4,.0005,.01,.0108,...k,R[0]*1.08]);
-  palm.push([.006,0,.02,.0118,.0058,0,.0535,.0108],[-.006,0,.02,.0118,-.0058,0,.0535,.0108],[.009,-.004,.006,.0112,.0285,-.0072,-.022,.0108],[-.009,-.003,.004,.0105,-.0235,-.0042,-.036,.0098]);
+  for(const {P:[k],R} of HAND.slice(0,4))palm.push([k[0]*.58,.0005,-.013,.0124,...k,R[0]*1.06]);
+  palm.push([-.0085,-.001,-.007,.0128,.0085,-.001,-.007,.0128],[.014,-.005,-.010,.0125,.0305,-.0075,-.0235,.0112],[-.0145,-.0035,-.012,.0118,-.0262,-.0042,-.034,.0102]);
   for(const {P,R} of HAND)tips.push([0,1,2].map(i=>[...P[i],R[i],...P[i+1],R[i+1]]));
   const bone=(b,x,y,z)=>{const u=b[4]-b[0],v=b[5]-b[1],w=b[6]-b[2],a=x-b[0],c=y-b[1],d=z-b[2],k=clamp((a*u+c*v+d*w)/(u*u+v*v+w*w),0,1);return Math.hypot(a-k*u,c-k*v,d-k*w)-b[3]-k*(b[7]-b[3])},
     melt=(a,b,k)=>{const h=Math.max(0,k-Math.abs(a-b))/k;return Math.min(a,b)-h*h*k/4};
-  let part=0;const far=(x,y,z)=>{let p=1,f=1;for(const b of palm)p=melt(p,bone(b,x,y,z),.02);part=0;tips.forEach((t,i)=>{const d=melt(melt(bone(t[0],x,y,z),bone(t[1],x,y,z),.0012),bone(t[2],x,y,z),.0012);if(d<f){f=d;part=i+1}});if(p<f)part=0;return melt(p,f,.011)};
+  let part=0;const far=(x,y,z)=>{let p=1,f=1;for(const b of palm)p=melt(p,bone(b,x,y,z),.028);part=0;tips.forEach((t,i)=>{const d=melt(melt(bone(t[0],x,y,z),bone(t[1],x,y,z),.0012),bone(t[2],x,y,z),.0012);if(d<f){f=d;part=i+1}});if(p<f)part=0;return melt(p,f,.011)};
   /* along which joints a point goes: how far along the nearest finger it is, softly from one to the next */
   const goes=(x,y,z)=>{let f=0,d=1;tips.forEach((t,i)=>{const q=Math.min(bone(t[0],x,y,z),bone(t[1],x,y,z),bone(t[2],x,y,z));if(q<d){d=q;f=i}});
     const P=HAND[f].P,th=f===4,near=1-clamp((d-.003)/(th?.016:.009),0,1);let s=0,at=0,best=1;const S=[0];
     for(let i=0;i<3;i++){const a=P[i],b=P[i+1],u=b[0]-a[0],v=b[1]-a[1],w=b[2]-a[2],l=Math.hypot(u,v,w);let k=((x-a[0])*u+(y-a[1])*v+(z-a[2])*w)/(l*l);if(i)k=Math.max(k,0);if(i<2)k=Math.min(k,1);const c=clamp(k,0,1),e=Math.hypot(x-a[0]-c*u,y-a[1]-c*v,z-a[2]-c*w);if(e<best){best=e;s=at+k*l}at+=l;S.push(at)}
     const B=th?[.013,.008,.006]:[.0095,.0075,.0055],soft=k=>{k=clamp(k,0,1);return k*k*(3-2*k)};let j=0;while(j<2&&s>S[j+1]-B[j+1])j++;
-    const w=soft((s-S[j]+B[j])/(2*B[j])),one=j?3*f+j:0,two=1+3*f+j;return [one,two,j?w:w*near]};
+    const w=soft((s-S[j]+B[j])/(2*B[j])),one=j?3*f+j:0,two=1+3*f+j;return [one,two,j?w:w*near,s]};
   const G=new V3(),slope=(x,y,z,e=.0008)=>{return G.set(far(x+e,y,z)-far(x-e,y,z),far(x,y+e,z)-far(x,y-e,z),far(x,y,z+e)-far(x,y,z-e)).normalize()};
-  const net=h=>{for(const i of [4,5])palm[i][6]=h<.005?.0535:.022;
+  const net=h=>{
     const O=[-.058,-.056,-.158],n=[.146,.086,.236].map(l=>Math.ceil(l/h)+1),[a,b,c]=n,D=new Float32Array(a*b*c),K=new Int32Array(a*b*c).fill(-1),P=[],N=[],T=[],J=[],I=[],at=(i,j,k)=>i+a*(j+b*k);
     for(let k=0;k<c;k++)for(let j=0;j<b;j++)for(let i=0;i<a;){const d=far(O[0]+i*h,O[1]+j*h,O[2]+k*h);for(let q=Math.max(1,Math.floor(Math.abs(d)/h)-1);q--&&i<a;)D[at(i++,j,k)]=d}   /* far from the skin it can take long steps */
     for(let k=0;k<c-1;k++)for(let j=0;j<b-1;j++)for(let i=0;i<a-1;i++){let m=0,x=0,y=0,z=0;   /* a knot in every little cube the skin runs through */
       for(let q=0;q<8;q++)for(const w of [1,2,4]){if(q&w)continue;const r=q|w,u=D[at(i+(q&1),j+(q>>1&1),k+(q>>2))],v=D[at(i+(r&1),j+(r>>1&1),k+(r>>2))];if(u<0===v<0)continue;const t=u/(u-v);m++;x+=(q&1)+(w===1?t:0);y+=(q>>1&1)+(w===2?t:0);z+=(q>>2)+(w===4?t:0)}
       if(!m)continue;x=O[0]+(i+x/m)*h;y=O[1]+(j+y/m)*h;z=O[2]+(k+z/m)*h;{const d=far(x,y,z);slope(x,y,z);x-=G.x*d;y-=G.y*d;z-=G.z*d}
-      slope(x,y,z,.0026);far(x,y,z);K[at(i,j,k)]=P.length/3;P.push(x,y,z);N.push(G.x,G.y,G.z);T.push(part);J.push(...goes(x,y,z))}
+      slope(x,y,z,.0042);far(x,y,z);K[at(i,j,k)]=P.length/3;P.push(x,y,z);N.push(G.x,G.y,G.z);const go=goes(x,y,z);T.push(go[3]>(part===5?.02:.012)?part:0);J.push(go[0],go[1],go[2])}
     const quad=(p,q,r,s,turn)=>turn?I.push(p,r,q,p,s,r):I.push(p,q,r,p,r,s);
     for(let k=1;k<c-1;k++)for(let j=1;j<b-1;j++)for(let i=1;i<a-1;i++){const d=D[at(i,j,k)]<0;
       if(d!==D[at(i+1,j,k)]<0)quad(K[at(i,j-1,k-1)],K[at(i,j,k-1)],K[at(i,j,k)],K[at(i,j-1,k)],!d);
@@ -786,26 +786,26 @@ function fpArm(x){
 const armL=fpArm(-.24),armR=fpArm(.24);
 /* How fingers stand: [knuckles, middle and tip, spread, thumb, how much more toward the little finger], on top of the loose bend they are made with. Plus is toward the palm.
    Every finger is a spring of its own, the little one the slowest. They trail when the hand moves, and flick on when the ball leaves them. */
-const FING={ball:[.13,.2,.1,.05,0],loose:[.3,.42,.02,.2,.22],ready:[-.12,.04,.13,-.25,.06],flat:[-.2,-.16,.16,-.35,0],hook:[1,1.05,0,.5,0],over:[.5,.3,.05,.1,.05]};
+const FING={ball:[.19,.31,.1,.05,0],loose:[-.03,.05,.12,-.15,.1],ready:[-.1,.04,.14,-.25,.06],flat:[-.14,-.1,.16,-.35,0],hook:[1.05,1.15,0,.5,0],over:[.5,.35,.06,.1,.05]};
 const OPP=new V3(-.269,.874,-.403).normalize(),fN=new V3(),fA=new V3(),fQ=new THREE.Quaternion(),fP=[0,0,0,0,0];
 function moveFingers(arm,pose,ballAt,free,dt){
   fA.set(0,-.017,-.058).applyQuaternion(arm.hand.quaternion).add(arm.hand.position);const gap=ballAt?fA.distanceTo(ballAt)-BR:1,hold=1-sm((gap-.02)/.06),near=sm((.5-gap)/.3)*(1-hold),h=Math.min(dt,.03),gone=Math.max(0,arm.hold-hold);arm.hold=hold;
   for(let i=0;i<5;i++)fP[i]=lerp(lerp(pose[i],FING.ready[i],near),FING.ball[i],hold);
   fN.set(0,1,0).applyQuaternion(arm.q);const v=clamp(arm.v.dot(fN),-2,2)*(1-hold),lag=v*.2;   /* plus: the hand moves the way its back looks */
-  const bend=spring(arm,'bd',v*.22*free,16,.4,dt);if(Math.abs(bend)>1e-3){fN.set(1,0,0);fQ.setFromAxisAngle(fN,-bend);fA.set(0,0,.035);fN.copy(fA).applyQuaternion(fQ);fA.sub(fN).applyQuaternion(arm.q);arm.hand.position.add(fA);arm.hand.quaternion.multiply(fQ)}   /* from the wrist */
+  const bend=spring(arm,'bd',v*.22*free,16,.4,dt);if(Math.abs(bend)>1e-3){fN.set(1,0,0);fQ.setFromAxisAngle(fN,-bend);fA.set(0,0,.01);fN.copy(fA).applyQuaternion(fQ);fA.sub(fN).applyQuaternion(arm.q);arm.hand.position.add(fA);arm.hand.quaternion.multiply(fQ)}   /* from the wrist */
   const t=-arm.o;
   for(let i=0;i<5;i++){const s=arm.fs[i],[a,b,c]=arm.fing[i],w=(i<4?23+2.2*i:22)*(1+.5*hold),more=i<4?fP[4]*(1-i/3):0,idle=.03*(1-hold)*Math.sin(game.t*1.9+i*.8+arm.o);
-    if(s.k)s.k.v+=gone*13;if(s.m)s.m.v+=gone*9;
+    if(s.k)s.k.v+=gone*8;if(s.m)s.m.v+=gone*6;
     if(i<4){a.rotation.set(-spring(s,'k',fP[0]+more+lag+idle,w,.5,dt),spring(s,'s',fP[2],14,.8,dt)*t*[1,.35,-.25,-.9][i],0);const m=spring(s,'m',fP[1]+more*.8+lag*.8+idle,w*.85,.5,dt);b.rotation.x=-m;c.rotation.x=-m*.65}
     else{const k=spring(s,'k',fP[3]+lag*.4+idle,w,.6,dt);fN.set(OPP.x,OPP.y*t,OPP.z*t);if(t<0)fN.x=OPP.x;a.quaternion.setFromAxisAngle(fN,k);b.quaternion.setFromAxisAngle(fN,k*.5);c.quaternion.setFromAxisAngle(fN,k*.7+.05)}}
 }
 const pm=new THREE.Matrix4(),pq=new THREE.Quaternion(),px=new V3(),py=new V3(),pz=new V3();
 function placeArm(arm,target,dt,grip,open,snap){
   arm.key='';
-  const h=Math.min(dt,.03),rig=!!you.hang||!!you.shoot&&you.shoot.kind==='dunk',w=open===2?30:open?13:24;if(rig){arm.v.set(0,0,0);arm.cur.lerp(target,1-Math.exp(-dt*42))}else{arm.v.addScaledVector(px.subVectors(target,arm.cur),w*w*h).multiplyScalar(Math.exp(-1.7*w*h));arm.cur.addScaledVector(arm.v,h)}
+  const h=Math.min(dt,.03),rig=!!you.hang||!!you.shoot&&you.shoot.kind==='dunk',w=open===2?30:open===3?26:open?13:24;if(rig){arm.v.set(0,0,0);arm.cur.lerp(target,1-Math.exp(-dt*42))}else{arm.v.addScaledVector(px.subVectors(target,arm.cur),w*w*h).multiplyScalar(Math.exp(-1.7*w*h));arm.cur.addScaledVector(arm.v,h)}
   const d=new V3().subVectors(arm.sh,arm.cur),len=Math.min(.42,d.length());d.normalize();
   /* palm toward the ball when there is one, otherwise relaxed and turned in; fingers run on from the forearm */
-  py.set(arm.o*.25,1,.1);if(open){d.set(arm.o*(.22+arm.v.x*.12),-.8-arm.v.y*.3,.62);py.set(arm.o*.35,.55,.8)}   /* palms out, fingers up and spread toward the play */
+  py.set(arm.o*.25,1,.1);if(open){d.set(arm.o*(.26+arm.v.x*.12),-.92-arm.v.y*.3,.36);py.set(arm.o*.3,.36,.92)}   /* palms out, fingers up and spread toward the play */
   if(open===2){d.set(arm.o*.1,-.8,-.6);py.set(arm.o*.2,-.55,.82);arm.w.multiplyScalar(.6)}   /* a block: straight up, palms to the ball */
   if(you.hang&&(you.hang.two||arm.o>0)){d.set(arm.o*.08,-.5,.85);py.set(0,.85,.5)}   /* fingers over the rim */
   if(snap<0){d.set(.1,-.93,.35);py.set(-1,-.1,.15)}else if(snap){d.lerp(px.set(-.05,.5,.86),snap);py.lerp(px.set(0,.86,-.5),snap)}   /* wrist over, fingers down into the rim */
@@ -814,7 +814,7 @@ function placeArm(arm,target,dt,grip,open,snap){
   d.addScaledVector(arm.w,grip?.45:1).normalize();
   if(grip){py.subVectors(arm.cur,grip);if(py.lengthSq()<1e-5)py.set(0,1,0)}py.normalize();
   pz.copy(d).addScaledVector(py,-d.dot(py));if(pz.lengthSq()<.02)pz.set(0,.2,1).addScaledVector(py,-(py.y*.2+py.z));pz.normalize();px.crossVectors(py,pz);
-  pm.makeBasis(px,py,pz);pq.setFromRotationMatrix(pm);arm.q.slerp(pq,1-Math.exp(-dt*(open?10:18)));arm.hand.quaternion.copy(arm.q);
+  pm.makeBasis(px,py,pz);pq.setFromRotationMatrix(pm);arm.q.slerp(pq,1-Math.exp(-dt*(open&&open!==3?10:18)));arm.hand.quaternion.copy(arm.q);
   arm.hand.position.copy(arm.cur);
   const wrist=px.set(0,0,.03).applyQuaternion(arm.q).add(arm.cur);d.subVectors(arm.sh,wrist).normalize();
   arm.a.position.copy(wrist);arm.a.quaternion.setFromUnitVectors(pz.set(0,0,1),d);arm.fore.scale.set(1,1,len);
@@ -3383,7 +3383,7 @@ function posePlayer(p,dt){
     else if(p.follow>0&&!hasB)right?palm.set(0,-.35,1):palm.set(-sgn,0,.2);else if(c>.3||ball.shot&&!hasB&&l.cur.y>.8)palm.set(-sgn*.35,.25,1);else if(hg&&(right||hg.two))palm.set(0,-.4,1);
     if(hasB&&!hg){tmpA.copy(ball.pos);p.spine.worldToLocal(tmpA).sub(l.cur);if(tmpA.length()<.3||on&&!p.shoot){touch=true;palm.copy(tmpA);snap=on&&!p.shoot&&!(p.fk>0||two)?.3-.45*drb:0}}   /* the fingers drop after each push of the dribble */
     const lag=clamp(-l.v.dot(palm)*.11/(palm.length()||1),-.55,.55);
-    {const wide=trp||contest&&!jf||inc||call||c>.3||p.passF>0&&!hasB||p.leap||p.dv||p.reach>0&&right,grab=hg&&(right||hg.two),end=p.follow>0&&!hasB&&right,k=touch?.04:grab?1:end?.5:wide?-.12:.32+.25*r,m=touch?.1:grab?1.3:end?.45:wide?.06:.6+.3*r,w=touch?26:15;
+    {const wide=trp||contest&&!jf||inc||call||c>.3||p.passF>0&&!hasB||p.leap||p.dv||p.reach>0&&right,grab=hg&&(right||hg.two),end=p.follow>0&&!hasB&&right,k=touch?.1:grab?1.05:end?.55:wide?-.06:.38+.25*r,m=touch?.24:grab?1.4:end?.55:wide?.16:.7+.3*r,w=touch?26:15;
       l.fk.rotation.x=-spring(l,'fc',k+lag*.6,w,.5,dt);l.fm.rotation.x=-spring(l,'fd',m+lag*.5,w*.85,.5,dt);l.th.rotation.z=sgn*spring(l,'ft',touch||wide?-.18:.12,14,.7,dt)}   /* fingers: around the ball, open, over the rim, or loose */
     poseHand(l,palm,spring(l,'flex',flex+lag,15,.42,dt),touch,snap,ease(touch?22:15));   /* loose wrists: the hand trails the arm, then settles */
   }
@@ -3412,7 +3412,7 @@ function softOff(){for(const p of P){p.pos.x=p.soft.x;p.pos.z=p.soft.z;if(!p.you
 function updateVisuals(dt){softOn(dt);try{drawState(dt)}finally{softOff()}}
 /* A hand on the ball. A pose is [out, tilt, down, back]: out turns the back of the hand to its own side, tilt rolls it from on top of the ball (0) to behind it, toward your eyes (1.6), to under it (3);
    down and back say where the wrist is. */
-const DRIB=[.16,.55,-.25,.9],PUSH=[.14,.3,-.05,.95],WAIT=[.2,.42,-.2,.9],TAKE=[.22,.72,-.35,.85],SHOT=[.22,2.2,-.95,.3],GUIDE=[1.12,1.25,-.8,.5],LIFT=[.1,2.5,-.6,.7],HESI=[.4,1,-.6,.7],SIDES=[1.05,1.5,-.6,.65],REST=[.35,.6,-.35,.9],BESIDE=[1.04,1.62,-1,.22],ROLL=[.62,1.05,-1,.5],CARRY=[.82,.62,-.42,.82];
+const DRIB=[.16,.55,-.25,.9],PUSH=[.14,.3,-.05,.95],WAIT=[.2,.42,-.2,.9],TAKE=[.22,.72,-.35,.85],SHOT=[.22,2.2,-.95,.3],GUIDE=[1.12,1.25,-.8,.5],LIFT=[.1,2.5,-.6,.7],HESI=[.4,1,-.6,.7],SIDES=[1.05,1.5,-.6,.65],REST=[.3,.95,-.8,.6],BESIDE=[1.04,1.62,-1,.22],ROLL=[.62,1.05,-1,.5],CARRY=[.82,.62,-.42,.82];
 const mixP=(a,b,k)=>a.map((v,i)=>lerp(v,b[i],k));
 const newHand=h=>({h,p:new V3(),n:new V3(),d:new V3(),key:''}),myL=newHand(-1),myR=newHand(1),hU=new V3(),hB=new V3(),hC=new V3(),hZ=new V3();
 function poseMine(H,q){const c=Math.cos(q[0]);H.n.set(H.h*Math.sin(q[0]),c*Math.cos(q[1]),c*Math.sin(q[1]));H.d.set(H.h*.14,q[2],q[3]);return H}
@@ -3561,7 +3561,7 @@ function drawState(dt){
     R=new V3(l.x+(you.shoot.two?.1:.03),l.y+up,l.z+.07);L=you.shoot.two?new V3(l.x-.1,l.y+up,l.z+.07):new V3(-.27,lerp(-.4,-.24,d.cock),-.44).lerp(new V3(l.x-.12,l.y,l.z+.03),1-sm(d.a*3));
   }else if(you.shoot&&you.shoot.kind!=='jump'){own=true;layHands()}
   else if(you.shoot){own=true;shotHands()}
-  else if(you.passF>0&&!has){const k=Math.sin(PI*Math.min(1,you.passF/.34+.25));const y=[-.36,-.2,.13][(you.passK||0)+1];L=new V3(-.09,y,-.46-.26*k);R=new V3(.09,y,-.46-.26*k)}
+  else if(you.passF>0&&!has){const k=Math.sin(PI*Math.min(1,you.passF/.34+.25));const y=[-.36,-.2,.13][(you.passK||0)+1];L=new V3(-.125,y,-.46-.26*k);R=new V3(.125,y,-.46-.26*k);open=3}
   else if(you.follow>0&&you.jf){const q=sm(you.follow/.22);snap=q;R=new V3(.07,lerp(-.2,.27,q),-.6);L=new V3(-.17,lerp(-.3,.15,q),-.5)}   /* hold the follow-through */
   else if(you.follow>0&&you.lf&&!has){own=true;rollHands()}
   else if(you.follow>0){R=new V3(.06,.36,-.6);L=new V3(-.14,.26,-.48)}
@@ -3570,7 +3570,7 @@ function drawState(dt){
   else if(has){own=true;dribHands()}
   else if(coming()&&you.jy<=0){const a=input.arm?1:0;L=new V3(-.1,-.31+.04*a,-.52);R=new V3(.17,-.33+.04*a,-.52);open=.75}   /* both hands ready for it */
   else if(planted(you)){L=new V3(.1,-.3,-.42);R=new V3(-.08,-.26,-.46)}
-  else if(you.reach>0){R=new V3(.12,-.2,-.7);L=new V3(-.2,-.38,-.4)}
+  else if(you.reach>0){R=new V3(.12,-.2,-.7);L=new V3(-.2,-.38,-.4);open=3}
   else if(you.lp||you.armsUp>0&&you.jy>0&&you.blk){const e=.5*Math.tan(camera.fov*PI/360),y=Math.min(.46,e-.17),x=Math.min(.28,e*camera.aspect*.62);L=new V3(-x,y,-.5);R=new V3(x,y+.015,-.52);open=2}
   else if(you.jy>0||you.armsUp>0||you.wall){L=new V3(-.22,.3,-.45);R=new V3(.22,.3,-.45)}
   else if(view.low>.2){   /* the stance: open hands, loose, the one on the ball's side leads */
