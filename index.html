@@ -266,8 +266,9 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--y);outline-offset:2
 #show{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1.5fr;align-content:center;gap:14px 10px;padding:0 14px}
 #show canvas{grid-column:1/-1;justify-self:center;width:min(100vw,calc(100vh*16/9));height:auto;aspect-ratio:16/9;margin:0 -14px;display:block}
 @supports(height:100dvh){#show canvas{width:min(100vw,calc(100dvh*16/9))}}
+#reelBack,#galBack{position:relative}#reelBack::after,#galBack::after{content:'';position:absolute;inset:-12px -5px}
 #reelSave{font-size:24px}#reelSave.now{animation:now .7s ease-in-out infinite alternate}@keyframes now{to{transform:scale(1.06)}}
-@media(orientation:landscape){#show button{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));width:auto}#reelBack{left:calc(16px + env(safe-area-inset-left));min-width:96px}#reelSave{right:calc(18px + env(safe-area-inset-right));min-width:156px}}
+@media(orientation:landscape){#show button{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));width:auto}#reelBack{left:calc(16px + env(safe-area-inset-left));min-width:110px}#reelBack::after,#galBack::after{inset:-14px -20px}#reelSave{right:calc(18px + env(safe-area-inset-right));min-width:156px}}
 @media(prefers-reduced-motion:reduce){#reelSave.now{animation:none}}
 </style>
 </head>
@@ -472,35 +473,19 @@ void main(){
 }`});
 {const g=new THREE.PlaneGeometry(25,31);g.rotateX(-PI/2);g.translate(0,0,3.5);const m=new THREE.Mesh(g,floorMat);m.position.z=8;m.renderOrder=1;scene.add(m)}
 
-/* the rooftop: open to all sides, four lamps, and at the far end only the little house over the stairs down into the building */
+/* the rooftop: open to all sides, four lamps, and at the far end only the little house over the stairs, its door open */
 const POSTS=[[-9.6,-2.8],[9.6,-2.8],[9.6,18.4],[-9.6,18.4]],HUT={x:-3.6,z:20.6,w:4.4,h:2.85,d:3.4,door:1.3,top:2.15,at:.45};   /* x, z: middle of its front, at: how far the door is off that middle */
-const stairs=(()=>{   /* what you see through the open door: a lit landing and steps that go down, away from you */
-  const [c,g]=cvs(208,344),t=new THREE.CanvasTexture(c);t.anisotropy=4;
-  return {t,draw(){
-    const W=208,H=344,vx=104,vy=226,E=.8,poly=(a,f)=>{g.fillStyle=f;g.beginPath();a.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill()},
-      to=(x,y,k)=>[x+(vx-x)*k,y+(vy-y)*k],run=(a,b,c0,c1)=>{const q=g.createLinearGradient(...a,...b);q.addColorStop(0,c0);q.addColorStop(1,c1);return q},dim='#2e1b36';
-    /* ceiling and walls sink with the stairs and lose the evening light on the way */
-    poly([[0,0],[W,0],to(W,0,E),to(0,0,E)],run([0,0],to(0,0,E),'#8d5f4e','#3a2138'));poly([[0,0],[0,H],to(0,H,E),to(0,0,E)],run([0,0],[vx*E,0],'#d9a070',dim));poly([[W,0],[W,H],to(W,H,E),to(W,0,E)],run([W,0],[W-vx*E,0],'#b57e5a',dim));
-    {const a=to(0,0,E),b=to(W,H,E);g.fillStyle=dim;g.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1])}
-    /* the steps: each one lower, so it looks smaller and darker. The edge of a tread catches the light, its back lies in the shade of the step above */
-    const n=8,at=i=>1-1/(1+i*.42);for(let i=0;i<n;i++){const k0=at(i),k1=Math.min(at(i+1),E);if(k0>=E)break;const f=1-.86*i/n,m=(r,q,b)=>`rgb(${r*f|0},${q*f|0},${(b*f+18*(1-f))|0})`,ke=lerp(k0,k1,.16),km=lerp(k0,k1,.6);
-      poly([to(0,H,k0),to(W,H,k0),to(W,H,ke),to(0,H,ke)],m(255,226,184));poly([to(0,H,ke),to(W,H,ke),to(W,H,km),to(0,H,km)],m(205,160,128));poly([to(0,H,km),to(W,H,km),to(W,H,k1),to(0,H,k1)],m(92,58,74));
-      /* on both walls the steps run down as a dark zigzag */
-      for(const x of [0,W]){const [ax,ay]=to(x,H,k0),[bx,by]=to(x,H,k1),u=(ay-by)*.95;poly([[ax,ay],[ax,ay-u-6*(1-k0)],[bx,ay-u-6*(1-k0)],[bx,by]],m(120,74,78))}}
-    /* a rail on each side, sloping down with them */
-    for(const x of [0,W]){const y=196,a=to(x,y,.02),b=to(x,y,E);poly([[a[0],a[1]-7],[b[0],b[1]-1.5],[b[0],b[1]+1.5],[a[0],a[1]+7]],'#4c2c44')}
-    t.needsUpdate=true}}})();
 {
   const dark=(...a)=>[block(...a),'#453463'],{x,z,w,h,d,door,top,at}=HUT,x0=x-w/2,x1=x+w/2,a=x+at-door/2,b=x+at+door/2,F='#e0b79f',wall=(...q)=>[block(...q),'#cb9a9a'];
   solid([dark(25,1.2,31,0,-.65,11.5),...POSTS.map(([x,z])=>dark(.1,6,.1,x,3,z)),...POSTS.map(([x,z])=>[block(.7,.12,.35,x,6,z),'#ead9bc',0]),
     [block(.22,3.6,.22,0,1.8,-.7),'#3a5c9c'],[block(.14,.14,1.85,0,3.35,.2),'#3a5c9c'],[block(.3,.8,.3,0,.4,-.7),'#e0315c']]);
-  solid([   /* drawn as quietly as the houses behind it */
+  const hole=new THREE.PlaneGeometry(door,top);hole.rotateY(PI);hole.translate((a+b)/2,top/2,z+.15);
+  solid([[hole,'#050308',0],   /* the dark inside. All of this is drawn as quietly as the houses behind it */
     wall(a-x0,h,.16,(x0+a)/2,h/2,z+.08),wall(x1-b,h,.16,(b+x1)/2,h/2,z+.08),wall(door,h-top,.16,(a+b)/2,(top+h)/2,z+.08),wall(w,h,d-.16,x,h/2,z+.16+d/2+.12),   /* the front with its opening, and the rest of the house behind it */
     [block(w+.3,.14,d+.5,x,h+.07,z+d/2+.05),'#8f6a78','#2e1f2c'],...[[a-.05,top/2+.03,.1,top+.06],[b+.05,top/2+.03,.1,top+.06],[(a+b)/2,top+.05,door+.2,.1]].map(([X,Y,A,B])=>[block(A,B,.08,X,Y,z-.02),F]),
     [block(door+.3,.07,.5,(a+b)/2,.035,z-.25),'#6b5563'],
     ...(()=>{const t=PI+.6,g=(A,B,C,X,Y,Z)=>{const q=new THREE.BoxGeometry(A,B,C);q.translate(X,Y,Z);q.rotateY(t);q.translate(b+.02,0,z-.05);return q};return [[g(door-.04,top-.06,.05,-door/2,top/2+.02,0),'#c4505e'],[g(.05,.16,.09,-door+.17,1.02,0),'#ead9bc']]})()],hushed);   /* the door stands wide open, against the wall */
-  const g=new THREE.PlaneGeometry(door,top);g.rotateY(PI);g.translate((a+b)/2,top/2,z+.15);
-  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{t:{value:stairs.t},up:lift},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform sampler2D t;uniform float up;'+RAISE+'void main(){gl_FragColor=vec4(raise(texture2D(t,v).rgb),.86);}'}));scene.add(m);stairs.draw();
+
 }
 
 /* ink: how wide the dark edge of its strings is, in metres; h: how many pixels high the picture is */
@@ -3937,7 +3922,7 @@ for(const id in KEY)btn(id,KEY[id]);
 const KEYS={bMove:'KeyJ',bPass:'KeyJ',bSprint:'KeyK',bScreen:'KeyL',bFollow:'KeyL',bPA:'KeyY',bStay:'KeyY',bPB:'KeyU',bSwitch:'KeyU',bPost:'KeyI',bDunk:'KeyO',bLay:'KeyP'};
 const keyOf=new Proxy({},{get:(_,c)=>{let r;for(const id in KEYS)if(KEYS[id]===c&&(!r||placed[id]>=0))r=id;return r}});
 if(!matchMedia('(pointer:coarse)').matches&&!/Android|iPhone|iPad|iPod|Mobile/.test(navigator.userAgent)){$('btns').classList.add('pc');for(const id in KEYS)$(id).dataset.k=KEYS[id].slice(3);$('bShoot').dataset.k='SPACE'}
-document.addEventListener('touchmove',e=>{if(!e.target.closest('.scr'))e.preventDefault()},{passive:false});  /* menus still scroll */
+document.addEventListener('touchmove',e=>{if(!e.target.closest('.scr,#reel,#tip'))e.preventDefault()},{passive:false});  /* menus still scroll, and a tap that moves a little still counts there */
 document.addEventListener('gesturestart',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(e.repeat||game.paused)return;input.keys[e.code]=true;
   if(e.code==='Space'){e.preventDefault();if(live())$('bShoot').classList.add('dn');shootDown()}
@@ -3962,7 +3947,7 @@ $('again').addEventListener('click',()=>startGame(true));
 $('resume').addEventListener('click',()=>startGame(false));
 $('toMenu').addEventListener('click',()=>{reelClear();reel.pool.length=0;game.phase='menu';$('over').classList.add('off');$('hud').classList.add('off');$('menu').classList.remove('off');$('mainP').hidden=false;$('pracP').hidden=true;$('resume').style.display=$('resumeP').style.display='none';$('play').textContent='PLAY 3V3';save()});
 /* a button that must work with other fingers down: phones send no click then, so it listens to the touch. Clicks still come from the keyboard and screen readers */
-const press=(id,fn,up)=>{const b=$(id);
+const press=(b,fn,up)=>{if(!b.nodeType)b=$(b);
   b.addEventListener('pointerdown',e=>{e.stopPropagation();if(!up&&!e.button)fn()});
   if(up)b.addEventListener('pointerup',e=>{const r=b.getBoundingClientRect();if(!e.button&&e.clientX>r.left-20&&e.clientX<r.right+20&&e.clientY>r.top-20&&e.clientY<r.bottom+20)fn()});
   b.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
@@ -4345,7 +4330,7 @@ function reelOpen(){
   if(reel.on)return;const d=new Float32Array(REEL_N);audioInit();reelWrite(d);reel.was={d,pos:ALL.map(p=>[p.pos.x,p.pos.z])};reel.on=true;reel.now=reel.hit=null;reel.lvl=Math.min(pace.level,REEL.px.length-1);
   $('show').hidden=true;$('gal').hidden=false;$('reel').className='';const T=$('tiles');T.textContent='';reelSize(360,360);
   for(const [k,name] of KINDS){const c=reel.clips[k],b=document.createElement('button');b.className='tile';b.innerHTML='<canvas width="360" height="360"></canvas><svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" fill="#ffd23f" stroke="#140a24" stroke-width="7"/><path d="M-13 -23L25 0L-13 23Z" fill="#140a24" stroke="#140a24" stroke-width="6" stroke-linejoin="round"/></svg><b></b>';b.lastElementChild.textContent=name;b.id='t_'+k;
-    if(c){reelDraw(c,reelBest(c));b.firstElementChild.getContext('2d').drawImage(canvas,0,0,360,360);b.setAttribute('aria-label','Play '+name);b.addEventListener('click',()=>reelPlay(c))}else b.disabled=true;T.append(b)}
+    if(c){reelDraw(c,reelBest(c));b.firstElementChild.getContext('2d').drawImage(canvas,0,0,360,360);b.setAttribute('aria-label','Play '+name);press(b,()=>reelPlay(c),true)}else b.disabled=true;T.append(b)}
 }
 function reelPlay(c){
   audioInit();const v=$('show').firstElementChild;v.width=1920;v.height=1080;const g=reel.g=v.getContext('2d',{alpha:false});reel.W=1920;reel.H=1080;reel.S=1080/390;reel.ink=reelDots(g,'#2a1650','#3a2168',reel.S);reel.sun=reelDots(g,'#ffd23f','#f5b81e',reel.S*1.2);
@@ -4405,7 +4390,7 @@ async function handOver(b,name,sheet,late){
   const f=new File([b],name,{type:b.type});
   if(sheet&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return true}catch(e){if(e.name==='AbortError')return true;if(late)return false}}
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);return true}
-$('hl').addEventListener('click',reelOpen);$('galBack').addEventListener('click',reelClose);$('reelBack').addEventListener('click',reelStop);$('reelSave').addEventListener('click',()=>reelSave());
+$('hl').addEventListener('click',reelOpen);press('galBack',reelClose,true);press('reelBack',reelStop,true);$('reelSave').addEventListener('click',()=>reelSave());
 addEventListener('keydown',e=>{if(e.key==='Escape'&&reel.on)reel.now?reelStop():reelClose()});
 document.addEventListener('visibilitychange',()=>{const f=reel.now&&reel.now.film;if(f&&!f.over)try{if(document.hidden){if(f.r.state==='recording')f.r.pause()}else if(f.r.state==='paused')f.r.resume()}catch(e){}});   /* a film stands still while you look at something else */
 
