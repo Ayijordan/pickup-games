@@ -941,6 +941,67 @@ function fpArm(x){
   a.visible=false;fp.add(a);return {a,fore,hand,o,fing,fs:HAND.map(()=>({})),hold:0,sh:new V3(x*.9,-.62,.08),cur:new V3(x*.6,-.45,-.35),key:'',e:new V3(),ev:new V3(),sp:new V3(),last:new V3(),fresh:false,v:new V3(),w:new V3(),wv:new V3(),q:new THREE.Quaternion()};
 }
 const armL=fpArm(-.24),armR=fpArm(.24);
+/* ---------- hot and cold hands ----------
+   Hot: the skin glows from the fingertips on and flames stand behind the fingers. Cold: the skin turns to ice under snow, icicles hang from it.
+   Flames and icicles are flat drawings that look at the camera, all of one kind in one mesh. Each keeps to one spot of the hand (SPOT), the graphics chip moves the rest. Nothing is worked out while the hands are as usual.
+   lean: how far the tips trail when a hand moves (metres for each metre a second), most: at most that far, down: and downward, so that they still show when the hands go up for a shot */
+const BURN={lean:.012,most:.034,down:.008,beat:1},burn={t:0,dt:0,hot:0,cold:0,lean:[0,0,0,0],was:[new V3(),new V3()],seen:false,sets:[]};
+fpMat.uniforms.heat={value:0};fpMat.uniforms.ice={value:0};
+fpMat.vertexShader=fpMat.vertexShader.replace('varying float pt;','varying float pt;varying vec3 at0,n0;').replace('pt=PT;','pt=PT;at0=position;n0=normal;');
+fpMat.fragmentShader=fpMat.fragmentShader.replace('varying float pt;','varying float pt;varying vec3 at0,n0;uniform float heat,ice;').replace('vec3 o=c;',`vec3 o=c;
+if(heat+ice>.004){float L=c.r/.55,t=-at0.z,n=.25*(sin(at0.x*190.+at0.z*70.)+sin(at0.z*230.-at0.x*90.+1.7)),u=clamp((t+.03)/.18,0.,1.)+n*.12;   /* t: metres from the wrist to the fingertips, n: a little unevenness */
+ if(heat>.004){float k=smoothstep(-.01,.15,t+n*.03);vec3 w=mix(vec3(.86,.27,.17),vec3(1.,.46,.15),smoothstep(.1,.55,k));w=mix(w,vec3(1.,.80,.32),smoothstep(.6,1.,k));float a=1.2-heat*1.5;o=mix(o,w*max(L*1.1,.5+.5*k),smoothstep(a,a+.3,u));}
+ if(ice>.004){float e=.066+.016*sin(at0.x*150.)+.010*sin(at0.x*310.+1.3)+n*.02,l=.012+.012*sin(at0.x*120.+2.)+n*.02,s=smoothstep(e+.003,e-.003,t)*smoothstep(l-.003,l+.003,t),r=max(smoothstep(e-.012,e-.004,t),smoothstep(l+.012,l+.004,t))*step(t,.095);
+  s=max(s,smoothstep(.108,.112,t+n*.03)*smoothstep(.148,.143,t+n*.03))*step(.45,smoothstep(-.35,.3,n0.y));   /* snow on the back of the hand and near the fingertips, r: its shaded rim */
+  float a=1.2-ice*1.5;o=mix(o,mix(vec3(.56,.82,1.)*max(L*1.2,.36),mix(vec3(.98,.99,1.),vec3(.76,.88,1.),r)*(.72+.3*min(L*1.4,1.)),s),smoothstep(a,a+.3,u));}
+}`);
+{
+  let sd=5;const R=(a,b)=>{sd=(sd*16807)%2147483647;return a+(b-a)*sd/2147483647};
+  /* [y, half as wide], from the foot to the tip */
+  const FLAME=[[-.012,0],[-.009,.0062],[-.003,.0108],[.004,.0133],[.011,.0128],[.018,.0108],[.026,.0084],[.033,.0063],[.040,.0044],[.046,.0025],[.051,0]],SPIKE=[[.004,0],[.003,.5],[0,.95],[-.1,.96],[-.3,.74],[-.55,.52],[-.8,.28],[-1,0]],DROP=[[.0085,0],[.004,.0016],[0,.0032],[-.0025,.0034],[-.0048,.0022],[-.006,0]];
+  /* a strip of paper. x and y: made out of a row of the shape */
+  const strip=(o,S,x0,x1,y,z,col,slot,side)=>{const c=rgb(col),i0=o.P.length/3;S.forEach((q,i)=>{for(const x of [x0,x1]){o.P.push(q[1]*x,y(q[0]),z);o.C.push(c.r,c.g,c.b);o.S.push(slot,side)}if(i){const a=i0+i*2;o.I.push(a-2,a-1,a,a-1,a+1,a)}})};
+  const flame=(o,s,slot,side)=>{const t=R(1,1.2);for(const [k,z,y,col] of [[1,-.026,0,'#ff4a1c'],[.7,-.0175,-.002,'#ff9a1e'],[.44,-.0105,-.003,'#ffe26a']])strip(o,FLAME,-s*k,s*k,v=>.004+y+v*s*k*t,z,col,slot,side)};
+  const spike=(o,r,l,slot,side)=>{const y=v=>v>0?v:v*l;strip(o,SPIKE,-r,-r*.2,y,.0045,'#d8f2ff',slot,side);strip(o,SPIKE,-r*.2,r,y,.0045,'#86c6fb',slot,side)};
+  const set=(kind,id,more)=>{
+    const o={P:[],C:[],S:[],I:[]},spots=[];
+    for(const [side,arm] of [[0,armL],[1,armR]]){
+      const O=arm.o,add=(to,x,y,z,dn,draw,move)=>{draw(spots.length);spots.push({arm,side,to,x,y,z,dn,move})},tip=(i,k,dn,draw)=>{const P=HAND[i].P,a=P[2],b=P[3];add(arm.fing[i][2],-(b[0]-a[0])*O*k,(b[1]-a[1])*k,(b[2]-a[2])*k,dn,draw)},mid=(i,j,dn,draw)=>add(arm.fing[i][j],0,0,0,dn,draw),back=(x,y,z,dn,draw,move)=>add(arm.hand,x*O,y,z,dn,draw,move);
+      if(kind){const F=s=>n=>flame(o,s,n,side),B=s=>n=>flame(o,s,n,side);
+        for(const i of [0,1,2,3])tip(i,.55,0,F(R(1.15,1.5)));tip(4,.6,0,F(.95));for(const i of [0,1,2,3])mid(i,1,.012,F(R(1,1.25)));mid(0,0,.012,F(1.1));mid(3,0,.012,F(1.35));
+        for(const [x,z,s] of [[-.042,-.03,1.3],[.042,-.03,1.45],[.042,-.022,1.05],[-.036,-.024,.95]])back(x,.012,z,.014,F(s));
+        for(let i=0;i<5;i++)back(R(-.05,.05),.012,-.1,0,B(R(.3,.42)),{ph:R(0,1),sp:R(.5,.8),x:R(-.03,.03)})}   /* sparks that rise */
+      else{const F=(l)=>n=>spike(o,R(.0062,.0085),l,n,side);
+        for(const i of [0,1,2,3])tip(i,.35,0,F(R(.024,.036)));for(const i of [0,1,2,3])mid(i,1,0,F(R(.03,.046)));for(const [x,y,z,l] of [[-.03,-.012,-.012,.05],[-.008,-.014,0,.036],[.016,-.014,-.004,.056],[.034,-.012,-.016,.034]])back(x,y,z,0,F(l));
+        for(const [x,z,l,ph] of [[-.03,-.012,.05,.1],[.016,-.004,.056,.6]])back(x,-.013,z,0,n=>strip(o,DROP,-1,1,v=>v,.004,'#a9e2ff',n,side),{ph,l,sp:.42})}   /* a drop falls off now and then */
+    }
+    const g=new THREE.BufferGeometry(),F=spots.map(()=>new THREE.Vector4());g.setAttribute('position',new THREE.Float32BufferAttribute(o.P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(o.C,3));g.setAttribute('slot',new THREE.Float32BufferAttribute(o.S,2));g.setIndex(o.I);
+    const m=new THREE.Mesh(g,new THREE.ShaderMaterial({vertexColors:true,side:THREE.DoubleSide,uniforms:{F:{value:F},tm:{value:0},lean:{value:new THREE.Vector4()},mid:{value:new THREE.Vector2()},ball:{value:new THREE.Vector4()},over:{value:new THREE.Vector2()}},
+      vertexShader:`attribute vec2 slot;uniform vec4 F[${F.length}],lean,ball;uniform vec2 mid,over;uniform float tm;varying vec4 c;
+void main(){vec4 f=F[int(slot.x+.5)];vec2 p=position.xy,l=slot.y<.5?lean.xy:lean.zw;float ph=slot.x*2.4;c=vec4(color.rgb,(slot.y<.5?244.:238.)/255.);   /* the number of a finger of the OTHER hand, so that each has a line towards its own */
+${kind?`float y=max(p.y,0.);p.y+=y*(.16*sin(tm*6.3+ph)+.09*sin(tm*10.1+ph*1.7));p.x+=y*.15*sin(p.y*70.-tm*7.5+ph)+y*3.*clamp(f.x-(slot.y<.5?mid.x:mid.y),-.08,.08);p+=l*y*y/.0022;`:`p.x+=l.x*min(p.y,0.)*-9.;`}
+vec3 q=f.xyz+vec3(p*f.w,position.z);
+${kind?`if((slot.y<.5?over.x:over.y)>.5){float d=length(q);vec3 r=q/d;float b=dot(r,ball.xyz),h=ball.w*ball.w-dot(ball.xyz,ball.xyz)+b*b;if(h>0.)q=r*min(d,b-sqrt(h)-.003-(position.z+.026)*.5);}   /* the hand is on the near side of the ball: its flames run up over the ball, not into it */`:''}
+gl_Position=projectionMatrix*vec4(q,1.);}`,fragmentShader:'varying vec4 c;void main(){gl_FragColor=c;}'}));
+    m.frustumCulled=false;m.visible=false;fp.add(m);burn.sets.push({kind,spots,F,m})};
+  set(1);set(0);
+}
+const burnN=new V3(),burnP=new V3(),burnM=new THREE.Matrix4();
+/* just before a picture is drawn: every joint already stands where it belongs. How hot and how cold is read from the sky, so a highlight shows it the way it was */
+function dressHands(){
+  const U=skyMat.uniforms,h=burn.hot=U.hot.value,c=burn.cold=(1-U.tint.value.r)/.58,V=fpMat.uniforms;V.heat.value=h;V.ice.value=c;
+  for(const s of burn.sets){const k=s.kind?h:c;if(!(s.m.visible=k>.02))continue;
+    const u=s.m.material.uniforms,W=camera.matrixWorldInverse;u.tm.value=burn.t*BURN.beat;
+    for(const [i,arm] of [[0,armL],[1,armR]]){burnP.setFromMatrixPosition(arm.hand.matrixWorld).applyMatrix4(W);u.mid.value.setComponent(i,burnP.x);burnN.setFromMatrixPosition(ballMesh.matrixWorld).applyMatrix4(W);u.ball.value.set(burnN.x,burnN.y,burnN.z,BR);u.over.value.setComponent(i,burnP.length()<burnN.length()+.02?1:0);
+      if(burn.dt>0){const w=burn.was[i],e=1-Math.exp(-burn.dt*13),g=burn.seen?-BURN.lean/burn.dt:0;for(const [j,d] of [[0,burnP.x-w.x],[1,burnP.y-w.y]])burn.lean[i*2+j]+=(clamp(d*g,j?-BURN.down:-BURN.most,BURN.most)-burn.lean[i*2+j])*e;w.copy(burnP)}}
+    if(burn.dt>0){burn.dt=0;burn.seen=true}
+    u.lean.value.fromArray(burn.lean);
+    s.spots.forEach((q,i)=>{const M=q.move;burnM.multiplyMatrices(W,q.to.matrixWorld);const f=s.F[i];burnP.set(q.x,q.y,q.z).applyMatrix4(burnM);let w=k;
+      if(q.dn){burnN.set(0,1,0).transformDirection(q.arm.hand.matrixWorld).transformDirection(W);burnP.addScaledVector(burnN,-q.dn)}
+      if(M){const a=(burn.t*M.sp+M.ph)%1;if(s.kind){burnP.x+=M.x+.006*Math.sin(a*9+M.ph*20);burnP.y+=.03+.10*a;burnP.z-=.02;w*=a>.75?0:Math.min(1,a*7)*(1-.8*a*a)}else{const d=Math.max(0,a-.62)/.38;burnP.y-=M.l*k+.34*d*d;w*=Math.min(1,a/.55)*(d>.97?0:1)}}
+      f.set(burnP.x,burnP.y,burnP.z,q.arm.hand.visible?w:0)})}
+  if(h<=.02&&c<=.02)burn.seen=false;
+}
 /* How fingers stand: [knuckles, middle and tip, spread, thumb, how much more toward the little finger], on top of the loose bend they are made with. Plus is toward the palm.
    Every finger is a spring of its own, the little one the slowest. They trail when the hand moves, and flick on when the ball leaves them. */
 const FING={ball:[.19,.31,.1,.05,0],loose:[-.03,.05,.12,-.15,.1],ready:[-.1,.04,.14,-.25,.06],flat:[-.14,-.1,.16,-.35,0],hook:[1.05,1.15,0,.5,0],over:[.5,.35,.06,.1,.05]};
@@ -4145,7 +4206,7 @@ function warmUp(){
   warm=true;const off=[];scene.traverse(o=>{if(o.isMesh||o.isSprite){off.push([o,o.visible,o.frustumCulled]);o.visible=true;o.frustumCulled=false}});
   drawTo(rt,scene,camera);for(const [o,v,f] of off){o.visible=v;o.frustumCulled=f}softPage(camera,0);
 }
-function printPage(cam,all){you.mesh.visible=!!all;scene.updateMatrixWorld();pickLod(cam);if(!day)ovals.put();if(cam===camera){if(!warm)warmUp();if(daze>.08){softPage(cam,daze);return}}
+function printPage(cam,all){you.mesh.visible=!!all;scene.updateMatrixWorld();if(cam===camera)dressHands();pickLod(cam);if(!day)ovals.put();if(cam===camera){if(!warm)warmUp();if(daze>.08){softPage(cam,daze);return}}
   lens(cam);  drawTo(rt,scene,cam);drawTo(rtE,edgeS,inkC);drawTo(rtI,inkS,inkC);drawTo(null,evenS,inkC)}
 dress();
 /* a dunk is one press photo from the baseline: drawn once, then it is only a picture on the page */
@@ -4214,17 +4275,16 @@ function drawPage(){
   F(176);const pw=g.measureText('PICKUP').width;txt('PICKUP',44,140,176,'#fffdf2',30,'left',-.04);txt('GAMES',44+pw+38,124,176,w?'#ff5a3c':'#ffd23f',30,'left',-.04);
   txt(w?'YOU WIN!':'YOU LOSE',48,308,104,'#fffdf2',20,'left',-.02);txt(game.score[0]+' - '+game.score[1],W-48,306,150,'#fffdf2',26,'right');
   /* panels, with slanted gutters */
-  const L=30,R=W-30,t=T0+30,b=H-262,m=t+(b-t)*.5,G=9,n=B.length,lay=[[[[L,t],[R,t],[R,b],[L,b]]],[[[L,t],[R,t],[R,m-34],[L,m+34]],[[L,m+34],[R,m-34],[R,b],[L,b]]],
+  const L=30,R=W-30,t=T0+30,b=H-222,m=t+(b-t)*.5,G=9,n=B.length,lay=[[[[L,t],[R,t],[R,b],[L,b]]],[[[L,t],[R,t],[R,m-34],[L,m+34]],[[L,m+34],[R,m-34],[R,b],[L,b]]],
     [[[L,t],[R,t],[R,m-20],[L,m+44]],[[L,m+44],[545,m+12],[505,b],[L,b]],[[545,m+12],[R,m-20],[R,b],[505,b]]],
     [[[L,t],[590,t],[530,m+8],[L,m+40]],[[590,t],[R,t],[R,m-24],[530,m+8]],[[L,m+40],[530,m+8],[474,b],[L,b]],[[530,m+8],[R,m-24],[R,b],[474,b]]]][n-1];
   B.forEach((o,i)=>{const q=lay[i],cx=q.reduce((a,p)=>a+p[0],0)/4,cy=q.reduce((a,p)=>a+p[1],0)/4,E=q.map(([x,y])=>[x+Math.sign(cx-x)*(x>L&&x<R?G:0),y+Math.sign(cy-y)*(y>t&&y<b?G:0)]),x0=Math.min(...E.map(p=>p[0])),x1=Math.max(...E.map(p=>p[0])),y0=Math.min(...E.map(p=>p[1])),y1=Math.max(...E.map(p=>p[1])),k=Math.max((x1-x0)/960,(y1-y0)/640),ox=clamp((x0+x1)/2-o.fx*960*k,x1-960*k,x0);
     const path=()=>{g.beginPath();E.forEach(([x,y],j)=>j?g.lineTo(x,y):g.moveTo(x,y));g.closePath()};
     g.save();path();g.clip();g.drawImage(o.c,ox,(y0+y1)/2-320*k,960*k,640*k);g.restore();path();g.lineJoin='miter';g.lineWidth=9;g.strokeStyle=INK;g.stroke();
     let f=n<3?96:74;F(f);while(g.measureText(o.cap).width>(x1-x0)*.72)F(--f);const a=i%2;txt(o.cap,a?x1-46:x0+40,y1-f*.62-(i<n-2||n===2&&!i?26:8),f,['#ffd23f','#fffdf2','#7ee0ff','#ffd23f'][i],f*.2,a?'right':'left',a?.05:-.06)});
-  /* numbers and where to play */
+  /* numbers */
   const S=[['PTS',box.pts],['AST',box.ast],['REB',box.reb],['STL',box.stl],['BLK',box.blk],['FG',box.fgm+'/'+box.fga]];
-  S.forEach(([a,v],i)=>{const x=L+(R-L)*(i+.5)/6;txt(String(v),x,H-190,88,INK,0,'center');F(38);g.textAlign='center';g.fillStyle='#e3203c';g.fillText(a,x,H-112)});
-  g.fillStyle=INK;g.fillRect(0,H-80,W,80);F(44);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fffdf2';g.fillText('PLAY IT: ayijordan.github.io/pickup-games',W/2,H-38);
+  S.forEach(([a,v],i)=>{const x=L+(R-L)*(i+.5)/6;txt(String(v),x,H-142,88,INK,0,'center');F(38);g.textAlign='center';g.fillStyle='#e3203c';g.fillText(a,x,H-62)});
   comic.blob=null;c.toBlob(q=>comic.blob=q,'image/png')}
 const comicFx={dunk(){flare(.35,1);reelEv('word',{text:comic.poster||'WATCH OUT',burst:ball.shot&&ball.shot.by.team?'#ff6a86':'#ffd23f',x:Math.random()<.5?.3:.7,y:.3});{const sh=ball.shot;if(sh)impact(RIM,sh.by.team,comic.poster?.15:.1);comic.cut=sh?[sh.by.team?1:comic.poster?sh.by.you?10:9:sh.by.you?8:5]:null}comic.snap=.42;comic.by=ALL.find(p=>p.hang||p.shoot&&p.shoot.kind==='dunk')||ALL.reduce((a,p)=>dXZ(p.pos,RIM)<dXZ(a.pos,RIM)?p:a)},
   clean(){if(comic.snap>0||comic.photoT>0||ball.shot&&ball.shot.kind==='dunk')return;flare(.15,.8);word('SWISH!',RIM,'#ffd23f');if(ball.shot&&ball.shot.by.you)comic.grab=[3,'SWISH!']},fall(){flare(.08,.5);if(comic.poster)return;const p=ALL.find(q=>q.fallT>0&&!q.you)||guardOf(you),hw=p.team===1?hypeWord():'CRACK!';if(p.team===1&&ball.holder===you)comic.grab=[6,hw];word(hw,tmpA.copy(p.pos).setY(1.5),'#5cc6de')},block(){flare(.08,.5);{const q=ball.swat;if(q){impact(ball.pos,q.team,.1);if(q.team===0)comic.grab=[q.you?7:4,'GIMME THAT']}}word('GIMME THAT',tmpA.copy(ball.pos),'#ff6a86')}};
@@ -4257,7 +4317,7 @@ function drawComic(raw,dt){
   comic.hot=clamp(comic.hot+(onFire()&&game.phase!=='menu'?raw:-raw)/.7,0,1);skyMat.uniforms.hot.value=sm(comic.hot);
   {const c=clamp((comic.cold||0)+(isCold()&&game.phase!=='menu'?raw:-raw)/.7,0,1),k=sm(c);if(c!==comic.cold){comic.cold=c;skyMat.uniforms.tint.value.setRGB(1-.58*k,1-.4*k,1-.12*k)}}
   const U=inkMat.uniforms,run=!calmEyes&&sprintT>0&&game.offense===0&&game.phase==='play'&&Math.hypot(you.vel.x,you.vel.z)>2.5;comic.spd=clamp(comic.spd+(run?raw/.12:-raw/.25),0,1);if((comic.sdT-=raw)<=0){comic.sdT=.07;U.sd.value=Math.floor(Math.random()*90)}
-  U.spd.value=comic.imp?0:comic.spd;U.hit.value=comic.imp;printPage(camera);U.hit.value=comic.imp=0;
+  U.spd.value=comic.imp?0:comic.spd;U.hit.value=comic.imp;burn.dt=raw;burn.t+=raw*(calmEyes?.4:1);printPage(camera);U.hit.value=comic.imp=0;
   if(comic.grab){if(worth(comic.grab[0]))keepShot(comic.grab[0],comic.grab[1],canvas);comic.grab=null}
   if(comic.page){comic.page=false;if(!comic.best.length)keepShot(0,'GOOD GAME',canvas);drawPage()}
 }
@@ -4269,11 +4329,11 @@ function drawComic(raw,dt){
 const REEL={lead:4,tail:1.45,wait:{pump:5,ankle:5.5,stop:13},keep:7,wipe:.22,card:1.5,px:[1,.78,.62]};
 const KINDS=[['dunk','BEST DUNK'],['lay','BEST LAYUP'],['shot','BEST JUMPER'],['pump','PUMP FAKE'],['ankle','ANKLE BREAKER'],['stop','STOP AND SCORE']];
 const reel={on:false,now:null,cut:false,t:0,ring:[],pool:[],ev:[],clips:{},open:[],blk:0,blkN:0,blkT:-9,box:null,words:[],j:0,u:0,out:0,hold:0,lvl:0,sum:0,n:0,want:false};
-const reelAt=(()=>{const L=[camera,hoop.rim,hoop.board,net,ballMesh,smear],add=o=>o.traverse(q=>{if(!q.isMesh&&!q.isSprite&&!L.includes(q))L.push(q)});add(fp);for(const p of ALL)add(p.mesh);return L})(),REEL_N=reelAt.length*7+18+ALL.length*5;
+const reelAt=(()=>{const L=[camera,hoop.rim,hoop.board,net,ballMesh,smear],add=o=>o.traverse(q=>{if(!q.isMesh&&!q.isSprite&&!L.includes(q))L.push(q)});add(fp);for(const p of ALL)add(p.mesh);return L})(),REEL_N=reelAt.length*7+23+ALL.length*5;
 function reelWrite(d){
   let i=0;for(const o of reelAt){const p=o.position,q=o.quaternion;d[i]=p.x;d[i+1]=p.y;d[i+2]=p.z;d[i+3]=q.x;d[i+4]=q.y;d[i+5]=q.z;d[i+6]=q.w;i+=7}
   const U=inkMat.uniforms,K=skyMat.uniforms,T=K.tint.value,S=ballShadow;
-  d[i++]=camera.fov-fovFor(camera.aspect);d[i++]=lift.value;d[i++]=K.hot.value;d[i++]=T.r;d[i++]=T.g;d[i++]=T.b;d[i++]=U.spd.value;d[i++]=daze;d[i++]=view.low;d[i++]=you.jy;d[i++]=smear.scale.y;d[i++]=net.scale.x;d[i++]=net.scale.y;d[i++]=S.position.x;d[i++]=S.position.z;d[i++]=S.material.opacity;
+  d[i++]=camera.fov-fovFor(camera.aspect);d[i++]=lift.value;d[i++]=K.hot.value;d[i++]=T.r;d[i++]=T.g;d[i++]=T.b;d[i++]=U.spd.value;d[i++]=daze;d[i++]=view.low;d[i++]=you.jy;d[i++]=smear.scale.y;d[i++]=net.scale.x;d[i++]=net.scale.y;d[i++]=S.position.x;d[i++]=S.position.z;d[i++]=S.material.opacity;d[i++]=burn.t;for(const x of burn.lean)d[i++]=x;
   d[i++]=smear.visible?1:0;d[i++]=U.sd.value;
   for(const p of ALL){const h=p.shadow;d[i++]=h.position.x;d[i++]=h.position.z;d[i++]=h.material.opacity;d[i++]=p.fade;d[i++]=p.mesh.visible?1:0}
 }
@@ -4284,7 +4344,7 @@ function reelPose(A,B,k){
     let x=B[i+3],y=B[i+4],z=B[i+5],w=B[i+6];if(A[i+3]*x+A[i+4]*y+A[i+5]*z+A[i+6]*w<0){x=-x;y=-y;z=-z;w=-w}
     x=A[i+3]+(x-A[i+3])*k;y=A[i+4]+(y-A[i+4])*k;z=A[i+5]+(z-A[i+5])*k;w=A[i+6]+(w-A[i+6])*k;const l=1/(Math.sqrt(x*x+y*y+z*z+w*w)||1);o.quaternion.set(x*l,y*l,z*l,w*l);i+=7}
   const U=inkMat.uniforms,K=skyMat.uniforms,S=ballShadow;
-  camera.fov=fovFor(camera.aspect)+v();camera.updateProjectionMatrix();lift.value=v();K.hot.value=v();K.tint.value.setRGB(v(),v(),v());U.spd.value=v();daze=v();view.low=v();you.jy=v();smear.scale.y=v();net.scale.x=net.scale.z=v();net.scale.y=v();S.position.x=v();S.position.z=v();S.material.opacity=v();
+  camera.fov=fovFor(camera.aspect)+v();camera.updateProjectionMatrix();lift.value=v();K.hot.value=v();K.tint.value.setRGB(v(),v(),v());U.spd.value=v();daze=v();view.low=v();you.jy=v();smear.scale.y=v();net.scale.x=net.scale.z=v();net.scale.y=v();S.position.x=v();S.position.z=v();S.material.opacity=v();burn.t=v();for(let j=0;j<4;j++)burn.lean[j]=v();burn.dt=0;
   smear.visible=near()>.5;U.sd.value=near();
   for(const p of ALL){const h=p.shadow,x=v(),z=v();h.position.set(x,.011,z);p.pos.x=x;p.pos.z=z;h.material.opacity=v();const f=v(),on=near()>.5;p.mk.visible=false;if(p.you)continue;p.mesh.visible=on;for(const m of p.mats){m.transparent=f<.94;m.opacity=f<.94?f:.95}if(p.veil)for(const o of p.veil)o.visible=f<.94}
   ring.visible=clearLine.visible=false;   /* no marks over anybody: only the play */
@@ -4452,7 +4512,7 @@ function frame(now){
   drawComic(Math.min(.05,raw/1000),dt);
   reelNote(dt/SPEED);
 }
-window.__game={reel,REEL,KINDS,reelNote,reelMark,reelOpen,reelPlay,reelStart,reelStep,reelStop,reelClose,reelClear,reelDraw,reelCut,reelWrite,reelPose,reelAt,filmStart,inkMat,skinHand,fpMat,FALLAWAY,STUFF,fadeShot,squeeze_:squeeze,PRESS,CONTEST,CUTSHOT,AIM,TIRED,handsOn,get pressK(){return pressK},closeOut,GAZE,PEN,penLow,WAY,lastStick,setWay,startScreen,printPage,fp,coming,shootDown,shootUp,TEMPO,taps,FLIGHT,CATCH,SCREEN,ONWARD,LIE,tripAt,GLIDE,GA,startGather,tapRange,giveBall,isoStep,postStart,SEE,greenZone,set daze(v){comic.dizT=v},side,screenMate,tease,dizzy,spent,get fakes(){return fakes},checking,hasBall,music,mixSound,get AC(){return AC},get OUT(){return OUT},plus,impact,keepShot,drawPage,endGame,scoreShot,inkMat,set sprintT(v){sprintT=v},cheer,hype,drv,get combo_(){return combo},unseen,blindRisk,actPass,upgrade:upgradeLayup,nextDunk,DUNKS,countIn,comic,drawComic,sfx,swat,startShoot:startShot,blockMode,get box(){return box},run,actJump,get heat(){return heat},set heat(v){heat=v},get cold(){return cold},set cold(v){cold=v},isCold,cool,rel,startFinish,dive,divePoint,canDive,hoop,actBox,lastMove,actFollow,actStay,actSwitch,def0,pace,keepPace,setDay,get day(){return day},evenMat,casts,net,get dribbled(){return dribbled},get rot(){return rot},get post(){return post},actPost,get pump(){return pump},ST,aiDefense,game,ball,P,you,update,updateVisuals,render:()=>renderer.render(scene,camera),startGame,actShootDown,actShootUp,actPass,actMove,actFinish,actSprint,combo,clearLine,BUF,audioInit,actScreen,placeCheck,pass,prac,startPractice,ALL,hud:updateHUD,input,camera,scene,renderer,get yaw(){return yaw},set yaw(v){yaw=v}};
+window.__game={burn,BURN,armL,armR,drawPage,keepShot,reel,REEL,KINDS,reelNote,reelMark,reelOpen,reelPlay,reelStart,reelStep,reelStop,reelClose,reelClear,reelDraw,reelCut,reelWrite,reelPose,reelAt,filmStart,inkMat,skinHand,fpMat,FALLAWAY,STUFF,fadeShot,squeeze_:squeeze,PRESS,CONTEST,CUTSHOT,AIM,TIRED,handsOn,get pressK(){return pressK},closeOut,GAZE,PEN,penLow,WAY,lastStick,setWay,startScreen,printPage,fp,coming,shootDown,shootUp,TEMPO,taps,FLIGHT,CATCH,SCREEN,ONWARD,LIE,tripAt,GLIDE,GA,startGather,tapRange,giveBall,isoStep,postStart,SEE,greenZone,set daze(v){comic.dizT=v},side,screenMate,tease,dizzy,spent,get fakes(){return fakes},checking,hasBall,music,mixSound,get AC(){return AC},get OUT(){return OUT},plus,impact,keepShot,drawPage,endGame,scoreShot,inkMat,set sprintT(v){sprintT=v},cheer,hype,drv,get combo_(){return combo},unseen,blindRisk,actPass,upgrade:upgradeLayup,nextDunk,DUNKS,countIn,comic,drawComic,sfx,swat,startShoot:startShot,blockMode,get box(){return box},run,actJump,get heat(){return heat},set heat(v){heat=v},get cold(){return cold},set cold(v){cold=v},isCold,cool,rel,startFinish,dive,divePoint,canDive,hoop,actBox,lastMove,actFollow,actStay,actSwitch,def0,pace,keepPace,setDay,get day(){return day},evenMat,casts,net,get dribbled(){return dribbled},get rot(){return rot},get post(){return post},actPost,get pump(){return pump},ST,aiDefense,game,ball,P,you,update,updateVisuals,render:()=>renderer.render(scene,camera),startGame,actShootDown,actShootUp,actPass,actMove,actFinish,actSprint,combo,clearLine,BUF,audioInit,actScreen,placeCheck,pass,prac,startPractice,ALL,hud:updateHUD,input,camera,scene,renderer,get yaw(){return yaw},set yaw(v){yaw=v}};
 requestAnimationFrame(frame);
 }
 </script>
