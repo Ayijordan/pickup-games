@@ -1169,8 +1169,7 @@ function penStep(p,dt){
   const q=p.pn,g=p.ga,s=p.shoot;if(!q)return;
   if(p.jy>0||p.jv>0||!g&&!(s&&s.kind!=='jump'&&!s.jumped&&!s.kick)){p.pn=null;return}
   const left=g?g.T-g.t+g.jl:Math.max(0,s.jt-s.t),was=q.u;q.u=Math.max(0,q.u-dt*clamp(q.u/Math.max(left+dt,dt),.35,2.6));if(s)q.two=!!s.two;if(q.st)return;
-  const at=(v,r)=>{play('stumble',v*vol(p.pos),r,p.pos);if(human(p))buzz(6)};
-  if(was>PEN.long&&q.u<=PEN.long)at(.34,1.5);if(was>PEN.quick&&q.u<=PEN.quick)at(.26,1.9);
+  if(human(p)&&(was>PEN.long&&q.u<=PEN.long||was>PEN.quick&&q.u<=PEN.quick))buzz(6);   /* no sound of shoes here */
 }
 /* how deep the hips are, in metres */
 function penLow(q){
@@ -1207,7 +1206,7 @@ function gatherStep(p,dt){
   const g=p.ga;if(ball.holder!==p||p.shoot||game.phase!=='play'){p.ga=null;return}
   g.t+=dt;if(!g.hit&&g.t>=g.a){g.hit=true;if(g.m==='pound'){if(human(p))slamDown();else sfx.pound(vol(p.pos)*.85)}else if(g.a>0){if(human(p)){sfx.dribble(.9);buzz(6)}else sfx.dribble(vol(p.pos)*.8)}}
   if(g.t<g.T)return;
-  p.ga=null;sfx.squeak(p);if(finishNow(p,g.kind,true)&&g.tw&&p.shoot&&p.shoot.kind==='lay')upgradeLayup(p);
+  p.ga=null;if(finishNow(p,g.kind,true)&&g.tw&&p.shoot&&p.shoot.kind==='lay')upgradeLayup(p);
 }
 /* you keep running at the rim, and slow down when you are already under it */
 function gatherRun(){
@@ -1299,7 +1298,7 @@ function upgradeLayup(p,pick){
     if(human(p))p.jv=Math.max(p.jv,kind==='uu'?3.5:3.1);
     else{const u=(sh.T-sh.t)*.6,h=Math.max(.52-p.jy,.04);sh.g=2*h/(u*u);p.jv=sh.g*u}}   /* already up: float to the finish, no second push off the air */
   if(!human(p))for(const q of P)if(q.team!==p.team&&!human(q)&&q.stun<=0&&!(q.bitT>0)&&!q.contest&&q.jy<=0&&!(q.jv>0)&&!(q.rec>0)&&dXZ(q.pos,p.pos)<1.9&&rnd()<.55)q.contest={p,at:sh.T-.3+(rnd()-.5)*.12};
-  stat('lay_'+kind+p.team);if(human(p)){pop(NAME[kind],'',"#ffd23f");sfx.squeak()}
+  stat('lay_'+kind+p.team);if(human(p)){pop(NAME[kind],'',"#ffd23f")}
 }
 /* Off the hand and on: the jump went forward, so the way down does too. The speed of the path stays, with a little of the run at the rim in it, and there are no brakes in the air.
    On the floor a few steps take it away, or a tumble: down on both hands, forward. A missed dunk is the harder fall, flat out, and half a second (on a real clock) more to get up. */
@@ -1773,7 +1772,7 @@ function postGo(p,dt,d){
 function postDrop(p,kind){   /* spins off the body; every bump makes it likelier that the defender is sealed */
   const b=p.bk,g=guardOf(p),d=rimDist(p)||1,rx=-(RIM.z-p.pos.z)/d,rz=(RIM.x-p.pos.x)/d,s=b.s;if(!startFinish(p,kind))return false;
   const sh=p.shoot;p.bk=null;sh.cx+=rx*s*.95;sh.cz+=rz*s*.95;if(kind!=='dunk'){sh.x1+=rx*s*.3;sh.z1=Math.max(RIM.z,sh.z1+rz*s*.3)}
-  sh.T+=.1;sh.ideal=sh.T;sh.jt+=.1;sh.hand=s;sh.auto=false;sfx.squeak(p);
+  sh.T+=.1;sh.ideal=sh.T;sh.jt+=.1;sh.hand=s;sh.auto=false;
   const won=rnd()<Math.min(.7,.4+.1*b.n);stat((won?'bkdrop_ok':'bkdrop')+p.team);
   if(won){if(human(g))g.slowT=Math.max(g.slowT,.35);else{g.bitT=1.3;g.slowT=.9;g.contest=undefined}}
   return true;
@@ -1786,7 +1785,7 @@ function dropStep(kind){
   if(!startFinish(you,kind)){pop('TOO FAR','Back them down first',"#ffd23f");return}
   const sh=you.shoot,rx=Math.cos(ry),rz=-Math.sin(ry);
   sh.cx+=rx*s*.95;sh.cz+=rz*s*.95;if(kind!=='dunk'){sh.x1+=rx*s*.3;sh.z1=Math.max(RIM.z,sh.z1+rz*s*.3)}
-  sh.T+=.1;sh.ideal=sh.T;sh.jt+=.1;sh.hand=s;sh.auto=false;post=null;ball.side=s;sfx.squeak();
+  sh.T+=.1;sh.ideal=sh.T;sh.jt+=.1;sh.hand=s;sh.auto=false;post=null;ball.side=s;
   const won=g&&rnd()<Math.min(.7,.4+.1*c.n);stat(won?'drop_ok':'drop');
   if(won){g.bitT=1.3;g.slowT=.9;g.contest=undefined;for(const q of P)if(q.team===1&&rnd()<.5)q.contest=undefined}
   pop('DROP STEP',won?'You sealed them':'They stayed with you',won?'#38e07b':'#fff');
