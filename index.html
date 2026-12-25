@@ -1112,7 +1112,7 @@ function launch(start,T,deg){
 /* The jump shot is one motion: the ball dips to the waist and goes straight up past the right side of the face, the knees load with it,
    and it leaves the hand in front of the forehead while you are still going up. dip and up run 0 to 1. */
 const JUMP=.27,FAKE=.18;
-function shotBeat(sh){const k=clamp(sh.t/sh.ideal,0,1),up=clamp((k-.3)/.7,0,1),g=sh.fd?sm((sh.t-sh.fd.t)/FALLAWAY.gather):0;return {k,near:Math.max(g,sm((k-.03)/.25)),dip:Math.max(g,sm(k/.3)),up:Math.pow(up,1.35),load:Math.max(g,sm(k/.34))*(1-sm((k-.38)/.3)),off:sm((k-.86)/.14)}}
+function shotBeat(sh){const k=clamp(sh.t/sh.ideal,0,1),up=clamp((k-.3)/.7,0,1);return {k,near:sm((k-.03)/.25),dip:sm(k/.3),up:Math.pow(up,1.35),load:sm(k/.34)*(1-sm((k-.38)/.3)),off:sm((k-.86)/.14)}}
 const jumper=p=>!!p.shoot&&p.shoot.kind==='jump';
 function startShot(p){
   if(ball.holder!==p||p.shoot)return;
@@ -1166,21 +1166,24 @@ function offCut(p){
   if(game.t-(p.fedT??-9)>CUTSHOT.hold||!(p.rs>CUTSHOT.run)||human(p)&&(dribbled||post))return;
   const l=Math.hypot(p.rx,p.rz)||1;p.shoot.run={x:p.rx/l,z:p.rz/l};stat('cutshot'+p.team);
 }
-/* The turnaround fadeaway out of the post: he has the ball at the hip in both hands, turns on a short step back, jumps away from the rim and lets go high. After it he always goes down.
-   turn: how long before the usual start of a shot, spin: how long he turns, gather: until both hands are on the ball, back, side: metres of the step, on: the speed away from the rim in the air, drift: how much of it goes to the side,
+/* The fadeaway out of the post, for everybody. The bar fills from the moment he starts.
+   round: ball in the right hand, the rim over the left shoulder. He turns all the way around with the ball coming up, and jumps out of the turn.
+   push: ball in the left hand. No turn, only the head goes to the rim, and he pushes himself straight back from it.
+   Both jump away from the rim, let go high and always go down after it.
+   ideal: the green moment, spin: how long he turns, jump: when he leaves the floor, back, side: metres of the step before it, on: the speed away from the rim in the air, drift: how much of it goes to the side,
    ease: what is left of a hand in the face, con: the same for the aim, two: how often a second man comes as well, gap: how close the first one gets. */
-const FALLAWAY={turn:.34,spin:.46,gather:.2,back:.36,side:.2,on:1.5,drift:.28,ease:.8,con:.8,two:.35,gap:1.08};
+const FALLAWAY={round:{ideal:.67,spin:.46,jump:.44,back:.36,side:.2,drift:.28},push:{ideal:.5,spin:.28,jump:.27,back:.3,side:.04,drift:.08},on:1.5,ease:.8,con:.8,two:.35,gap:1.08};
 function fadeShot(p,hand){   /* hand: the side of the ball with the face to the rim, +1 right */
   const s=p.shoot;if(!s)return;
-  const d=rimDist(p)||1,ux=(p.pos.x-RIM.x)/d,uz=(p.pos.z-RIM.z)/d,x=ux+uz*hand*FALLAWAY.drift,z=uz-ux*hand*FALLAWAY.drift,l=Math.hypot(x,z),me=human(p),y0=me?yaw:p.face,dir=me?-hand:hand;
-  let a=wrap(Math.atan2(ux,uz)-y0);if(!(me&&calm.matches))while(a*dir<(me?PI:.6))a+=dir*2*PI;   /* you: once around, away from the rim first. The others have their back to it: half a turn */
-  s.run=null;s.t=-FALLAWAY.turn;s.fd={x:x/l,z:z/l,v:FALLAWAY.on,t:s.t,y0,a};
-  s.step={x:ux*FALLAWAY.back+uz*hand*FALLAWAY.side,z:uz*FALLAWAY.back-ux*hand*FALLAWAY.side,name:'FADEAWAY',left:STEP};p.vel.set(0,0,0);
-  let n=0;for(const [l,q] of P.filter(q=>q.team!==p.team&&!human(q)&&q.stun<=0&&!(q.bitT>0)).map(q=>[dXZ(q.pos,p.pos),q]).sort((a,b)=>a[0]-b[0])){if(l>CONTEST.far)break;if(!q.contest&&(!n||rnd()<FALLAWAY.two))contest(q,p);if(q.contest)q.contest.go=s.t+.12+.1*n;n++}
-  stat('fade'+(me?'':p.team));sfx.squeak(p);if(me){burst=null;buzz(12)}
+  const F=hand>0?FALLAWAY.round:FALLAWAY.push,d=rimDist(p)||1,ux=(p.pos.x-RIM.x)/d,uz=(p.pos.z-RIM.z)/d,x=ux+uz*hand*F.drift,z=uz-ux*hand*F.drift,l=Math.hypot(x,z),me=human(p),y0=me?yaw:p.face,dir=me?-1:1,more=F.ideal-.5;
+  let a=wrap(Math.atan2(ux,uz)-y0);if(hand>0&&!(me&&calm.matches))while(a*dir<(me?PI:.6))a+=dir*2*PI;   /* you: once around, away from the rim first. The others have their back to it: half a turn */
+  s.run=null;s.ideal=F.ideal;s.T=F.ideal*1.28;s.rel+=more;s.fd={x:x/l,z:z/l,v:FALLAWAY.on,y0,a,spin:F.spin,jump:F.jump,x0:p.pos.x,z0:p.pos.z};
+  s.step={x:ux*F.back+uz*hand*F.side,z:uz*F.back-ux*hand*F.side,name:'FADEAWAY',left:STEP,at:F.jump-STEP};p.vel.set(0,0,0);
+  let n=0;for(const [l,q] of P.filter(q=>q.team!==p.team&&!human(q)&&q.stun<=0&&!(q.bitT>0)).map(q=>[dXZ(q.pos,p.pos),q]).sort((a,b)=>a[0]-b[0])){if(l>CONTEST.far)break;if(!q.contest&&(!n||rnd()<FALLAWAY.two))contest(q,p);if(q.contest){q.contest.at+=more;q.contest.go=.1*n+more*.5}n++}
+  stat('fade'+(me?'':p.team));stat((hand>0?'fround':'fpush')+(me?'':p.team));sfx.squeak(p);if(me){burst=null;buzz(12)}
 }
 /* where he looks while he turns; false once he has the rim in front of him */
-function fadeTurn(p){const s=p.shoot,f=s&&s.fd,u=f?(s.t-f.t)/FALLAWAY.spin:1;return u<1&&{y:wrap(f.y0+f.a*sm(u)),u}}
+function fadeTurn(p){const s=p.shoot,f=s&&s.fd,u=f?s.t/f.spin:1;return u<1&&{y:wrap(f.y0+f.a*sm(u)),u}}
 /* down after the shot: along the run, or away from the hand in the face. He lands first, then he goes down, with his eyes on the ball */
 function fallAfter(p,sh){
   let r=sh.run||sh.fd,v=sh.fd?FALLAWAY.on:CUTSHOT.on;
@@ -1240,7 +1243,7 @@ function releaseShot(p){
   }else{base=AIM.jump*(p.team===1?AI.sig*(1-.055*level()):1)/p.skill.shot/Math.sqrt(tired(p.nd))*(p.offKick?1.32:1)*(sh.open?.55:1);bias=sh.open?0:e*.4}   /* a quick shot off a kick-out is open but rushed */
   let {s,con}=shotSigma(p,base);
   if(label==='PERFECT')s=Math.sqrt(base*base+(con*AIM.green)**2);
-  const start=new V3(),u=Math.max(0,sh.t-FAKE),lift=Math.max(p.jy,3.05*u-G*u*u/2);   /* the lower, quicker jump looks different but must not be easier to block */
+  const start=new V3(),u=Math.max(0,sh.t-FAKE-sh.ideal+.5),lift=Math.max(p.jy,3.05*u-G*u*u/2);   /* the lower, quicker jump looks different but must not be easier to block */
   if(human(p)){const f=new V3(0,0,-1).applyQuaternion(camera.quaternion);start.copy(camera.position).addScaledVector(f,.35);start.y=EYE+lift+.25+f.y*.35}
   else{const dx=RIM.x-p.pos.x,dz=RIM.z-p.pos.z,l=Math.hypot(dx,dz)||1;start.set(p.pos.x+dx/l*.32,2.55*p.scale+lift,p.pos.z+dz/l*.32)}
   clearOfRim(start,.95);
@@ -1497,9 +1500,9 @@ function finishPath(p){
 const LEAP={dunk:4.4,lay:3.05,fancy:3.25};
 function updateShooter(p,dt){
   const sh=p.shoot;sh.t+=dt;
-  if(sh.step&&sh.step.left>0){const h=Math.min(dt,sh.step.left),k=h/STEP*(.6+.8*sh.step.left/STEP);sh.step.left-=h;p.pos.x=clamp(p.pos.x+sh.step.x*k,-7.35,7.35);p.pos.z=clamp(p.pos.z+sh.step.z*k,.3,CD-.25)}
+  if(sh.step&&sh.step.left>0&&!(sh.t<sh.step.at)){const h=Math.min(dt,sh.step.left),k=h/STEP*(.6+.8*sh.step.left/STEP);sh.step.left-=h;p.pos.x=clamp(p.pos.x+sh.step.x*k,-7.35,7.35);p.pos.z=clamp(p.pos.z+sh.step.z*k,.3,CD-.25)}
   if(sh.kind==='jump'){
-    if(!sh.jumped&&sh.t>JUMP){sh.jumped=true;p.jv=2.75;const f=sh.fd;if(f)p.vel.set(f.x*f.v,0,f.z*f.v)}
+    if(!sh.jumped&&sh.t>(sh.fd?sh.fd.jump:JUMP)){sh.jumped=true;p.jv=2.75;const f=sh.fd;if(f)p.vel.set(f.x*f.v,0,f.z*f.v)}
     if(human(p)){if(sh.t>sh.T+.3)releaseShot(p)}else if(sh.t>=sh.rel)releaseShot(p);
     return;
   }
@@ -1798,6 +1801,7 @@ function shootDown(){
 function shootUp(){if(input.arm){input.arm.up=true;return}actShootUp()}
 function armStep(){
   const a=input.arm,s=you.shoot;if(s&&s.tap&&s.t>.1){s.tap=false;pumpFake()}
+  if(pump&&pump.q&&pump.f>=.16){pump.q=false;if(!you.shoot)actShootDown()}   /* SHOOT pressed again while the fake was still going */
   if(!a)return;
   if(ball.holder===you){
     if((you.jy>0||you.jv>0)&&you.holdT<.6)return;   /* back on the floor first */
@@ -1808,10 +1812,11 @@ function armStep(){
 function actShootDown(){
   if(game.phase!=='play')return;
   if(ball.holder===you&&!you.ga&&!(pump&&pump.f<.16)){
-    const back=!!post,live=!dead_();post=null;startShot(you);if(back)fadeShot(you,ball.side);else if(live)stepShot();
-  }
+    const back=!!post,live=!dead_();   /* was: the post he shoots out of, a pump fake goes back to it */
+    const was=post;post=null;startShot(you);if(back){fadeShot(you,ball.side);if(you.shoot)you.shoot.was=was}else if(live)stepShot();
+  }else if(ball.holder===you&&pump&&pump.f<.16)pump.q=true;
 }
-function actShootUp(){const s=you.shoot;if(s&&s.kind==='jump'&&s.t<=FAKE)pumpFake();else releaseShot(you)}
+function actShootUp(){const s=you.shoot;if(pump)pump.q=false;if(s&&s.kind==='jump'&&s.t<=FAKE)pumpFake();else releaseShot(you)}
 /* ---------- automatic camera ---------- */
 const halfView=()=>Math.atan(Math.tan(camera.fov*PI/360)*camera.aspect);      /* half of the horizontal view */
 const offBall=()=>game.mode==='match'&&game.phase==='play'&&game.offense===0&&ball.holder!==you&&!you.shoot&&!you.look&&!(game.scr&&game.scr.S===you);
@@ -1842,14 +1847,17 @@ function ballGlance(m,b,on,my){
 let post=null;
 const rimYaw=()=>Math.atan2(-(RIM.x-you.pos.x),-(RIM.z-you.pos.z));
 function canPost(){
-  if(game.phase!=='play'||ball.holder!==you||!game.cleared||you.shoot||dead_()||you.stun>0)return false;
+  if(game.phase!=='play'||ball.holder!==you||!game.cleared||you.shoot||dead_()&&!pump.back||you.stun>0)return false;   /* back: out of the post on this pivot foot, so he may turn his back again */
   const g=P.find(q=>guardOf(q)===you),d=rimDist(you);return !!g&&d>1.5&&d<6.2&&dXZ(g.pos,you.pos)<2.1;
 }
 function endPost(){if(post){post=null}}
 function actPost(){
   if(post){endPost();return}
   if(!canPost()||you.ga)return;
-  putDown();dribbled=true;post={s:-ball.side,b:0,n:0};combo.n=0;burst=null;ball.mv='';ball.from=null;sprintT=0;stat('post');sfx.squeak();
+  if(pump){   /* the ball is still in both hands, so the dribble is not used up by turning around. It goes to the side away from his man */
+    pump.back=true;const g=P.find(q=>guardOf(q)===you),y=rimYaw(),o=(g.pos.x-you.pos.x)*Math.cos(y)-(g.pos.z-you.pos.z)*Math.sin(y);if(Math.abs(o)>.2&&pump.live)ball.side=o>0?-1:1}
+  else dribbled=true;
+  post={s:-ball.side,b:0,n:0};combo.n=0;burst=null;ball.mv='';ball.from=null;sprintT=0;stat('post');sfx.squeak();
   pop('POST UP','Push up to back them down',"#7ec8ff");
 }
 /* stick up drives your back toward the rim, sideways slides along the lane */
@@ -1863,8 +1871,10 @@ function movePost(dt,jx,jy){
     m.spotT=Math.max(m.spotT,1)}
   const touch=dXZ(g.pos,you.pos)<.85&&g.stun<=0;let v=jy>0?(touch?1.2:2.2):1.6;if(jy>0&&d<1.75)v=0;
   you.dx=tx*jy*v+Math.cos(ry)*jx*1.6;you.dz=tz*jy*v-Math.sin(ry)*jx*1.6;
+  if(pump){   /* both hands on the ball: no backing down. After a fake he is back on his pivot foot, then a short step around it at most. A push on the stick starts the dribble if it is still alive */
+    if(pump.f<.3){const x=pump.x-you.pos.x,z=pump.z-you.pos.z,l=Math.hypot(x,z);v=l>.02?Math.min(1.8,l*9)/l:0;you.dx=x*v;you.dz=z*v}else{you.dx*=.5;you.dz*=.5}v=0}
   if(touch){const rx=Math.cos(ry),rz=-Math.sin(ry),k=((g.pos.x-you.pos.x)*rx+(g.pos.z-you.pos.z)*rz)*(1-Math.exp(-dt*7));g.pos.x-=rx*k;g.pos.z-=rz*k}
-  if(touch&&jy>.3&&v){post.b+=dt;if(post.b>.6){post.b=0;post.n++;stat('bump');
+  if(touch&&jy>.3&&v&&!pump){post.b+=dt;if(post.b>.6){post.b=0;post.n++;stat('bump');
     you.vel.x+=tx*1.5;you.vel.z+=tz*1.5;g.vel.x+=tx*2;g.vel.z+=tz*2;g.slowT=Math.max(g.slowT||0,.15);play('stumble',.3);shake=Math.max(shake,.1);buzz(15)}}
 }
 /* ---------- the others in the post ----------
@@ -1875,22 +1885,27 @@ function postStart(p,d){
   const g=guardOf(p),near=g?dXZ(g.pos,p.pos):9;if(Math.hypot(p.vel.x,p.vel.z)>2.6)return false;
   p.bkD=true;if(!g||g.stun>0||g.bitT>.3||near>1.8||rimDist(g)>d+.15||P.some(q=>q.team!==p.team&&q!==g&&q.stun<=0&&dXZ(q.pos,p.pos)<1.9)||rnd()>(p.fed?.95:.85))return false;
   const rx=-(RIM.z-p.pos.z)/d,rz=(RIM.x-p.pos.x)/d,s=(g.pos.x-p.pos.x)*rx+(g.pos.z-p.pos.z)*rz>0?-1:1;
-  p.bk={s,t:0,b:0,n:0,max:1+(rnd()<.5)+(d>3.6)};p.hs0=p.hs1=-s;p.driving=false;p.iso=null;stat('bk'+p.team);sfx.squeak(p);return true;
+  p.bk={s,t:0,b:0,n:0,max:1+(rnd()<.5)+(d>3.6)};p.hs0=p.hs1=-1;p.driving=false;p.iso=null;stat('bk'+p.team);sfx.squeak(p);return true;
 }
+/* ball on the right as he would face the rim: his back to it. Ball on the left: side on, the shoulder to it. The ball is in his left hand then either way, away from the defender */
+function postFace(p){const d=rimDist(p)||1,ux=(RIM.x-p.pos.x)/d,uz=(RIM.z-p.pos.z)/d;if(p.bk.s>0)faceTo(p,p.pos.x-ux,p.pos.z-uz);else faceTo(p,p.pos.x+uz-ux*.3,p.pos.z-ux-uz*.3)}
+const POSTFAKE=.3;
 function postGo(p,dt,d){
   const b=p.bk,g=guardOf(p),ux=(RIM.x-p.pos.x)/(d||1),uz=(RIM.z-p.pos.z)/(d||1),l=g?dXZ(g.pos,p.pos):9;b.t+=dt;
-  if(!g||d>5.8||b.t>3.4){p.bk=null;p.decT=0;return}
-  if(g.stun>0||g.bitT>.3||l>2.2){p.bk=null;if(d<3)aiFinish(p,nearestDef(p)[0]);else p.driving=true;return}   /* he is gone */
-  faceTo(p,p.pos.x-ux,p.pos.z-uz);
-  const touch=l<.95,down=d>1.9&&b.t>.25;
+  if(!b.dead&&(!g||d>5.8||b.t>3.4)){p.bk=null;p.decT=0;return}
+  if(!b.dead)if(g.stun>0||g.bitT>.3||l>2.2){p.bk=null;if(d<3)aiFinish(p,nearestDef(p)[0]);else p.driving=true;return}   /* he is gone */
+  postFace(p);
+  const touch=l<.95&&!b.dead,down=d>1.9&&b.t>.25&&!b.dead;
   if(down)moveTo(p,RIM.x,RIM.z,touch?1.25:2);
   if(touch&&!human(g)){const rx=-uz,rz=ux,k=((g.pos.x-p.pos.x)*rx+(g.pos.z-p.pos.z)*rz)*(1-Math.exp(-dt*7));g.pos.x-=rx*k;g.pos.z-=rz*k}
   if(touch&&down&&(b.b+=dt)>.55){b.b=0;b.n++;stat('bkbump'+p.team);p.vel.x+=ux*1.4;p.vel.z+=uz*1.4;g.vel.x+=ux*1.9;g.vel.z+=uz*1.9;g.slowT=Math.max(g.slowT||0,.15);play('stumble',.3*vol(p.pos));if(human(g)){shake=Math.max(shake,.08);buzz(12)}}
-  if(b.t<.5||b.n<b.max&&down&&game.clock>1.6&&b.t<2.2)return;
+  if(b.dead?(b.dead-=dt)>0:b.t<.5||b.n<b.max&&down&&game.clock>1.6&&b.t<2.2)return;
+  if(b.dead===undefined&&game.clock>1.4&&rnd()<POSTFAKE){b.dead=.12;p.fk=.46;p.want=0;p.vel.multiplyScalar(.3);stat('bkfake'+p.team);return}   /* shows the shot. From here on the ball stays in his hands */
+  b.dead=b.dead||0;
   const help=P.some(q=>q.team!==p.team&&q!==g&&q.stun<=0&&dXZ(q.pos,p.pos)<2);
   if(help||d>5.2){let m=null,v=1.5;for(const o of mates(p.team)){if(o===p||o.stun>0)continue;const w=nearestDef(o)[0];if(w>v&&safe(p,o)){v=w;m=o}}
     if(m&&(d>5.2||rnd()<.5)){p.bk=null;stat('bkpass'+p.team);pass(p,m);if(ball.pass)ball.pass.kick=true;return}
-    if(d>5.2){p.bk=null;p.decT=0;return}}
+    if(d>5.2&&!b.dead){p.bk=null;p.decT=0;return}}
   if(d<3.4&&rnd()<(d<2.6?.5:.35)){if(postDrop(p,d<2.9&&!help&&rnd()<.4*taste(p,'dunk')?'dunk':'lay'))return}
   const s=b.s;p.bk=null;p.vel.set(0,0,0);startShot(p);fadeShot(p,s)
 }
@@ -1939,8 +1954,8 @@ function hype(p,dt){
   return {k:h.t<.45?0:h.t<.95?1:2,t:h.t};
 }
 function pumpFake(){
-  const loc=camera.worldToLocal(ball.pos.clone());you.shoot=null;fakes++;stat('fake');
-  const live=!dribbled&&!spent();pump={live,t:0,f:0,y:loc.y,x:pump&&!pump.live?pump.x:you.pos.x,z:pump&&!pump.live?pump.z:you.pos.z};combo.n=0;burst=null;ball.mv='';ball.from=null;sprintT=0;sfx.squeak();
+  const loc=camera.worldToLocal(ball.pos.clone()),sh=you.shoot,f=sh&&sh.fd;you.shoot=null;post=sh&&sh.was||null;if(post)post.b=0;fakes++;stat('fake');
+  const live=!dribbled&&!spent();pump={live,t:0,f:0,y:loc.y,x:pump&&!pump.live?pump.x:f?f.x0:you.pos.x,z:pump&&!pump.live?pump.z:f?f.z0:you.pos.z,back:!!post||!!pump&&pump.back};combo.n=0;burst=null;ball.mv='';ball.from=null;sprintT=0;sfx.squeak();
   const [d,q]=nearestDef(you);let bite=false;
   if(q&&d<2.8&&q.jy<=0&&!(q.bitT>0)&&rnd()<.5){bite=true;q.bite=.07;q.bitT=1.5;q.contest=undefined;stat('bite');cheer()}
   const near=rimDist(you)<finishRange(you,'lay');
@@ -2336,9 +2351,10 @@ function aiFake(p,dt){
     if(human(g)){if(def0.follow&&rnd()<1/3)g.jv=3.4,g.armsUp=.7,g.leapt=false,g.lp=1}
     else if(rnd()<.5){g.bite=.05;g.bitT=1.3;stat('matebit');tease()}
   }
+  if(p.bk)postFace(p);
   if(p.fk<=0){
     if(human(g)&&close&&(g.jy>0||g.jv>0)){g.bitT=.9;g.slowT=.75;stat('youbit');tease();pop('YOU BIT!','That was a pump fake',"#ff8a7a")}
-    p.fk=0;p.driving=true;p.boostT=.35;p.decT=.2;
+    p.fk=0;if(!p.bk){p.driving=true;p.boostT=.35;p.decT=.2}
   }
 }
 function aiFinish(p){startGather(p,'?')}
@@ -2912,6 +2928,7 @@ function holdBallAI(p,dt){
   if(p.held){if(sp<.8&&p.holdT<.5&&game.phase==='play'){checkSpot(p,tmp);ball.pos.lerp(tmp,1-Math.exp(-dt*28));p.drib=0;return}p.held=false;p.drib=0;p.hold0=.2}
   if(p.cy&&!glides(p)){p.cy=null;p.hold0=.2}
   if(p.cy){const c=p.cy;c.t+=dt;p.drib=0;if(c.t<c.T){glideBall(p,r,f,c.o,GLIDE.half+c.t,c.q);return}p.cy=null;p.hold0=.2;isoBeat(p);if(ball.holder!==p)return}
+  if(p.bk&&p.bk.dead){p.drib=0;p.hold0=0;ball.pos.lerp(tmp.set(p.pos.x+f.x*.3,1.12*p.scale,p.pos.z+f.z*.3),1-Math.exp(-dt*24));return}   /* held after the fake */
   if(p.fx&&(p.driving||p.iso||p.bk||sp>3)){p.fx='';p.hold0=.2}
   const prev=p.drib||0,mk=dribOf(p),mid=.5;p.drib=(prev+dt*(p.iso&&p.iso.qk&&p.iso.q?TEMPO.ai:1)/(mk?MVT[mk]*(p.iso&&p.iso.last?TEMPO.run:1):sp>4?.42:.55))%1;
   if(prev<mid&&p.drib>=mid)mk==='pound'?sfx.pound(vol(p.pos)*.8):sfx.dribble(vol(p.pos)*.8);
@@ -3159,8 +3176,8 @@ const tq=new THREE.Quaternion(),tmpA=new V3(),tmpB=new V3(),pole=new V3();
 function spring(o,k,target,w,z,dt){const h=Math.min(dt,.03),q=o[k]||(o[k]={x:target,v:0});q.v+=(target-q.x)*w*w*h;q.v*=Math.exp(-2*z*w*h);q.x+=q.v*h;return q.x}
 const sm=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 function posePlayer(p,dt){
-  const ease=k=>1-Math.exp(-dt*k),play=game.phase==='play',hop=!p.you&&p.shoot&&p.shoot.step&&p.shoot.step.left>0?p.shoot.step:null,vx=hop?hop.x/STEP:p.vel.x,vz=hop?hop.z/STEP:p.vel.z,sp=Math.hypot(vx,vz);
-  const js=jumper(p)?shotBeat(p.shoot):null,jf=!js&&p.jf&&p.follow>0&&ball.holder!==p?sm(p.follow/.25):0,jt=js?js.dip:jf,fade=js?!!p.shoot.fd:jf>0&&p.jf===2,ck=checking(),hasB=hasBall(p),two=hasB&&(p.held||!!ck),air=p.jy>.02,scr=planted(p),fin=p.shoot&&p.shoot.kind&&p.shoot.kind!=='jump',down=p.fallT>0||!!p.dv,dk=fin&&p.shoot.kind==='dunk'?dunkBeat(p.shoot):null,hg=p.hang,trp=p.trip&&p.fallT>.3?p.trip:0,seat=trp?p.tk:0,lie=seat&&trp>1?sm((LIE[2]-p.fallT)/.14)*(1-sm((LIE[2]-p.fallT-.55)/.4)):0,flat=!seat&&trp>1&&p.fallT>.72&&LIE[2]-p.fallT>.1,pn=p.pn;   /* trp: on the floor after a finish */
+  const ease=k=>1-Math.exp(-dt*k),play=game.phase==='play',hop=!p.you&&p.shoot&&p.shoot.step&&p.shoot.step.left>0&&!(p.shoot.t<p.shoot.step.at)?p.shoot.step:null,vx=hop?hop.x/STEP:p.vel.x,vz=hop?hop.z/STEP:p.vel.z,sp=Math.hypot(vx,vz);
+  const js=jumper(p)?shotBeat(p.shoot):null,jf=!js&&p.jf&&p.follow>0&&ball.holder!==p?sm(p.follow/.25):0,jt=js?js.dip:jf,fade=js?!!p.shoot.fd:jf>0&&p.jf===2,ck=checking(),hasB=hasBall(p),two=hasB&&(p.held||!!ck||!!p.bk&&p.bk.dead>0),air=p.jy>.02,scr=planted(p),fin=p.shoot&&p.shoot.kind&&p.shoot.kind!=='jump',down=p.fallT>0||!!p.dv,dk=fin&&p.shoot.kind==='dunk'?dunkBeat(p.shoot):null,hg=p.hang,trp=p.trip&&p.fallT>.3?p.trip:0,seat=trp?p.tk:0,lie=seat&&trp>1?sm((LIE[2]-p.fallT)/.14)*(1-sm((LIE[2]-p.fallT-.55)/.4)):0,flat=!seat&&trp>1&&p.fallT>.72&&LIE[2]-p.fallT>.1,pn=p.pn;   /* trp: on the floor after a finish */
   const wrap=a=>{while(a>PI)a-=2*PI;while(a<-PI)a+=2*PI;return a};
   /* at full speed without the ball the body turns to where it runs; slower defenders stay square and slide */
   const defends=play&&p.team!==game.offense&&!down,runs=sp>(p.sprints?3.1:3.8);p.sprints=runs;
@@ -3545,7 +3562,7 @@ function greenFade(mid,T,hw,w){const at=x=>(x/T*100).toFixed(2)+'%',g=a=>'rgba(5
   return 'linear-gradient(to top,'+[...row(-1),...row(1).reverse()].join()+')'}
 function updateMeter(){
   const m=$('meter'),s=you.shoot||(input.arm&&!input.arm.up?{kind:'jump',t:0,T:.64,ideal:.5}:rel.t>0?rel.s:null),on=!!s&&s.kind==='jump',hw=s&&s.hw||greenZone();m.classList.toggle('hot',onFire());m.classList.toggle('cold',isCold());$('rel').classList.toggle('on',rel.t>0&&!you.shoot);if(on!==m.classList.contains('on'))m.classList.toggle('on',on);
-  if(on){$('mfill').style.transform=`scaleY(${clamp(s.t/s.T,0,1).toFixed(3)})`;const w=s.hw?s.fw:fadeW(),b=hw.toFixed(4)+w.toFixed(3);if(m.dataset.b!==b){m.dataset.b=b;$('mwin').style.background=greenFade(s.ideal,s.T,hw,w)}}
+  if(on){$('mfill').style.transform=`scaleY(${clamp(s.t/s.T,0,1).toFixed(3)})`;const w=s.hw?s.fw:fadeW(),b=hw.toFixed(4)+w.toFixed(3)+s.ideal;if(m.dataset.b!==b){m.dataset.b=b;$('mwin').style.background=greenFade(s.ideal,s.T,hw,w)}}
 }
 /* Buttons sit on two arcs around the thumb. Each takes the slot that fits the moment and glides there; ones that cannot be used go away. */
 const SLOT=[[144,46],[115,115],[46,144],[218,46],[203,117],[159,176],[95,211],[22,216]],placed={};
@@ -3568,8 +3585,8 @@ function updateHUD(){
   const has=ball.holder===you,off=game.offense===0;
   { const b=$('box'),k=match?[box.pts,box.ast,box.reb,box.stl,box.blk,box.fgm+'/'+box.fga].join():'';if(b.dataset.k!==k){b.dataset.k=k;b.style.display=match?'grid':'none';if(match)b.innerHTML=[['PTS',box.pts],['AST',box.ast],['REB',box.reb],['STL',box.stl],['BLK',box.blk],['FG',box.fgm+'/'+box.fga]].map(([a,c])=>`<span>${a}<b>${c}</b></span>`).join('')} }
   const lbl=(id,t,dim)=>{const b=$(id);if(b.textContent!==t)b.textContent=t;b.classList.toggle('dim',!!dim)};
-  const dv=!has&&!!game.out&&!you.dv,dvOk=dv&&canDive(),cs=!has&&(coming()||!!input.arm);lbl('bShoot',has?(post?$('btns').classList.contains('pc')?'FADEAWAY':'FADE\nAWAY':'SHOOT'):cs?'SHOOT':dvOk?'DIVE':dv&&you.dvCD>0?'DIVE '+Math.ceil(you.dvCD):blockMode()?'BLOCK':!ball.holder&&!ball.pass&&game.mode==='match'?'REBOUND':'JUMP',!has&&you.rec>0);$('bShoot').classList.toggle('save',dvOk&&!cs);
-  put('bPost',post||canPost()?5:-1);$('bPost').classList.toggle('act',!!post);lbl('bPost',post?'FACE UP':'POST');
+  const dv=!has&&!!game.out&&!you.dv,dvOk=dv&&canDive(),cs=!has&&(coming()||!!input.arm);const fdo=!!post||!!(you.shoot&&you.shoot.fd);lbl('bShoot',has?(fdo?$('btns').classList.contains('pc')?'FADEAWAY':'FADE\nAWAY':'SHOOT'):cs?'SHOOT':dvOk?'DIVE':dv&&you.dvCD>0?'DIVE '+Math.ceil(you.dvCD):blockMode()?'BLOCK':!ball.holder&&!ball.pass&&game.mode==='match'?'REBOUND':'JUMP',!has&&you.rec>0);$('bShoot').classList.toggle('save',dvOk&&!cs);
+  put('bPost',has&&fdo||canPost()?5:-1);$('bPost').classList.toggle('act',fdo);lbl('bPost',fdo?'FACE UP':'POST');
   const two=has&&game.mode==='match'&&!(you.shoot&&you.shoot.kind==='dunk'),kick=two&&airborne(you);
   const brd=boardUp()&&inPaint(you)&&!you.shoot;put('bPass',two||has&&game.mode==='match'?-1:has?3:0);$('bPass').classList.toggle('act',brd);$('bShoot').classList.toggle('hotb',brd);put('bPA',two?3:-1);put('bPB',two?4:-1);
   if(two){const s=$('btns').classList.contains('pc')?' ':'\n',w=kick?'KICK':'PASS';lbl('bPA',w+s+'A');lbl('bPB',w+s+'B')}
