@@ -302,7 +302,7 @@ html.day #over{background:linear-gradient(180deg,rgba(6,6,12,.58),rgba(6,6,12,.9
   <div id="plus" aria-hidden="true"><svg viewBox="-110 -70 220 140"><path d="M112 0L58 9L90 29L51 28L52 46L26 42L10 53L-9 45L-33 53L-38 34L-78 43L-52 17L-110 17L-56 0L-110 -17L-52 -17L-77 -42L-38 -34L-33 -53L-9 -45L10 -53L26 -42L52 -46L50 -28L91 -30L58 -9Z"/></svg><b></b><small></small></div>
   <div id="cnt" aria-hidden="true"></div>
   <div id="photo"><canvas width="960" height="640"></canvas><b>WATCH OUT</b></div>
-  <div id="score"><div class="tm a" id="ta"><span id="la">YOU</span><b id="sa">0</b></div><div id="clk"><b id="sc">12</b><small id="tgt">to 21</small></div><div class="tm b" id="tb"><b id="sb">0</b><span id="lb">OPP</span></div></div>
+  <div id="score"><div class="tm a" id="ta"><span id="la">TEAM</span><b id="sa">0</b></div><div id="clk"><b id="sc">12</b><small id="tgt">to 21</small></div><div class="tm b" id="tb"><b id="sb">0</b><span id="lb">OPP</span></div></div>
   <div id="chip"></div>
   <canvas id="radar" width="240" height="180"></canvas>
   <div id="box" class="t"></div>
@@ -3714,7 +3714,7 @@ function updateHUD(){
 }
 function updateScore(){
   const m=game.mode,set=(a,b,c,d,e,f)=>{$('la').textContent=a;$('sa').textContent=b;$('sb').textContent=c;$('lb').textContent=d;$('tgt').textContent=e;if(f!==undefined)$('sc').textContent=f};
-  if(m==='match')set('YOU',game.score[0],game.score[1],'OPP',clockText());
+  if(m==='match')set('TEAM',game.score[0],game.score[1],'OPP',clockText());
   else if(m==='solo')set('MADE',prac.mk,prac.att,'SHOTS','streak',prac.streak);
   else set('YOU',prac.mk,prac.stop,'STOPS','FG',prac.att?Math.round(prac.mk/prac.att*100)+'%':'0%');
 }
@@ -4239,7 +4239,7 @@ function reelCaption(g,c,t){
   const S=reel.S,k=sm(t/.18-.6)*(1-sm((t-2.3)/.2));if(k<=0)return;const n=34*S,x=16*S-(1-k)*300*S,y=18*S,h=46*S;
   g.font=`${n}px Bangers,Anton,Impact,sans-serif`;const w=g.measureText(c.title).width+30*S,box=(x,y,w,h,f)=>{g.beginPath();g.moveTo(x+6*S,y);g.lineTo(x+w,y);g.lineTo(x+w-6*S,y+h);g.lineTo(x,y+h);g.closePath();g.fillStyle=f;g.fill()};
   box(x+4*S,y+5*S,w,h,INK);box(x,y,w,h,'#fffdf2');g.lineWidth=3*S;g.strokeStyle=INK;g.stroke();inkText(g,c.title,x+15*S,y+h*.53,n,INK,0);
-  const m=22*S,q=`YOU ${c.score[0]} - ${c.score[1]} OPP`,y2=y+h-2*S;g.font=`${m}px Bangers,Anton,Impact,sans-serif`;const w2=g.measureText(q).width+22*S;box(x+16*S,y2,w2,30*S,'#ffd23f');g.stroke();inkText(g,q,x+27*S,y2+16*S,m,INK,0)}
+  const m=22*S,q=`TEAM ${c.score[0]} - ${c.score[1]} OPP`,y2=y+h-2*S;g.font=`${m}px Bangers,Anton,Impact,sans-serif`;const w2=g.measureText(q).width+22*S;box(x+16*S,y2,w2,30*S,'#ffd23f');g.stroke();inkText(g,q,x+27*S,y2+16*S,m,INK,0)}
 /* the page turns: a slanted sheet comes in from the left (a: how far) and leaves to the right (b) */
 function reelWipe(g,a,b){
   const W=reel.W,H=reel.H,d=H*.22,at=k=>-d+(W+2*d)*k,x0=at(sm(b)),x1=at(sm(a));if(x1-x0<1)return;g.beginPath();g.moveTo(x0+d,0);g.lineTo(x1+d,0);g.lineTo(x1-d,H);g.lineTo(x0-d,H);g.closePath();g.fillStyle=reel.ink;g.fill();
@@ -4247,7 +4247,7 @@ function reelWipe(g,a,b){
 function reelCard(g,k){
   const W=reel.W,H=reel.H,S=reel.S,m=W/2,won=game.score[0]>game.score[1],z=1.4-.28*sm(k),y=H*.36,b=y+116*S,n=86*S;g.fillStyle=reel.sun;g.fillRect(0,0,W,H);
   g.save();g.translate(m,y);g.scale(z,z);g.rotate(-.05);g.font=`${n}px Bangers,Anton,Impact,sans-serif`;const p=g.measureText('PICKUP').width,q=g.measureText('GAMES').width,o=22*S,l=-(p+o+q)/2;inkText(g,'PICKUP',l,0,n,'#fffdf2',15*S);inkText(g,'GAMES',l+p+o,0,n,won?'#ff5a3c':'#7ee0ff',15*S);g.restore();
-  inkText(g,`YOU ${game.score[0]} - ${game.score[1]} OPP`,m,y+78*S,44*S,'#fffdf2',10*S,'center');
+  inkText(g,`TEAM ${game.score[0]} - ${game.score[1]} OPP`,m,y+78*S,44*S,'#fffdf2',10*S,'center');
   g.fillStyle=INK;g.fillRect(0,b,W,34*S);inkText(g,'PLAY IT: ayijordan.github.io/pickup-games',m,b+18.4*S,21*S,'#fffdf2',0,'center')}
 /* ---- filming what is shown, with the sounds of the game and without the music */
 function filmStart(cv){
