@@ -318,7 +318,7 @@ B</button>
 <div id="pz" role="dialog" aria-modal="true" aria-label="Paused"><div><button class="go" id="pzGo">RESUME</button><button class="go2" id="pzMenu">BACK TO MENU</button></div></div>
 
 <div id="menu" class="scr">
-  <div id="cover" aria-hidden="true"><div class="fr l"><img class="n" loading="lazy" decoding="async" src="lobby-l-bg.webp" alt=""><img class="d" loading="lazy" decoding="async" src="lobby-l-sunset.webp" alt=""><img class="def" style="left:49.545%;top:53.091%;width:21.409%" loading="lazy" decoding="async" src="lobby-l-def.webp" alt=""><img class="me" style="left:60.364%;top:75.909%;width:20.136%" loading="lazy" decoding="async" src="lobby-l-me.webp" alt=""></div><div class="fr p"><img class="n" loading="lazy" decoding="async" src="lobby-p-bg.webp" alt=""><img class="d" loading="lazy" decoding="async" src="lobby-p-sunset.webp" alt=""><img class="def" style="left:10%;top:18.409%;width:49.182%" loading="lazy" decoding="async" src="lobby-p-def.webp" alt=""><img class="me" style="left:35.0%;top:33.636%;width:45.455%" loading="lazy" decoding="async" src="lobby-p-me.webp" alt=""></div><i></i></div>
+  <div id="cover" aria-hidden="true"><div class="fr l"><img class="n" loading="lazy" decoding="async" src="lobby-l-bg.webp" alt=""><img class="d" loading="lazy" decoding="async" src="lobby-l-sunset.webp" alt=""><img class="def" style="left:49.227%;top:52.0%;width:21.955%" loading="lazy" decoding="async" src="lobby-l-def.webp" alt=""><img class="me" style="left:61.182%;top:74.182%;width:15.727%" loading="lazy" decoding="async" src="lobby-l-me.webp" alt=""></div><div class="fr p"><img class="n" loading="lazy" decoding="async" src="lobby-p-bg.webp" alt=""><img class="d" loading="lazy" decoding="async" src="lobby-p-sunset.webp" alt=""><img class="def" style="left:10.091%;top:18.091%;width:49.364%" loading="lazy" decoding="async" src="lobby-p-def.webp" alt=""><img class="me" style="left:36.818%;top:32.727%;width:35.455%" loading="lazy" decoding="async" src="lobby-p-me.webp" alt=""></div><i></i></div>
   <div class="card">
     <div>
       <h1><span>PICKUP</span> <i>GAMES</i></h1>
@@ -410,7 +410,7 @@ function cvs(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;
 /* ---------- light and paint ----------
    Light from above, light from the floor and two lamps, worked out at every corner of a body. What never moves gets its light once, beforehand.
    Every material is a few lines of its own: it is ready quickly, and nothing is worked out that nobody sees.
-   What a pixel shows goes along in its alpha: .95 a player, .88 the sky, .8 the floor, .65 and less a shadow on it, 1 anything else. Sky and floor fill most of the screen: they are drawn in their final colour, the ink pass leaves them alone. */
+   What a pixel shows goes along in its alpha: .925 to .975 a player or the ball (which part of whom, see LIMB), .9 to .925 a player one can see through, .88 the sky, .8 the floor, .65 and less a shadow on it, 1 anything else. Sky and floor fill most of the screen: they are drawn in their final colour, the ink pass leaves them alone. */
 const PLAIN='vec3(.64,.63,.70)',lift={value:0},RAISE='vec3 raise(vec3 o){return o+(o*vec3(.5,.3,.32)+vec3(.05,.015,.03))*up;}\n';   /* how the inks of the floor print; lift: a big moment makes floor and sky a little brighter */
 const OVER={transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor};   /* laid over something: what that is stays in the alpha */
 const rgb=c=>new THREE.Color(c);
@@ -420,13 +420,15 @@ const seeThrough=(m,op)=>{Object.defineProperty(m,'opacity',{get:()=>op.value,se
 /* people. col: their colour, or what the colours of their corners are toned with; map: the jersey */
 const JOINTS='#ifdef USE_SKINNING\nuniform mat4 boneMatrices[18];\nmat4 at(){mat4 m=boneMatrices[int(skinIndex.x)];if(skinWeight.y>0.)m=m*skinWeight.x+boneMatrices[int(skinIndex.y)]*skinWeight.y;return m;}\n#else\nmat4 at(){return modelMatrix;}\n#endif\n';
 renderer.capabilities.floatVertexTextures=false;   /* the joints go along as plain numbers, not as a picture that is made anew for every body in every frame */
+/* The number of a part: the ink pass draws a line where one part passes in front of another. Its alpha is 236 + (number + the shift of its owner) modulo 12, the ball has 248. Seen through: 230 to 235 */
+const LIMB={trunk:0,head:1,arm:2,fore:3,leg:6,shin:7,other:2},PART='#ifdef USE_COLOR_ALPHA\n#define PT floor((1.-color.a)*255.+.5)\n#else\n#define PT 0.\n#endif\n';   /* other: that much more on the right side */
 function bodyMat(col,map){
   const op={value:1};
-  return seeThrough(new THREE.ShaderMaterial({vertexColors:!map,uniforms:Object.assign({op,col:{value:rgb(col)},map:{value:map||null}},LIT),
-    vertexShader:JOINTS+`uniform vec3 up,dn,sa,sb,da,db,col;varying vec3 c;${map?'varying vec2 v;':''}
-void main(){mat4 m=at();vec3 n=normalize(mat3(m)*normal);c=col*(mix(dn,up,.5*n.y+.5)+sa*max(dot(n,da),0.)+sb*max(dot(n,db),0.))${map?';v=uv':'*color.rgb'};gl_Position=projectionMatrix*(viewMatrix*(m*vec4(position,1.)));}`,
-    fragmentShader:`uniform float op;varying vec3 c;${map?'uniform sampler2D map;varying vec2 v;':''}
-void main(){vec3 o=c${map?'*texture2D(map,v).rgb':''};if(op<.91){float a=max(o.r,max(o.g,o.b))+1e-4;o*=mix(vec3(.96),${PLAIN},smoothstep(.25,.4,1.-min(o.r,min(o.g,o.b))/a));}gl_FragColor=vec4(o,op);}`}),op);   /* one you can see through is printed as plainly as the floor behind */
+  return seeThrough(new THREE.ShaderMaterial({vertexColors:!map,uniforms:Object.assign({op,own:{value:0},col:{value:rgb(col)},map:{value:map||null}},LIT),
+    vertexShader:JOINTS+PART+`uniform vec3 up,dn,sa,sb,da,db,col;varying vec3 c;varying float pt;${map?'varying vec2 v;':''}
+void main(){mat4 m=at();pt=PT;vec3 n=normalize(mat3(m)*normal);c=col*(mix(dn,up,.5*n.y+.5)+sa*max(dot(n,da),0.)+sb*max(dot(n,db),0.))${map?';v=uv':'*color.rgb'};gl_Position=projectionMatrix*(viewMatrix*(m*vec4(position,1.)));}`,
+    fragmentShader:`uniform float op,own;varying vec3 c;varying float pt;${map?'uniform sampler2D map;varying vec2 v;':''}
+void main(){vec3 o=c${map?'*texture2D(map,v).rgb':''};if(op<.94){float a=max(o.r,max(o.g,o.b))+1e-4;o*=mix(vec3(.96),${PLAIN},smoothstep(.25,.4,1.-min(o.r,min(o.g,o.b))/a));}gl_FragColor=vec4(o,op<.94?op:(236.+mod(floor(pt+.5)+own,12.))/255.);}`}),op);   /* one you can see through is printed as plainly as the floor behind */
 }
 /* one plain colour */
 function flatMat(col,o,more){
@@ -518,7 +520,7 @@ function moveHoop(dt){
 const ballMesh=new THREE.Mesh(new THREE.SphereGeometry(BR,36,24),new THREE.ShaderMaterial({extensions:{derivatives:true},vertexShader:'varying vec3 b;void main(){b=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:`varying vec3 b;void main(){vec3 n=normalize(b),g=vec3(0.,sign(n.y),-1.76*n.z);g-=n*dot(n,g);
 float sd=min(min(abs(n.y),abs(n.z)),abs(abs(n.y)-.265-.88*n.z*n.z)/max(length(g),.2)),px=max(.7*length(vec2(length(dFdx(n)),length(dFdy(n)))),1e-4),hw=max(.034,min(1.15*px,.085));   /* far away the lines stay a good two pixels wide, so the spin can be seen */
-gl_FragColor=vec4(mix(vec3(1.,.47843,.07843),vec3(.045,.03,.07),clamp((hw-sd)/px+.5,0.,1.)*min(1.,2.*hw/px)),1.);}`}));scene.add(ballMesh);
+gl_FragColor=vec4(mix(vec3(1.,.47843,.07843),vec3(.045,.03,.07),clamp((hw-sd)/px+.5,0.,1.)*min(1.,2.*hw/px)),248./255.);}`}));scene.add(ballMesh);
 
 /* the ovals under players and ball at night: one mesh for all of them. [half width, half depth] */
 const marks=[],blob=(rx,rz,o)=>{const b={rx,rz,position:new V3(),visible:true,material:{opacity:o}};marks.push(b);return b};
@@ -547,34 +549,34 @@ const TEAM=[{c:'#1c57dc',ink:'#ffcf33',sh:'#1c57dc',tr:'#ffcf33'},{c:'#d81f38',i
 const P=[];
 const human=p=>p.you&&!game.auto;
 const colOf=c=>new THREE.Color(c);
-/* one geometry out of several coloured parts: [geometry, colour] */
-function fuse(parts){
-  const P=[],N=[],C=[];
-  for(const [geo,col] of parts){const g=geo.index?geo.toNonIndexed():geo,p=g.attributes.position.array,n=g.attributes.normal.array,c=colOf(col);for(let i=0;i<p.length;i+=3){P.push(p[i],p[i+1],p[i+2]);N.push(n[i],n[i+1],n[i+2]);C.push(c.r,c.g,c.b)}}
-  const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(P,3));o.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));o.setAttribute('color',new THREE.Float32BufferAttribute(C,3));return o;
+/* one geometry out of several coloured parts: [geometry, colour, number of the part, or else id] */
+function fuse(parts,id){
+  const P=[],N=[],C=[],A=[];
+  for(const [geo,col,q] of parts){const g=geo.index?geo.toNonIndexed():geo,p=g.attributes.position.array,n=g.attributes.normal.array,a=g.attributes.part,c=colOf(col);for(let i=0;i<p.length;i+=3){A.push((q===undefined?id||0:q)+(a?a.array[i/3]:0));P.push(p[i],p[i+1],p[i+2]);N.push(n[i],n[i+1],n[i+2]);C.push(c.r,c.g,c.b)}}
+  const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(P,3));o.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));o.setAttribute('color',new THREE.Float32BufferAttribute(C,3));o.setAttribute('part',new THREE.Float32BufferAttribute(A,1));return o;
 }
 /* directions and colours need no more than small numbers: half the memory, and quicker to read */
-function pack(o,P,N,C){
-  const n=P.length/3,d=new Int16Array(n*4),c=new Uint8Array(n*4).fill(255);for(let i=0;i<n;i++)for(let k=0;k<3;k++){d[i*4+k]=Math.round(clamp(N[i*3+k],-1,1)*32767);c[i*4+k]=Math.round(clamp(C[i*3+k],0,1)*255)}
+function pack(o,P,N,C,A){
+  const n=P.length/3,d=new Int16Array(n*4),c=new Uint8Array(n*4);for(let i=0;i<n;i++)c[i*4+3]=255-A[i];for(let i=0;i<n;i++)for(let k=0;k<3;k++){d[i*4+k]=Math.round(clamp(N[i*3+k],-1,1)*32767);c[i*4+k]=Math.round(clamp(C[i*3+k],0,1)*255)}
   o.setAttribute('position',new THREE.Float32BufferAttribute(P,3));o.setAttribute('normal',new THREE.BufferAttribute(d,4,true));o.setAttribute('color',new THREE.BufferAttribute(c,4,true));return o;
 }
 /* the same geometry with equal corners stored once */
 function weld(g){
-  const a=g.attributes,p=a.position.array,n=a.normal.array,c=a.color.array,P=[],N=[],C=[],I=[],seen=new Map();
-  for(let i=0;i<p.length;i+=3){let k='';for(const [q,m] of [[p,1e5],[n,1e3],[c,255]])for(let j=0;j<3;j++)k+=Math.round(q[i+j]*m)+',';let v=seen.get(k);if(v===undefined){seen.set(k,v=P.length/3);for(let j=0;j<3;j++){P.push(p[i+j]);N.push(n[i+j]);C.push(c[i+j])}}I.push(v)}
-  const o=pack(new THREE.BufferGeometry(),P,N,C);o.setIndex(I);return o;
+  const a=g.attributes,p=a.position.array,n=a.normal.array,c=a.color.array,b=a.part.array,P=[],N=[],C=[],A=[],I=[],seen=new Map();
+  for(let i=0;i<p.length;i+=3){let k='';for(const [q,m] of [[p,1e5],[n,1e3],[c,255]])for(let j=0;j<3;j++)k+=Math.round(q[i+j]*m)+',';let v=seen.get(k);if(v===undefined){seen.set(k,v=P.length/3);for(let j=0;j<3;j++){P.push(p[i+j]);N.push(n[i+j]);C.push(c[i+j])}A.push(b[i/3])}I.push(v)}
+  const o=pack(new THREE.BufferGeometry(),P,N,C,A);o.setIndex(I);return o;
 }
 /* one body out of many parts: every corner follows exactly one joint, equal corners are stored once */
 function oneBody(g,mat){
   const bones=[],M=[];g.traverse(o=>{if(o.isMesh&&o.material===mat)M.push(o)});
-  const P=[],N=[],C=[],B=[],W=[],I=[],seen=new Map();   /* two numbers name a corner: where it is, and its direction and colour */
+  const P=[],N=[],C=[],A=[],B=[],W=[],I=[],seen=new Map();   /* two numbers name a corner: where it is, and its direction and colour */
   const inv=[];for(const m of M){let b=bones.indexOf(m.parent);if(b<0){b=bones.push(m.parent)-1;inv[b]=new THREE.Matrix4()}const f=m.userData.waist;let b2=0;if(f){const c=m.parent.children.find(o=>o.isGroup);b2=bones.push(c)-1;inv[b2]=new THREE.Matrix4().makeTranslation(-c.position.x,-c.position.y,-c.position.z)}
     const a=m.geometry.attributes,p=a.position.array,n=a.normal.array,c=a.color.array;
     for(let i=0;i<p.length;i+=3){const r=x=>Math.round(x*1e5)+2e5,k1=(r(p[i])*4e5+r(p[i+1]))*32+b,k2=((r(p[i+2])%4e5)*4e5+r(n[i]))*16,k3=(r(n[i+1])*4e5+r(n[i+2]))*16,k4=(Math.round(c[i]*4095)*4096+Math.round(c[i+1]*4095))*4096+Math.round(c[i+2]*4095);
       let at=seen.get(k1),v;if(!at)seen.set(k1,at=[]);for(let q=0;q<at.length;q+=4)if(at[q]===k2&&at[q+1]===k3&&at[q+2]===k4){v=at[q+3];break}
-      if(v===undefined){v=P.length/3;at.push(k2,k3,k4,v);P.push(p[i],p[i+1],p[i+2]);N.push(n[i],n[i+1],n[i+2]);C.push(c[i],c[i+1],c[i+2]);const w=f?Math.round(f(p[i+1])*255):0;B.push(b,b2,0,0);W.push(255-w,w,0,0)}I.push(v)}
+      if(v===undefined){v=P.length/3;at.push(k2,k3,k4,v);P.push(p[i],p[i+1],p[i+2]);N.push(n[i],n[i+1],n[i+2]);C.push(c[i],c[i+1],c[i+2]);A.push(a.part.array[i/3]);const w=f?Math.round(f(p[i+1])*255):0;B.push(b,b2,0,0);W.push(255-w,w,0,0)}I.push(v)}
     m.parent.remove(m);m.geometry.dispose()}
-  const o=pack(new THREE.BufferGeometry(),P,N,C);o.setAttribute('skinWeight',new THREE.Uint8BufferAttribute(W,4,true));o.setAttribute('skinIndex',new THREE.Uint8BufferAttribute(B,4));const lod=[[0,I.length,0]];
+  const o=pack(new THREE.BufferGeometry(),P,N,C,A);o.setAttribute('skinWeight',new THREE.Uint8BufferAttribute(W,4,true));o.setAttribute('skinIndex',new THREE.Uint8BufferAttribute(B,4));const lod=[[0,I.length,0]];
   for(const z of [.014,.026]){const cell=new Map(),to=new Uint16Array(P.length/3),at=I.length,n0=lod[0][1];
     for(let v=0;v<to.length;v++){const i=v*3,k=((((Math.round(P[i]/z)+200)*400+Math.round(P[i+1]/z)+200)*400+Math.round(P[i+2]/z)+200)*32+B[v*4])*64+Math.round(C[i]*3)*16+Math.round(C[i+1]*3)*4+Math.round(C[i+2]*3),w=cell.get(k);if(w===undefined){cell.set(k,v);to[v]=v}else to[v]=w}
     for(let i=0;i<n0;i+=3){const a=to[I[i]],b=to[I[i+1]],c=to[I[i+2]];if(a!==b&&b!==c&&a!==c)I.push(a,b,c)}lod.push([at,I.length-at,z])}
@@ -586,6 +588,34 @@ let LOD=1;   /* below 1 while the players are built: fewer triangles where nobod
 const turned=(pts,seg)=>new THREE.LatheGeometry(new THREE.SplineCurve(pts.map(p=>new THREE.Vector2(Math.max(p[0],1e-4),p[1]))).getPoints(LOD<1?pts.length*2:pts.length*4),Math.round((seg||18)*LOD));
 const ball3=(r,x,y,z,sx,sy,sz,q)=>{if(LOD<1&&(q||16)>7)q=Math.round((q||16)*LOD);const g=new THREE.SphereGeometry(r,q||16,q?Math.ceil(q*.7):12);g.scale(sx||1,sy||1,sz||1);g.translate(x||0,y||0,z||0);return g};
 const slab=(w,h,d,x,y,z)=>{const g=new THREE.BoxGeometry(w,h,d);g.translate(x,y,z);return g};
+/* ---------- hands ----------
+   One skin around the bones, so palm, fingers and thumb run into each other without a seam. How far a point is from the skin is a plain sum over the bones, with the bones of the palm melted together;
+   a net is laid where that is nought and every knot is pulled onto it. Palm down (-y), fingers to -z, thumb at side t (-1 or 1), the wrist at z = .026. step: how fine the net is, in metres. */
+const skinHand=(()=>{
+  const F=[[-.0282,.034,.1],[-.0098,.038,.035],[.0096,.036,-.035],[.0276,.03,-.115]],palm=[],tips=[],nets={};   /* fingers: where, how long, how far out it points. A bone: from, thickness, to, thickness */
+  for(const [x] of F)palm.push([x*.5,.001,.002,.0115,x*1.0,.0005,-.062,.0098]);
+  palm.push([-.0085,0,.026,.014,-.0085,0,.004,.0125],[.0085,0,.026,.014,.0085,0,.004,.0125],[.012,-.004,.004,.0115,.036,-.007,-.021,.0108]);
+  for(const [x,l,a] of F){const q=[x*1.05,0,-.062],m=[q[0]-Math.sin(a)*l,-.19*l,q[2]-l],e=[m[0]-Math.sin(a*.8)*l*.75,m[1]-.5*l*.8,m[2]-l*.72];tips.push([[...q,.01,...m,.0091],[...m,.0091,...e,.0078]])}
+  tips.push([[.02,-.004,-.004,.0135,.0535,-.0095,-.0375,.0108],[.0535,-.0095,-.0375,.0108,.0675,-.016,-.0605,.0088]]);
+  const bone=(b,x,y,z)=>{const u=b[4]-b[0],v=b[5]-b[1],w=b[6]-b[2],a=x-b[0],c=y-b[1],d=z-b[2],k=clamp((a*u+c*v+d*w)/(u*u+v*v+w*w),0,1);return Math.hypot(a-k*u,c-k*v,d-k*w)-b[3]-k*(b[7]-b[3])},
+    melt=(a,b,k)=>{const h=Math.max(0,k-Math.abs(a-b))/k;return Math.min(a,b)-h*h*k/4};
+  let part=0;const far=(x,y,z)=>{let p=1,f=1;for(const b of palm)p=melt(p,bone(b,x,y,z),.024);part=0;tips.forEach((t,i)=>{const d=melt(bone(t[0],x,y,z),bone(t[1],x,y,z),.004);if(d<f){f=d;part=i+1}});if(p<f)part=0;return melt(p,f,.011)};
+  const G=new V3(),slope=(x,y,z)=>{const e=.0008;return G.set(far(x+e,y,z)-far(x-e,y,z),far(x,y+e,z)-far(x,y-e,z),far(x,y,z+e)-far(x,y,z-e)).normalize()};
+  const net=h=>{
+    const O=[-.056,-.05,-.158],n=[.145,.088,.222].map(l=>Math.ceil(l/h)+1),[a,b,c]=n,D=new Float32Array(a*b*c),K=new Int32Array(a*b*c).fill(-1),P=[],N=[],T=[],I=[],at=(i,j,k)=>i+a*(j+b*k);
+    for(let k=0;k<c;k++)for(let j=0;j<b;j++)for(let i=0;i<a;){const d=far(O[0]+i*h,O[1]+j*h,O[2]+k*h);for(let q=Math.max(1,Math.floor(Math.abs(d)/h)-1);q--&&i<a;)D[at(i++,j,k)]=d}   /* far from the skin it can take long steps */
+    for(let k=0;k<c-1;k++)for(let j=0;j<b-1;j++)for(let i=0;i<a-1;i++){let m=0,x=0,y=0,z=0;   /* a knot in every little cube the skin runs through */
+      for(let q=0;q<8;q++)for(const w of [1,2,4]){if(q&w)continue;const r=q|w,u=D[at(i+(q&1),j+(q>>1&1),k+(q>>2))],v=D[at(i+(r&1),j+(r>>1&1),k+(r>>2))];if(u<0===v<0)continue;const t=u/(u-v);m++;x+=(q&1)+(w===1?t:0);y+=(q>>1&1)+(w===2?t:0);z+=(q>>2)+(w===4?t:0)}
+      if(!m)continue;x=O[0]+(i+x/m)*h;y=O[1]+(j+y/m)*h;z=O[2]+(k+z/m)*h;{const d=far(x,y,z);slope(x,y,z);x-=G.x*d;y-=G.y*d;z-=G.z*d}
+      slope(x,y,z);far(x,y,z);K[at(i,j,k)]=P.length/3;P.push(x,y,z);N.push(G.x,G.y,G.z);T.push(part)}
+    const quad=(p,q,r,s,turn)=>turn?I.push(p,r,q,p,s,r):I.push(p,q,r,p,r,s);
+    for(let k=1;k<c-1;k++)for(let j=1;j<b-1;j++)for(let i=1;i<a-1;i++){const d=D[at(i,j,k)]<0;
+      if(d!==D[at(i+1,j,k)]<0)quad(K[at(i,j-1,k-1)],K[at(i,j,k-1)],K[at(i,j,k)],K[at(i,j-1,k)],!d);
+      if(d!==D[at(i,j+1,k)]<0)quad(K[at(i-1,j,k-1)],K[at(i-1,j,k)],K[at(i,j,k)],K[at(i,j,k-1)],!d);
+      if(d!==D[at(i,j,k+1)]<0)quad(K[at(i-1,j-1,k)],K[at(i,j-1,k)],K[at(i,j,k)],K[at(i-1,j,k)],!d)}
+    return {P,N,T,I}};
+  return (h,t)=>{const {P,N,T,I}=nets[h]||(nets[h]=net(h)),g=new THREE.BufferGeometry(),x=a=>a.map((v,i)=>i%3?v:v*t);
+    g.setAttribute('position',new THREE.Float32BufferAttribute(x(P),3));g.setAttribute('normal',new THREE.Float32BufferAttribute(x(N),3));g.setAttribute('part',new THREE.Float32BufferAttribute(T,1));g.setIndex(t<0?I.map((v,i)=>I[i%3===1?i+1:i%3===2?i-1:i]):I.slice());return g}})();
 /* ---------- heads and hair ---------- */
 const SKULL=[[.045,-.012],[.07,.018],[.09,.065],[.104,.12],[.107,.165],[.092,.22],[.055,.252],[.001,.262]];
 const skullAt=(()=>{const c=new THREE.SplineCurve(SKULL.map(p=>new THREE.Vector2(p[0],p[1]))).getPoints(80);return y=>{for(let i=1;i<c.length;i++)if(c[i].y>=y){const a=c[i-1],b=c[i];return lerp(a.x,b.x,clamp((y-a.y)/((b.y-a.y)||1),0,1))}return .001}})();
@@ -668,7 +698,7 @@ function makePlayer(team,slot,num,you){
   /* Pelvis carries the legs, spine carries everything above. Limbs are two bones, posed by reachLimb. */
   const pelvis=new THREE.Group(),spine=new THREE.Group(),head=new THREE.Group();pelvis.position.y=HIP;g.add(pelvis);pelvis.add(spine);spine.position.y=-TALL;
   const S=SKIN[(team*3+slot)%SKIN.length],body=bodyMat('#dedede');
-  const put=(to,parts)=>{const m=new THREE.Mesh(fuse(parts),body);to.add(m);return m};
+  const put=(to,parts,id)=>{const m=new THREE.Mesh(fuse(parts,id),body);to.add(m);return m};
   const soft=x=>x*x*(3-2*x),hips=turned([[.03,-.12],[.165,-.1],[.2,-.02],[.201,.035],[.193,.08],[.178,.115]],32);{const a=hips.attributes.position;for(let i=0;i<a.count;i++)a.setZ(i,a.getZ(i)*lerp(.66,.78,soft(clamp((a.getY(i)+.07)/.15,0,1))));hips.computeVertexNormals()}const belt=turned([[.187,.075],[.202,.096],[.188,.126]],32);belt.scale(1,1,.8);
   put(pelvis,[[hips,T.sh],[belt,T.tr]]).userData.waist=y=>soft(clamp((y+.1)/.17,0,1));   /* the seat stays with the legs, the belt goes with the back */
   const tg=turned([[.186,.232],[.182,.3],[.183,.37],[.199,.475],[.216,.58],[.212,.67],[.175,.745],[.105,.79],[.06,.8]],43),tp=tg.attributes.position,uv=tg.attributes.uv;
@@ -681,28 +711,26 @@ function makePlayer(team,slot,num,you){
   { /* a plain head without a face; the hair tells players apart */
     const skull=turned(SKULL,26);skull.scale(1,1,1.1);
     const [fixed,loose]=hairOf(HAIR[team*3+slot],S);
-    put(head,[[skull,S],[ball3(.022,-.106,.12,-.005,.55,1.2,1,8),S],[ball3(.022,.106,.12,-.005,.55,1.2,1,8),S],fixed.shift()]);for(const [g] of fixed)shell(g);if(fixed.length)put(head,fixed);
-    if(loose.length){for(const [g] of loose)g.translate(0,-.2,0);hair.position.y=.2;head.add(hair);put(hair,loose)}
+    put(head,[[skull,S],[ball3(.022,-.106,.12,-.005,.55,1.2,1,8),S],[ball3(.022,.106,.12,-.005,.55,1.2,1,8),S],fixed.shift()],LIMB.head);for(const [g] of fixed)shell(g);if(fixed.length)put(head,fixed,LIMB.head);
+    if(loose.length){for(const [g] of loose)g.translate(0,-.2,0);hair.position.y=.2;head.add(hair);put(hair,loose,LIMB.head)}
   }
-  const limb=(to,x,y,a,b,up0,lo0)=>{
-    const up=new THREE.Group(),lo=new THREE.Group();up.position.set(x,y,0);to.add(up);to.add(lo);put(up,up0);put(lo,lo0);return {up,lo,a,b,x,v:new V3(),pole:new V3(0,0,1)};
+  const limb=(to,x,y,a,b,up0,lo0,id)=>{id+=x<0?0:LIMB.other;
+    const up=new THREE.Group(),lo=new THREE.Group();up.position.set(x,y,0);to.add(up);to.add(lo);put(up,up0,id);put(lo,lo0,id+1);return {up,lo,a,b,x,v:new V3(),pole:new V3(0,0,1)};
   };
   const arm=x=>{
-    const o=x<0?-1:1,hand=[[turned([[.0315,.045],[.0315,0],[.033,-.03],[.03,-.07]],12),S],[ball3(.06,0,-.085,.002,.98,1.18,.56,11),S]];
-    [[-.03,.03],[-.0105,.036],[.0105,.034],[.03,.027]].forEach(([fx,l],i)=>{const g=ball3(.0158,0,-l*1.4,0,1,l*1.4/.0158*1.05,1.05,6);g.rotateX(-.2);g.rotateZ(fx*4.6);g.translate(fx*1.42,-.139,.004);hand.push([g,S])});
-    {const g=ball3(.0185,0,-.04,0,1,2.5,1,6);g.rotateX(-.25);g.rotateZ(o*.75);g.translate(o*.042,-.056,.008);hand.push([g,S])}
+    const o=x<0?-1:1,hand=skinHand(.0062,o);hand.rotateX(-PI/2);hand.scale(1.42,1.42,1.62);hand.translate(0,-.035,0);hand.deleteAttribute('part');
     const lo=[[ball3(.042,0,0,0,1,1,1,12),S],[turned([[.031,-.335],[.036,-.23],[.045,-.09],[.042,0]],14),S],[ball3(.031,0,-.332,0,1,1,1,8),S]];
     if((x<0)===(slot%2===0))lo.push([turned([[.037,-.305],[.0395,-.285],[.0405,-.25],[.0385,-.23]],14),T.tr]);
-    const l=limb(spine,x,.715,.33,.32,[[ball3(.063,0,-.005,0,1,1.05,1.05,16),S],[turned([[.04,-.33],[.045,-.24],[.052,-.12],[.055,0]],14),S]],lo);l.cur=new V3(x,.1,.05);l.hand=new THREE.Group();l.hand.position.y=-.332;l.lo.add(l.hand);put(l.hand,hand);return l};
+    const l=limb(spine,x,.715,.33,.32,[[ball3(.063,0,-.005,0,1,1.05,1.05,16),S],[turned([[.04,-.33],[.045,-.24],[.052,-.12],[.055,0]],14),S]],lo,LIMB.arm);l.cur=new V3(x,.1,.05);l.hand=new THREE.Group();l.hand.position.y=-.332;l.lo.add(l.hand);put(l.hand,[[hand,S]],LIMB.fore+(x<0?0:LIMB.other));return l};
   const leg=x=>{
     const o=x<0?-1:1,l=limb(pelvis,x,0,.43,.42,
-      [[turned([[.06,-.43],[.068,-.34],[.084,-.18],[.088,0]],16),S],[turned([[.118,-.29],[.121,-.27],[.115,-.14],[.106,-.05],[.084,.02],[.03,.05]],18),T.sh],[turned([[.1185,-.292],[.1225,-.275],[.1215,-.245]],18),T.tr],[turned([[.05,-.262],[.085,-.274],[.119,-.292]],18),T.sh]],
-      [[ball3(.063,0,0,.006,1,1.05,1.05,14),S],[turned([[.04,-.42],[.043,-.32],[.061,-.15],[.06,0]],16),S],[turned([[.044,-.42],[.047,-.35],[.052,-.27],[.05,-.25]],14),'#f4f4f4']]);
+      [[turned([[.06,-.43],[.068,-.34],[.084,-.18],[.088,0]],16),S,LIMB.shin+(x<0?0:LIMB.other)],[turned([[.118,-.29],[.121,-.27],[.115,-.14],[.106,-.05],[.084,.02],[.03,.05]],18),T.sh],[turned([[.1185,-.292],[.1225,-.275],[.1215,-.245]],18),T.tr],[turned([[.05,-.262],[.085,-.274],[.119,-.292]],18),T.sh]],
+      [[ball3(.063,0,0,.006,1,1.05,1.05,14),S],[turned([[.04,-.42],[.043,-.32],[.061,-.15],[.06,0]],16),S],[turned([[.046,-.42],[.05,-.35],[.0575,-.27],[.0565,-.25]],14),'#f4f4f4']],LIMB.leg);
     for(const [g,k] of [[l.up,.08],[l.lo,.08]]){const L=g===l.up?l.a:l.b;g.children.forEach(m=>m.geometry.scale(1,(L+k)/L,1))}l.a+=.08;l.b+=.08;
     l.foot=new THREE.Group();
     const sole=ball3(.1,0,-.062,.05,.56,.24,1.52,18),upr=ball3(.1,0,-.022,.055,.5,.44,1.38,18),heel=ball3(.055,0,.0,-.03,.85,1.05,1,14);
     for(const g of [sole,upr,heel])g.scale(1.36,1.22,1.36).translate(0,.019,0);
-    put(l.foot,[[sole,'#ffffff'],[upr,team?'#d81f38':'#ffcf33'],[heel,team?'#2a1420':'#1c57dc'],[slab(.061,.015,.095,0,.0507,.0816),'#ffffff']]);
+    put(l.foot,[[sole,'#ffffff'],[upr,team?'#d81f38':'#ffcf33'],[heel,team?'#2a1420':'#1c57dc'],[slab(.061,.015,.095,0,.0507,.0816),'#ffffff']],LIMB.shin+(x<0?0:LIMB.other));
     pelvis.add(l.foot);l.cur=new V3(x,-1,0);return l};
   const lL=leg(-.1),lR=leg(.1),aL=arm(-.228),aR=arm(.228);
   if(you)body.colorWrite=body.depthWrite=torso.material.colorWrite=torso.material.depthWrite=false;   /* your own body only casts a shadow */
@@ -734,11 +762,7 @@ function fpArm(x){
   const band=turned([[.0305,.2],[.034,.215],[.036,.36],[.034,.375]],18);band.rotateX(PI/2);
   const fore=mesh(a,[[fg,S],[band,'#ffd23f']]);
   /* hand: palm faces -y, fingers point to -z, thumb on the inner side */
-  const parts=[[ball3(.04,0,0,-.028,1,.42,1.12,18),S],[ball3(.028,0,0,.012,.98,.72,1.1,14),S]];
-  const bone=(r,l,x,y,z,ry,rx)=>{const g=turned([[r*.55,-l/2-r*.5],[r,-l/2+r*.3],[r,l/2-r*.3],[r*.55,l/2+r*.5]],10);g.rotateX(PI/2+rx);g.rotateY(ry);g.translate(x,y,z);return g};
-  [[-.028,.03,.12],[-.0095,.034,.04],[.0095,.032,-.04],[.027,.026,-.13]].forEach(([fx,l,ry])=>{
-    parts.push([bone(.0088,l,fx*1.04,-.001,-.083,ry,-.2),S],[bone(.0079,l*.85,fx*1.18-Math.sin(ry)*.012,-.0115,-.083-l*.86,ry,-.62),S])});
-  parts.push([bone(.0105,.034,-o*.042,-.006,-.026,o*.85,-.15),S],[bone(.0092,.026,-o*.062,-.013,-.05,o*.45,-.4),S]);
+  const parts=[[skinHand(.0043,-o),S,o<0?0:6]];
   mesh(hand,parts);hand.scale.setScalar(1.15);fp.add(hand);
   a.visible=false;fp.add(a);return {a,fore,hand,o,sh:new V3(x*.9,-.62,.08),cur:new V3(x*.6,-.45,-.35),key:'',e:new V3(),ev:new V3(),sp:new V3(),last:new V3(),fresh:false,v:new V3(),w:new V3(),wv:new V3(),q:new THREE.Quaternion()};
 }
@@ -3442,7 +3466,7 @@ function drawState(dt){
     p.sw=lerp(p.sw||0,p.hang?-.5*Math.sin(p.hang.t*8)*Math.exp(-p.hang.t*2):0,1-Math.exp(-dt*(p.hang?30:8)));
     if(Math.abs(p.sw)>.002){const H=2.05*p.scale,c=p.face+p.turn;g.rotation.x+=p.sw;const o=Math.sin(p.sw)*H;g.position.x+=Math.sin(c)*o;g.position.z+=Math.cos(c)*o;g.position.y+=H*(1-Math.cos(p.sw))}
     const nd=dXZ(p.pos,you.pos),near=(you.shoot&&p.team===1&&nd<1.9)||(p.fallT>0&&nd<1.6)?.3:p.team===1&&ball.holder===you&&nd<1.15?.5:1;p.fade=lerp(p.fade,near,1-Math.exp(-dt*12));
-    for(const m of p.mats){m.transparent=p.fade<.98;m.opacity=p.fade<.98?p.fade:.95}
+    for(const m of p.mats){m.transparent=p.fade<.94;m.opacity=p.fade<.94?p.fade:.95}if(p.veil)for(const o of p.veil)o.visible=p.fade<.94;
     posePlayer(p,dt);
     p.shadow.position.set(p.pos.x,.011,p.pos.z);p.shadow.material.opacity=clamp(.34-p.jy*.2,.12,.34);
     const ab=game.phase==='play'&&game.mode==='match'&&ball.holder===you?side.indexOf(p):-1;
@@ -3765,45 +3789,55 @@ function paintSky(t,day,hot){
 }
 const smear=new THREE.Mesh(new THREE.CylinderGeometry(.07,.006,1,12,1,true),flatMat('#ffb01f',1));smear.visible=false;scene.add(smear);
 const ballWas=new V3(),UP=new V3(0,1,0);
-const target=deep=>{const t=new THREE.WebGLRenderTarget(8,8,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:!!deep,stencilBuffer:false});if(deep)t.depthTexture=new THREE.DepthTexture(8,8,THREE.UnsignedIntType);return t};
+const target=deep=>{const t=new THREE.WebGLRenderTarget(8,8,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:!!deep,stencilBuffer:false});if(deep){t.depthTexture=new THREE.DepthTexture(8,8,THREE.UnsignedIntType);t.texture.minFilter=t.texture.magFilter=THREE.NearestFilter}return t};   /* the marks in the alpha must not be mixed */
 const rt=target(true),rtI=target(),rtE=target(),SCREEN_V='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
-/* one dot for each square of n x n pixels: is the depth anywhere in it, or at its border, not that of one even surface? Bends too small for a line do not count */
-const edgeMat=new THREE.ShaderMaterial({uniforms:{d:{value:rt.depthTexture},px:{value:new THREE.Vector2()},n:{value:6}},vertexShader:SCREEN_V,depthTest:false,depthWrite:false,
-fragmentShader:`uniform sampler2D d;uniform vec2 px;uniform float n;
+/* one dot for each square of n x n pixels. x: is the depth anywhere in it, or at its border, not that of one even surface? Bends too small for a line do not count. y: if so, is there a player or the ball? */
+const edgeMat=new THREE.ShaderMaterial({uniforms:{t:{value:rt.texture},d:{value:rt.depthTexture},px:{value:new THREE.Vector2()},n:{value:6}},vertexShader:SCREEN_V,depthTest:false,depthWrite:false,
+fragmentShader:`uniform sampler2D d,t;uniform vec2 px;uniform float n;
 float bend(float a,float b,float c){return step(.004*max(1.-max(a,max(b,c)),2e-5),abs(a+c-2.*b));}
 void main(){
- vec2 o=floor(gl_FragCoord.xy)*n+.5;float p[11],q[11],e=0.;
- for(int y=0;y<11;y++){if(float(y)>n||e>0.)break;float a=0.,b=0.;
-  for(int x=0;x<11;x++){if(float(x)>n)break;float c=texture2D(d,(o+vec2(float(x),float(y)))*px).x;if(x>1)e+=bend(a,b,c);if(y>1)e+=bend(q[x],p[x],c);a=b;b=c;q[x]=p[x];p[x]=c;}}
- gl_FragColor=vec4(min(e,1.));}`});
-const inkMat=new THREE.ShaderMaterial({uniforms:{t:{value:rt.texture},d:{value:rt.depthTexture},m:{value:rtE.texture},ms:{value:new THREE.Vector2()},all:{value:0},px:{value:new THREE.Vector2()},res:{value:new THREE.Vector2()},k:{value:1},up:lift,hit:{value:0},hc:{value:new THREE.Color()},hr:{value:new THREE.Color()},hp:{value:new THREE.Vector2()},spd:{value:0},sd:{value:0}},
+ vec2 o=floor(gl_FragCoord.xy)*n+.5;float p[17],q[17],e=0.;
+ for(int y=0;y<17;y++){if(float(y)>n||e>0.)break;float a=0.,b=0.;
+  for(int x=0;x<17;x++){if(float(x)>n)break;float c=texture2D(d,(o+vec2(float(x),float(y)))*px).x;if(x>1)e+=bend(a,b,c);if(y>1)e+=bend(q[x],p[x],c);a=b;b=c;q[x]=p[x];p[x]=c;}}
+ float who=0.;if(e>0.)for(int y=0;y<9;y++){if(float(y*2)>n||who>0.)break;for(int x=0;x<9;x++){if(float(x*2)>n||who>0.)break;float a=texture2D(t,(o+vec2(float(x*2),float(y*2)))*px).a;who=step(.9,a)*step(a,.975);}}
+ gl_FragColor=vec4(min(e,1.),who,0.,1.);}`});
+/* Two kinds of lines. The world: where the depth bends, finer the further away (e). Players, ball and your own hands: a line of the same thickness for everybody, near and far, just outside of their shape (g):
+   a pixel is ink when there is a part in front of it within that distance. PENS: that distance, in pixels of a picture 520 high. cam: near plane, and how much of a metre the line covers one metre away */
+const PENS=2.95;
+const inkMat=new THREE.ShaderMaterial({uniforms:{cam:{value:new THREE.Vector2()},t:{value:rt.texture},d:{value:rt.depthTexture},m:{value:rtE.texture},ms:{value:new THREE.Vector2()},all:{value:0},px:{value:new THREE.Vector2()},res:{value:new THREE.Vector2()},k:{value:1},up:lift,hit:{value:0},hc:{value:new THREE.Color()},hr:{value:new THREE.Color()},hp:{value:new THREE.Vector2()},spd:{value:0},sd:{value:0}},
 vertexShader:SCREEN_V,depthTest:false,depthWrite:false,
-fragmentShader:`varying vec2 u;uniform sampler2D t,d,m;uniform vec2 px,res,ms;uniform float k,up,hit,spd,sd,all;uniform vec3 hc,hr;uniform vec2 hp;
+fragmentShader:`varying vec2 u;uniform sampler2D t,d,m;uniform vec2 px,res,ms,cam;uniform float k,up,hit,spd,sd,all;uniform vec3 hc,hr;uniform vec2 hp;
 ${RAISE}float rn(float n){return fract(sin(n*12.9898)*43758.5453);}
 float D(float x,float y){return texture2D(d,u+vec2(x,y)*px).x;}
 void main(){
- vec4 tx=texture2D(t,u);vec3 c=tx.rgb,h=c,o=c;float al=tx.a,v=0.,lo=0.,e=0.,who=step(.925,al)*step(al,.975);   /* who: a player */
- bool plain=al<.9,edge=all>0.||texture2D(m,gl_FragCoord.xy*ms).x>.001;
+ vec4 tx=texture2D(t,u);vec3 c=tx.rgb,h=c,o=c;float al=tx.a,v=0.,lo=0.,e=0.,g=0.,who=step(.9235,al)*step(al,.975);   /* who: a player */
+ vec2 near=all>0.?vec2(1.):texture2D(m,gl_FragCoord.xy*ms).xy;bool plain=al<.9235,me=al>.9&&al<.975,edge=near.x>.001;
  if(plain)o*=1.-.1*step(al,.65);   /* a shadow on the floor: a tenth darker */
  else{
   v=max(c.r,max(c.g,c.b))+1e-4;lo=min(c.r,min(c.g,c.b));float sat=1.-lo/v;h=c/v;h=clamp(mix(vec3(dot(h,vec3(.333))),h,1.12),0.,1.);o=h;
-  if(sat>.35&&h.r<h.b+.02&&v<.296&&who<.5)o=raise(c*mix(vec3(.96),${PLAIN},smoothstep(.25,.4,sat)));   /* the dark roof is as quiet as the floor */
+  if(sat>.35&&h.r<h.b+.02&&v<.296&&(who<.5||al>.97))o=raise(c*mix(vec3(.96),${PLAIN},smoothstep(.25,.4,sat)));   /* the dark roof and the seams of the ball are as quiet as the floor */
   else if(v<.4625)o=mix(vec3(.13,.05,.30),h,.22+.14*smoothstep(.114,.136,v)+.28*smoothstep(.247,.276,v)+.36*smoothstep(.421,.457,v));   /* plain tones that move with the body: dots fixed to the screen flickered on it */
   o*=1.-.12*smoothstep(.3,.2,sat)*step(.439,v);}   /* paper white, not glare */
  /* ink where the depth bends */
- if(edge){float z=D(0.,0.),R=1.35*k,d1=D(R,0.),d2=D(-R,0.),d3=D(0.,R),d4=D(0.,-R),zn=min(z,min(min(d1,d2),min(d3,d4))),far2=.07/max(1.-zn,1e-5),w=clamp(4.2/far2,.0,1.);
+ if(edge){float z=D(0.,0.);if(!me){float R=1.35*k,d1=D(R,0.),d2=D(-R,0.),d3=D(0.,R),d4=D(0.,-R),zn=min(z,min(min(d1,d2),min(d3,d4))),far2=.07/max(1.-zn,1e-5),w=clamp(4.2/far2,.0,1.);
   if(w>.12){float r=max(R*mix(.45,1.,w),.75),i=max(1.-z,2e-5);if(r!=R){d1=D(r,0.);d2=D(-r,0.);d3=D(0.,r);d4=D(0.,-r);}vec2 q=abs(vec2(d1+d2,d3+d4)-2.*z)/i;
    if(max(q.x,q.y)>.04)q*=1.-smoothstep(.04*i,.085*i,min(vec2(max(d1,d2),max(d3,d4)),vec2(D(d1>d2?-2.4*r:2.4*r,0.),D(0.,d3>d4?-2.4*r:2.4*r)))-z);   /* a thing hardly wider than its lines keeps its own colour: the rim, a far arm */
-   e=smoothstep(.04,.085,max(q.x,q.y))*(1.-smoothstep(.86,.95,lo))*smoothstep(.12,.85,w);}
-  o=mix(o,vec3(.078,.04,.14),e);}
+   e=smoothstep(.04,.085,max(q.x,q.y))*(1.-smoothstep(.86,.95,lo))*smoothstep(.12,.85,w);}}
+  if(near.y>.001){float far=cam.x/max(1.-z,1e-6),T=cam.y*far,n=0.;vec2 q=vec2(0.,1.);   /* four looks halfway, then ten at the full distance: how many of those hit tells how far in the pixel is */
+  for(int i=0;i<14;i++){bool half_=i<4;vec2 a=u+q*px*(half_?float(${PENS})*.5*k:float(${PENS})*k+.5);float b=texture2D(t,a).a;q=half_?vec2(q.y,-q.x):vec2(.809*q.x+.588*q.y,.809*q.y-.588*q.x);
+   if(b<.9||b>.975&&!(me&&half_))continue;
+   if(al>.9){float gap=far-cam.x/max(1.-texture2D(d,a).x,1e-6);if(gap<(b>.975?.04*far:!me?-.02:abs(b-al)<.002?.28+3.*T:.006+1.3*T))continue;}   /* floor and sky are always behind a player. The same part has to be far in front: that is somebody else */
+   if(half_){g=1.;break;}n+=1.;if(n>2.)break;}
+  g=max(g,min(1.,n/2.2));}
+  o=mix(o,vec3(.078,.04,.14),max(e,g));}
  /* impact: one drawing on a flat team colour, with rays out of the hit. Characters, ball and rim stay */
  if(hit>.5){vec2 q=(u-hp)*vec2(res.x/res.y,1.);float a=atan(q.y,q.x)*4.1380,c0=floor(a),f=fract(a),l=length(q),w=.16+.30*rn(c0);
   float ray=step(abs(f-.5),w*smoothstep(.05,.55,l-.10*rn(c0+7.)));vec3 b=mix(hc,hr,ray);
-  b=mix(b,vec3(.078,.04,.14),step(.5,e)*(1.-step(.82,al)*step(al,.9)));o=mix(b,o,plain?0.:max(who,step(.45,h.r-h.b)*step(.12,h.g)*step(.327,v)));}
+  b=mix(b,vec3(.078,.04,.14),max(step(.5,g),step(.5,e)*(1.-step(.82,al)*step(al,.9))));o=mix(b,o,plain?0.:max(who,step(.45,h.r-h.b)*step(.12,h.g)*step(.327,v)));}
  /* speed lines at the rim of the picture */
  if(spd>.01){vec2 q=(u-.5)*2.;float a=(atan(q.y,q.x)+3.1416)*11.1408,c0=floor(a),l=length(q),st=.86+.5*rn(c0+sd)+.35*(1.-spd);
   o=mix(o,vec3(.96,.95,.93),step(abs(fract(a)-.5),.42*(l-st))*step(.675,rn(c0*3.1+sd))*.85);}
- gl_FragColor=vec4(o,edge||!plain||al<.65?1.:0.);}`});   /* the last pass need not look at the floor and the sky: they are even already */
+ gl_FragColor=vec4(o,edge||al>.9||al<.65?1.:0.);}`});   /* the last pass need not look at the floor and the sky: they are even already */
 /* The last pass looks for the little steps along every edge and blends each one away over its whole length (the idea of FXAA) */
 const evenMat=new THREE.ShaderMaterial({uniforms:{t:{value:rtI.texture},px:inkMat.uniforms.px},vertexShader:SCREEN_V,depthTest:false,depthWrite:false,
 fragmentShader:`varying vec2 u;uniform sampler2D t;uniform vec2 px;
@@ -3827,8 +3861,16 @@ void main(){
 const page=M=>{const S=new THREE.Scene(),m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),M);m.frustumCulled=false;S.add(m);S.autoUpdate=false;return S};
 const edgeS=page(edgeMat),inkS=page(inkMat),evenS=page(evenMat),inkC=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
 function sizeInk(){const v=renderer.getDrawingBufferSize(new THREE.Vector2());rt.setSize(v.x,v.y);rtI.setSize(v.x,v.y);for(const t of [rtS,soft,soft2])t.setSize(Math.ceil(v.x/2),Math.ceil(v.y/2));const U=inkMat.uniforms,E=edgeMat.uniforms,k=Math.min(v.x,v.y)/520;U.px.value.set(1/v.x,1/v.y);U.res.value.copy(v);U.k.value=k;
-  const n=E.n.value=Math.min(10,2*Math.floor(Math.max(1.35*k,.75)+1.5)),w=Math.ceil(v.x/n),h=Math.ceil(v.y/n);rtE.setSize(w,h);E.px.value.copy(U.px.value);U.ms.value.set(1/(n*w),1/(n*h))}   /* as wide as a line reaches, and one pixel more */
-for(const p of ALL)for(const m of p.mats)m.opacity=.95;fpMat.opacity=.95;   /* .95 marks a player for the ink pass */
+  const n=E.n.value=Math.min(16,2*Math.ceil(PENS*k+.5)),w=Math.ceil(v.x/n),h=Math.ceil(v.y/n);rtE.setSize(w,h);E.px.value.copy(U.px.value);U.ms.value.set(1/(n*w),1/(n*h))}   /* as wide as a line reaches, and one pixel more */
+const lens=c=>inkMat.uniforms.cam.value.set(c.near,2*Math.tan(c.fov*PI/360)*PENS*inkMat.uniforms.k.value/inkMat.uniforms.res.value.y);
+for(const p of ALL)for(const m of p.mats)m.opacity=.95;fpMat.opacity=.95;   /* below .94 one can see through them */
+/* A body one can see through leaves its colour mixed with what is behind it. Then a second look puts only its number into the alpha, so that it gets the same line as everybody */
+ALL.forEach((p,i)=>{
+  const own=[0,5,2,7,4,9][i];for(const m of p.mats)m.uniforms.own&&(m.uniforms.own.value=own);p.veil=[];if(p.you)return;
+  p.mesh.updateMatrixWorld(true);for(const o of [p.mesh.children.find(o=>o.isSkinnedMesh),p.spine.children.find(o=>o.isMesh)]){const sk=o.isSkinnedMesh;
+    const m=new THREE.ShaderMaterial({vertexColors:!!sk,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2,blending:THREE.CustomBlending,blendSrc:THREE.ZeroFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.ZeroFactor,uniforms:{own:{value:own}},
+      vertexShader:JOINTS+PART+'varying float pt;void main(){pt=PT;gl_Position=projectionMatrix*(viewMatrix*(at()*vec4(position,1.)));}',fragmentShader:'uniform float own;varying float pt;void main(){gl_FragColor=vec4(0.,0.,0.,(230.+floor(mod(floor(pt+.5)+own,12.)*.5))/255.);}'});
+    const q=sk?new THREE.SkinnedMesh(o.geometry,m):new THREE.Mesh(o.geometry,m);if(sk){m.skinning=true;q.bind(o.skeleton,o.bindMatrix)}q.renderOrder=.5;q.visible=false;o.parent.add(q);p.veil.push(q)}});
 /* The ovals: only the dark ink is laid over the floor, and the marks in the alpha channel make the screen pass darken it by another tenth */
 const ovals=(()=>{
   const n=marks.length,at=new THREE.BufferAttribute(new Float32Array(n*12),3),q=[],I=[];at.setUsage(THREE.DynamicDrawUsage);
@@ -3887,6 +3929,7 @@ const layMat=new THREE.ShaderMaterial({uniforms:{t:{value:soft2.texture}},vertex
 const softS=page(softMat),layS=page(layMat),drawTo=(t,S,c)=>{renderer.setRenderTarget(t);renderer.render(S,c)};
 /* d: how soft, 0 to 1 */
 function softPage(cam,d){
+  lens(cam);
   const U=inkMat.uniforms,v=U.res.value,W=v.x,H=v.y,k=U.k.value,w=rtS.width,h=rtS.height;
   const r=Math.max(d*5*k,1.8);softMat.uniforms.r.value.set(r/W,r/H);U.t.value=rtS.texture;U.d.value=rtS.depthTexture;v.set(w,h);U.px.value.set(1/w,1/h);U.k.value=k/2;U.all.value=1;
   drawTo(rtS,scene,cam);drawTo(soft,inkS,inkC);drawTo(soft2,softS,inkC);drawTo(null,layS,inkC);
@@ -3898,7 +3941,7 @@ function warmUp(){
   drawTo(rt,scene,camera);for(const [o,v,f] of off){o.visible=v;o.frustumCulled=f}softPage(camera,0);
 }
 function printPage(cam,all){you.mesh.visible=!!all;scene.updateMatrixWorld();pickLod(cam);if(!day)ovals.put();if(cam===camera){if(!warm)warmUp();if(daze>.08){softPage(cam,daze);return}}
-  drawTo(rt,scene,cam);drawTo(rtE,edgeS,inkC);drawTo(rtI,inkS,inkC);drawTo(null,evenS,inkC)}
+  lens(cam);  drawTo(rt,scene,cam);drawTo(rtE,edgeS,inkC);drawTo(rtI,inkS,inkC);drawTo(null,evenS,inkC)}
 dress();
 /* a dunk is one press photo from the baseline: drawn once, then it is only a picture on the page */
 const photoCam=new THREE.PerspectiveCamera(40,1.5,.07,1500);
@@ -4054,7 +4097,7 @@ function frame(now){
   updateVisuals(dt);
   drawComic(Math.min(.05,raw/1000),dt);
 }
-window.__game={FALLAWAY,STUFF,fadeShot,squeeze_:squeeze,PRESS,CONTEST,CUTSHOT,AIM,TIRED,handsOn,get pressK(){return pressK},closeOut,GAZE,PEN,penLow,WAY,lastStick,setWay,startScreen,printPage,fp,coming,shootDown,shootUp,TEMPO,taps,FLIGHT,CATCH,SCREEN,ONWARD,LIE,tripAt,GLIDE,GA,startGather,tapRange,giveBall,isoStep,postStart,SEE,greenZone,set daze(v){comic.dizT=v},side,screenMate,tease,dizzy,spent,get fakes(){return fakes},checking,hasBall,music,mixSound,get AC(){return AC},get OUT(){return OUT},plus,impact,keepShot,drawPage,endGame,scoreShot,inkMat,set sprintT(v){sprintT=v},cheer,hype,drv,get combo_(){return combo},unseen,blindRisk,actPass,upgrade:upgradeLayup,nextDunk,DUNKS,countIn,comic,drawComic,sfx,swat,startShoot:startShot,blockMode,get box(){return box},run,actJump,get heat(){return heat},set heat(v){heat=v},get cold(){return cold},set cold(v){cold=v},isCold,cool,rel,startFinish,dive,divePoint,canDive,hoop,actBox,lastMove,actFollow,actStay,actSwitch,def0,pace,keepPace,setDay,get day(){return day},evenMat,casts,net,get dribbled(){return dribbled},get rot(){return rot},get post(){return post},actPost,get pump(){return pump},ST,aiDefense,game,ball,P,you,update,updateVisuals,render:()=>renderer.render(scene,camera),startGame,actShootDown,actShootUp,actPass,actMove,actFinish,actSprint,combo,clearLine,BUF,audioInit,actScreen,placeCheck,pass,prac,startPractice,ALL,hud:updateHUD,input,camera,scene,renderer,get yaw(){return yaw},set yaw(v){yaw=v}};
+window.__game={inkMat,skinHand,fpMat,FALLAWAY,STUFF,fadeShot,squeeze_:squeeze,PRESS,CONTEST,CUTSHOT,AIM,TIRED,handsOn,get pressK(){return pressK},closeOut,GAZE,PEN,penLow,WAY,lastStick,setWay,startScreen,printPage,fp,coming,shootDown,shootUp,TEMPO,taps,FLIGHT,CATCH,SCREEN,ONWARD,LIE,tripAt,GLIDE,GA,startGather,tapRange,giveBall,isoStep,postStart,SEE,greenZone,set daze(v){comic.dizT=v},side,screenMate,tease,dizzy,spent,get fakes(){return fakes},checking,hasBall,music,mixSound,get AC(){return AC},get OUT(){return OUT},plus,impact,keepShot,drawPage,endGame,scoreShot,inkMat,set sprintT(v){sprintT=v},cheer,hype,drv,get combo_(){return combo},unseen,blindRisk,actPass,upgrade:upgradeLayup,nextDunk,DUNKS,countIn,comic,drawComic,sfx,swat,startShoot:startShot,blockMode,get box(){return box},run,actJump,get heat(){return heat},set heat(v){heat=v},get cold(){return cold},set cold(v){cold=v},isCold,cool,rel,startFinish,dive,divePoint,canDive,hoop,actBox,lastMove,actFollow,actStay,actSwitch,def0,pace,keepPace,setDay,get day(){return day},evenMat,casts,net,get dribbled(){return dribbled},get rot(){return rot},get post(){return post},actPost,get pump(){return pump},ST,aiDefense,game,ball,P,you,update,updateVisuals,render:()=>renderer.render(scene,camera),startGame,actShootDown,actShootUp,actPass,actMove,actFinish,actSprint,combo,clearLine,BUF,audioInit,actScreen,placeCheck,pass,prac,startPractice,ALL,hud:updateHUD,input,camera,scene,renderer,get yaw(){return yaw},set yaw(v){yaw=v}};
 requestAnimationFrame(frame);
 }
 </script>
