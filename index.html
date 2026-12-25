@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Pickup Games</title>
 <script>try{if(localStorage.getItem('pickup-look')==='day')document.documentElement.classList.add('day')}catch(e){}
-document.head.insertAdjacentHTML('beforeend','<link rel="preload" as="image" href="lobby-'+(matchMedia('(orientation:portrait)').matches?'p':'l')+'-'+(document.documentElement.className?'day':'bg')+'.webp">')</script>
+document.head.insertAdjacentHTML('beforeend','<link rel="preload" as="image" href="lobby-'+(matchMedia('(orientation:portrait)').matches?'p':'l')+'-'+(document.documentElement.className?'sunset':'bg')+'.webp">')</script>
 <meta name="description" content="First person 3v3 half court basketball in your phone browser. Game to 21, 3 minutes.">
 <meta property="og:title" content="Pickup Games">
 <meta property="og:description" content="Hooper's POV, 3v3. Play in your phone browser.">
@@ -218,9 +218,9 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--y);outline-offset:2
 .fr .d{opacity:0;transition:opacity .35s}html.day .fr .d{opacity:1}
 html:not(.both):not(.day) .fr .d,html.day:not(.both) .fr .n{display:none}
 #cover>i{transition:opacity .35s}
-html.day #menu{background:#8ecbf5}html.day #cover>i{opacity:0}
+html.day #menu{background:#c98a8a}html.day #cover>i{opacity:0}
 html.day #menu .by,html.day #menu .rot{-webkit-text-stroke:4px #140a24;paint-order:stroke fill;letter-spacing:.02em}
-#look{position:fixed;top:calc(14px + env(safe-area-inset-top));right:calc(18px + env(safe-area-inset-right));display:grid;grid-template-columns:1fr 1fr;width:166px;height:44px;padding:0;border:3px solid #140a24;border-radius:7px;background:#fffdf2;box-shadow:3px 4px 0 #140a24;color:#140a24;font:400 19px/1 Bangers,Anton,Impact,sans-serif;letter-spacing:.04em}
+#look{position:fixed;top:calc(14px + env(safe-area-inset-top));right:calc(18px + env(safe-area-inset-right));display:grid;grid-template-columns:1fr 1fr;width:186px;height:44px;padding:0;border:3px solid #140a24;border-radius:7px;background:#fffdf2;box-shadow:3px 4px 0 #140a24;color:#140a24;font:400 19px/1 Bangers,Anton,Impact,sans-serif;letter-spacing:.04em}
 #look::before{content:'';position:absolute;left:0;top:0;bottom:0;width:50%;border-radius:4px;box-shadow:0 0 0 3px #140a24;background:#5b2fa8;transform:translateX(100%);transition:transform .18s cubic-bezier(.3,1.5,.5,1)}
 #look[aria-checked=true]::before{background:#ffd23f;transform:none}
 #look::after{content:'';position:absolute;inset:-14px -16px}
@@ -228,8 +228,8 @@ html.day #menu .by,html.day #menu .rot{-webkit-text-stroke:4px #140a24;paint-ord
 #look svg{width:20px;height:20px;fill:#ffd23f;stroke:#140a24;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #look[aria-checked=false] .nt{color:#fffdf2}#look .dy{opacity:.55}#look[aria-checked=true] .dy{opacity:1}#look[aria-checked=true] .nt{opacity:.55}#look[aria-checked=true] .dy svg{fill:#ff8a1f}
 #look:active{transform:translate(2px,3px);box-shadow:1px 1px 0 #140a24}
-@media(orientation:portrait) and (max-width:560px){#look{width:134px;height:42px;font-size:16px;right:calc(14px + env(safe-area-inset-right))}#look svg{width:17px;height:17px}#look span{gap:3px}}
-@media(min-width:740px) and (min-height:640px){#look{width:212px;height:54px;font-size:24px;top:calc(20px + env(safe-area-inset-top));right:calc(24px + env(safe-area-inset-right))}#look svg{width:26px;height:26px}#look span{gap:6px}}
+@media(orientation:portrait) and (max-width:560px){#look{width:146px;height:42px;font-size:15px;right:calc(12px + env(safe-area-inset-right))}#look svg{width:15px;height:15px}#look span{gap:2px}}
+@media(min-width:740px) and (min-height:640px){#look{width:240px;height:54px;font-size:24px;top:calc(20px + env(safe-area-inset-top));right:calc(24px + env(safe-area-inset-right))}#look svg{width:26px;height:26px}#look span{gap:6px}}
 /* the title stays whole when the practice buttons need the room */
 @media(orientation:landscape) and (max-height:430px){#menu .card:has(#mainP[hidden]) .sub{display:none}}
 /* by day the words and buttons on the screen get a darker ground, so they read against sky and houses */
@@ -318,7 +318,7 @@ B</button>
 <div id="pz" role="dialog" aria-modal="true" aria-label="Paused"><div><button class="go" id="pzGo">RESUME</button><button class="go2" id="pzMenu">BACK TO MENU</button></div></div>
 
 <div id="menu" class="scr">
-  <div id="cover" aria-hidden="true"><div class="fr l"><img class="n" loading="lazy" decoding="async" src="lobby-l-bg.webp" alt=""><img class="d" loading="lazy" decoding="async" src="lobby-l-day.webp" alt=""><img class="def" style="left:49.545%;top:53.091%;width:21.409%" loading="lazy" decoding="async" src="lobby-l-def.webp" alt=""><img class="me" style="left:60.364%;top:75.909%;width:20.136%" loading="lazy" decoding="async" src="lobby-l-me.webp" alt=""></div><div class="fr p"><img class="n" loading="lazy" decoding="async" src="lobby-p-bg.webp" alt=""><img class="d" loading="lazy" decoding="async" src="lobby-p-day.webp" alt=""><img class="def" style="left:10%;top:18.409%;width:49.182%" loading="lazy" decoding="async" src="lobby-p-def.webp" alt=""><img class="me" style="left:35.0%;top:33.636%;width:45.455%" loading="lazy" decoding="async" src="lobby-p-me.webp" alt=""></div><i></i></div>
+  <div id="cover" aria-hidden="true"><div class="fr l"><img class="n" loading="lazy" decoding="async" src="lobby-l-bg.webp" alt=""><img class="d" loading="lazy" decoding="async" src="lobby-l-sunset.webp" alt=""><img class="def" style="left:49.545%;top:53.091%;width:21.409%" loading="lazy" decoding="async" src="lobby-l-def.webp" alt=""><img class="me" style="left:60.364%;top:75.909%;width:20.136%" loading="lazy" decoding="async" src="lobby-l-me.webp" alt=""></div><div class="fr p"><img class="n" loading="lazy" decoding="async" src="lobby-p-bg.webp" alt=""><img class="d" loading="lazy" decoding="async" src="lobby-p-sunset.webp" alt=""><img class="def" style="left:10%;top:18.409%;width:49.182%" loading="lazy" decoding="async" src="lobby-p-def.webp" alt=""><img class="me" style="left:35.0%;top:33.636%;width:45.455%" loading="lazy" decoding="async" src="lobby-p-me.webp" alt=""></div><i></i></div>
   <div class="card">
     <div>
       <h1><span>PICKUP</span> <i>GAMES</i></h1>
@@ -339,7 +339,7 @@ B</button>
     <div class="rot">Best played with your phone in landscape.</div>
   </div>
   <p class="by">Made in rent house - Ayijordan</p>
-  <button id="look" type="button" role="switch" aria-checked="false" aria-label="Daytime"><span class="dy" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 1.8v3M12 19.2v3M1.8 12h3M19.2 12h3M4.8 4.8l2.1 2.1M17.1 17.1l2.1 2.1M19.2 4.8l-2.1 2.1M6.9 17.1l-2.1 2.1"/><circle cx="12" cy="12" r="4.8"/></svg>DAY</span><span class="nt" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 14.9A8.6 8.6 0 0 1 9.1 4 8.6 8.6 0 1 0 20 14.9z"/></svg>NIGHT</span></button>
+  <button id="look" type="button" role="switch" aria-checked="false" aria-label="Sunset"><span class="dy" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.6 16.6a5.4 5.4 0 0 1 10.8 0z"/><path d="M12 4.2v3.2M3.6 8.6l2.2 2M20.4 8.6l-2.2 2M1.8 16.6h20.4M6 20.6h12" fill="none"/></svg>SUNSET</span><span class="nt" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 14.9A8.6 8.6 0 0 1 9.1 4 8.6 8.6 0 1 0 20 14.9z"/></svg>NIGHT</span></button>
   <script>
   /* works before the game itself has loaded: the switch turns at once, the picture follows as soon as it is ready, the court last */
   {
@@ -415,7 +415,7 @@ const PLAIN='vec3(.64,.63,.70)',lift={value:0},RAISE='vec3 raise(vec3 o){return 
 const OVER={transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor};   /* laid over something: what that is stays in the alpha */
 const rgb=c=>new THREE.Color(c);
 const LIT={up:{value:rgb('#fff')},dn:{value:rgb('#fff')},sa:{value:rgb('#fff')},sb:{value:rgb('#fff')},da:{value:new V3(-7,15,7.5).normalize()},db:{value:new V3(6,8,-10).normalize()}};
-const setLight=(sky,lamp)=>{LIT.up.value.set('#dfe6ff').multiplyScalar(sky);LIT.dn.value.set('#3a2f38').multiplyScalar(sky);LIT.sa.value.set('#fff1dc').multiplyScalar(lamp);LIT.sb.value.set('#ffdcb4').multiplyScalar(.4)};
+const setLight=(sky,lamp)=>{LIT.up.value.set('#dfe6ff').multiplyScalar(sky);LIT.dn.value.set('#3a2f38').multiplyScalar(sky);LIT.sa.value.set(LIT.warm).multiplyScalar(lamp);LIT.sb.value.set('#ffdcb4').multiplyScalar(.4)};
 const seeThrough=(m,op)=>{Object.defineProperty(m,'opacity',{get:()=>op.value,set:x=>{op.value=x}});return m};
 /* people. col: their colour, or what the colours of their corners are toned with; map: the jersey */
 const JOINTS='#ifdef USE_SKINNING\nuniform mat4 boneMatrices[18];\nmat4 at(){mat4 m=boneMatrices[int(skinIndex.x)];if(skinWeight.y>0.)m=m*skinWeight.x+boneMatrices[int(skinIndex.y)]*skinWeight.y;return m;}\n#else\nmat4 at(){return modelMatrix;}\n#endif\n';
@@ -484,10 +484,10 @@ void main(){
 /* the rooftop: a low glass edge, four lamps and a villa. The rail of the edge is a little thicker by day, when it stands out against the houses: thinner than a pixel it would break up into dots */
 const POSTS=[[-9.6,-2.8],[9.6,-2.8],[9.6,18.4],[-9.6,18.4]],EDGES=[[0,-3.9,25,0],[-12.4,8,24,PI/2],[12.4,8,24,PI/2]];
 {
-  const roof='#1d1446',roofD='#57508a',dark=(...a)=>[block(...a),roof,roofD];
-  solid([dark(25,1.2,24,0,-.65,8),dark(25,.4,9,0,-.22,24.4),[block(22,4,6,0,2,24),'#191040','#b8a48e'],[block(12,.9,.05,0,2.2,20.96),'#1d1740','#5a86a8',0],
-    ...EDGES.map(([x,z,w,r])=>[front(block(w,.04,.06,x,1.02,z,r)),roof,roofD,,[1.02,.025]]),...POSTS.map(([x,z])=>dark(.1,6,.1,x,3,z)),...POSTS.map(([x,z])=>[block(.7,.12,.35,x,6,z),'#fff27a','#f3efe2',0]),
-    [block(.22,3.6,.22,0,1.8,-.7),'#27406a','#3f78c4'],[block(.14,.14,1.85,0,3.35,.2),'#27406a','#3f78c4'],[block(.3,.8,.3,0,.4,-.7),'#e0315c']]);
+  const roof='#1d1446',roofD='#453463',dark=(...a)=>[block(...a),roof,roofD];
+  solid([dark(25,1.2,24,0,-.65,8),dark(25,.4,9,0,-.22,24.4),[block(22,4,6,0,2,24),'#191040','#6e5463'],[block(12,.9,.05,0,2.2,20.96),'#1d1740','#d9a566',0],
+    ...EDGES.map(([x,z,w,r])=>[front(block(w,.04,.06,x,1.02,z,r)),roof,roofD,,[1.02,.025]]),...POSTS.map(([x,z])=>dark(.1,6,.1,x,3,z)),...POSTS.map(([x,z])=>[block(.7,.12,.35,x,6,z),'#fff27a','#ead9bc',0]),
+    [block(.22,3.6,.22,0,1.8,-.7),'#27406a','#3a5c9c'],[block(.14,.14,1.85,0,3.35,.2),'#27406a','#3a5c9c'],[block(.3,.8,.3,0,.4,-.7),'#e0315c']]);
   const P=[];for(const [x,z,w,r] of EDGES){const g=new THREE.PlaneGeometry(w,1).toNonIndexed();g.rotateY(r);g.translate(x,.5,z);P.push(...g.attributes.position.array)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));scene.add(new THREE.Mesh(g,flatMat('#ffffff',.05,Object.assign({side:THREE.DoubleSide},OVER))));
 }
@@ -3642,30 +3642,30 @@ function boot(d){
 const calmEyes=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const INK='#140a24',comic={imp:0,freeze:0,hot:0,spd:0,sdT:0,best:[],grab:null,page:false,tease:null,teaseCD:0,mockT:0,dizT:0,blob:null,idle:0,up:0,upT:9,hold:.4,size:1,photoT:-1,snap:-1,by:null,word:null,wordT:0,sayT:0,sayCD:3,sayP:null,sayX:-50,wx:0,wy:0};
 /* sky: a painted backdrop with a cut-paper skyline, one picture for now and one for when you are on fire. By night a moon, by day the sun, a little to the left of the rim, and clouds */
-const SKY=640,SUN={az:-.44,el:.66};
+const SKY=640,SUN={az:-.44,el:.46};
 const skies=[0,1].map(()=>{const [c,g]=cvs(2048,SKY),t=new THREE.CanvasTexture(c);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.g=g;return t});
 const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{a:{value:skies[0]},b:{value:skies[1]},hot:{value:0},tint:{value:rgb('#fff')},up:lift},
   vertexShader:`varying vec2 v;void main(){v=vec2(uv.x,1.-(1.-uv.y)*${(1024/SKY).toFixed(3)});gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:'varying vec2 v;uniform sampler2D a,b;uniform float hot,up;uniform vec3 tint;'+RAISE+'void main(){vec3 c=texture2D(a,v).rgb*tint;if(hot>0.)c=mix(c,texture2D(b,v).rgb,hot);gl_FragColor=vec4(raise(c*vec3(1.06,1.04,1.1)),.88);}'});
 {const m=new THREE.Mesh(new THREE.SphereGeometry(700,32,20),skyMat);m.rotation.y=.55;m.renderOrder=2;scene.add(m)}
 function paintSky(t,day,hot){
-  const g=t.g,cols=day?hot?['#f0803c','#f9a552','#ffc873','#ffe3a0','#fff0c4']:['#3f9fe0','#6fc0ec','#a9dcec','#ffe2b4','#ffc08a']:hot?['#1a0838','#4a1468','#a02a62','#e8603a']:['#0b0726','#150c3c','#291658','#46246f'];
+  const g=t.g,cols=day?hot?['#4a1244','#8c1f48','#cf3f36','#f2702e','#ffab42']:['#4a5a96','#8573a2','#c98a8a','#e9a676','#f0bd80']:hot?['#1a0838','#4a1468','#a02a62','#e8603a']:['#0b0726','#150c3c','#291658','#46246f'];
   const gr=day?g.createLinearGradient(0,120,0,528):g.createLinearGradient(0,150,0,532);cols.forEach((a,i)=>gr.addColorStop((day?[0,.45,.7,.9,1]:[0,.45,.8,1])[i],a));g.fillStyle=gr;g.fillRect(0,0,2048,SKY);
   let sd=7;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647,sx=Math.round((((-PI/2-.55-SUN.az)/(2*PI))%1+1)%1*2048);   /* where the picture has the sun */
   if(day){
-    for(const [r,a] of [[84,hot?.3:.35],[54,.55]]){g.fillStyle=`rgba(255,${hot?232:244},${hot?170:205},${a})`;g.beginPath();g.arc(sx,404,r,0,7);g.fill()}
-    g.fillStyle=hot?'#ffcf4a':'#ffdf7a';g.beginPath();g.arc(sx,404,30,0,7);g.fill();g.lineWidth=3;g.strokeStyle=hot?'#e0702c':'#e79a4a';g.stroke();
-    const cloud=(x,y,k)=>{g.beginPath();for(const [a,b,r] of [[-46,0,17],[-22,-13,23],[8,-20,28],[36,-8,21],[56,2,14]]){g.moveTo(x+(a+r)*k,y+b*k);g.arc(x+a*k,y+b*k,r*k,0,7)}g.rect(x-50*k,y-4*k,108*k,20*k);g.lineWidth=6*k;g.strokeStyle=hot?'#c8663c':'#4f7fa8';g.stroke();g.fillStyle=hot?'#fff1d6':'#fffaf0';g.fill();g.save();g.clip('nonzero');g.fillStyle=hot?'#ffc998':'#d5e8ee';g.fillRect(x-70*k,y+5*k,150*k,14*k);g.restore()};
+    for(const [r,a] of [[84,.16],[54,.28]]){g.fillStyle=`rgba(255,${hot?200:214},${hot?110:150},${a})`;g.beginPath();g.arc(sx,440,r,0,7);g.fill()}
+    g.fillStyle=hot?'#ffd95a':'#ffcf78';g.beginPath();g.arc(sx,440,30,0,7);g.fill();g.lineWidth=3;g.strokeStyle=hot?'#ff7a1f':'#d8763c';g.stroke();
+    const cloud=(x,y,k)=>{g.beginPath();for(const [a,b,r] of [[-46,0,17],[-22,-13,23],[8,-20,28],[36,-8,21],[56,2,14]]){g.moveTo(x+(a+r)*k,y+b*k);g.arc(x+a*k,y+b*k,r*k,0,7)}g.rect(x-50*k,y-4*k,108*k,20*k);g.lineWidth=6*k;g.strokeStyle=hot?'#5c1638':'#74507a';g.stroke();g.fillStyle=hot?'#f08a52':'#ecc6aa';g.fill();g.save();g.clip('nonzero');g.fillStyle=hot?'#b8404a':'#c38a8a';g.fillRect(x-70*k,y+5*k,150*k,14*k);g.restore()};
     for(const [dx,y,k] of [[-330,392,.8],[-168,340,.6],[150,372,.72],[262,418,.42],[470,350,.9],[720,404,.6],[980,362,.85],[1290,398,.7],[1500,345,.6]])cloud((sx+dx+4096)%2048,y,k)}
   else{g.strokeStyle=INK;g.fillStyle=hot?'#ffe08a':'#bbb390';for(const x of [1700,675]){g.beginPath();g.arc(x,320,31,0,7);g.fill();g.lineWidth=4;g.stroke()}}
   /* two rows of houses, the same ones by day and by night. By day the side away from the sun is darker */
-  let nn=0;const wall=hot?['#a884b8','#b892bc','#d8906c','#eab068','#cdb0c0']:['#7f9cc4','#97aecf','#d0aaa0','#dcc09a','#a9cbdd'],side=hot?['#8c6ca4','#9c7aa8','#bc7458','#d09450','#b898b0']:['#6a86b0','#7f99be','#b8908c','#c4a583','#97bbd1'];
-  for(const [col,line,lo,hi,win] of [['#24154f',hot?'#a87c94':'#7ea6c2',25,82,0],['#160d38',hot?'#5a3058':'#3b4a78',10,52,1]])for(let x=-10;x<2048;){
+  let nn=0;const wall=hot?['#57346a','#683a6c','#8a3e4e','#a8583e','#6e4274']:['#665c8c','#796892','#a06b69','#b08362','#807198'],side=hot?['#4b2d5b','#59325d','#773543','#904c35','#5f3964']:['#584f78','#68597e','#8a5c5a','#977154','#6e6183'];
+  for(const [col,line,lo,hi,win] of [['#24154f',hot?'#5a2c58':'#7d6a94',25,82,0],['#160d38',hot?'#2a0f34':'#3c2a58',10,52,1]])for(let x=-10;x<2048;){
     const w=23+rn()*46,t=lo+rn()*(hi-lo),y0=512-t,j=win?[0,1,2,0,3,1,0,2,1,3][nn++%10]:4;g.fillStyle=day?wall[j]:col;g.fillRect(x,y0,w,t+200);
     if(day){g.fillStyle=side[j];g.fillRect(((x-sx+3072)%2048)-1024>0?x+w*.68:x,y0,w*.32,t+200)}
     g.strokeStyle=day?line:INK;g.lineWidth=2.5;g.strokeRect(x,y0,w,t+200);
     if(win)for(let y=y0+8;y<512;y+=12)for(let a=x+5;a<x+w-7;a+=10){const r=rn(),q=r<.3?rn():0;
-      if(day)g.fillStyle=r<(hot?.6:.3)&&(hot||q<.5)?hot?'#ffe98a':'#fff0bd':hot?'#8a5a80':j>1?'#8f8fb4':'#cfe4f2';
+      if(day)g.fillStyle=r<(hot?.7:.45)&&(hot||r>.3||q<.7)?hot?'#ffdf6a':'#ffd68a':hot?'#3a1c48':j>1?'#5d4a78':'#9184ac';
       else if(r<(hot?.78:.3))g.fillStyle=(r<.3?q:r*9%1)<.75?hot?'#ffd23f':'#9c7f3a':hot?'#6fe0ff':'#2c5f7d';else continue;
       g.fillRect(a,y,5,6.5)}
     x+=w}
@@ -3759,7 +3759,7 @@ function roughBody(p,s){
     for(let i=from;i<from+n;i+=3){const a=at(x[i]),b=at(x[i+1]),c=at(x[i+2]);if(a!==b&&b!==c&&a!==c)I.push(a,b,c)}};
   const g=s.geometry,l=g.userData.lod[2],t=p.spine.children.find(o=>o.isMesh).geometry;take(g,l[0],l[1],-1);take(t,0,t.index.count,s.skeleton.bones.indexOf(p.spine));
   const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(P,3));o.setAttribute('skinIndex',new THREE.Uint8BufferAttribute(B,4));o.setAttribute('skinWeight',new THREE.Uint8BufferAttribute(W,4,true));o.setIndex(I);
-  o.boundingSphere=new THREE.Sphere(new V3(LEAN[0]*1.75,0,LEAN[1]*1.75),2.8);return o;
+  o.boundingSphere=new THREE.Sphere(new V3(LEAN[0]*1.75,0,LEAN[1]*1.75),4.4);return o;
 }
 function layCasts(){
   const all=castMat(true),mine=castMat(true),add=(m,f)=>{m.matrixAutoUpdate=false;m.renderOrder=-1;m.updateMatrixWorld=f;casts.push(m);scene.add(m)};all.skinning=mine.skinning=true;
@@ -3775,10 +3775,10 @@ let day=document.documentElement.classList.contains('day');   /* set at the top 
 function dress(){
   if(day&&!casts.length)layCasts();
   for(const i of [0,1])paintSky(skies[i],day,!!i);
-  setLight(day?1.12:.98,day?.8:.62);for(const f of solids)f(day);
+  LIT.warm=day?'#ffd9a6':'#fff1dc';setLight(day?1:.98,day?.74:.62);for(const f of solids)f(day);
   const F=floorMat.uniforms,G=[1.59,1.56,1.58],ink=(c,x)=>{c.set(x);c.r*=G[0];c.g*=G[1];c.b*=G[2];return c};   /* a flat painting in the light of the lamps */
-  (day?['#7a5fae','#2b918b','#3fb0a2','#8259b8','#7fd3c0']:['#150d38','#1d4f4c','#2a6b62','#5a3a78','#3f8a7c']).forEach((x,i)=>ink(F.c.value[i],x));   /* roof, outside the arc, inside it, the lane, the lettering */
-  ink(F.ln.value,INK);ink(F.pa.value,'#fff7e0');{const c=ink(rgb('#fff'),day?'#321496':'#14063c');F.vg.value.set(c.r,c.g,c.b,day?.2:.72)}
+  (day?['#583d74','#285f64','#377772','#6a4184','#7aa899']:['#150d38','#1d4f4c','#2a6b62','#5a3a78','#3f8a7c']).forEach((x,i)=>ink(F.c.value[i],x));   /* roof, outside the arc, inside it, the lane, the lettering */
+  ink(F.ln.value,INK);ink(F.pa.value,'#fff7e0');{const c=ink(rgb('#fff'),day?'#26104f':'#14063c');F.vg.value.set(c.r,c.g,c.b,day?.3:.72)}
   ovals.visible=!day;comic.idle=0;warm=false;document.documentElement.classList.toggle('day',day);
 }
 function setDay(on){on=!!on;if(on!==day){day=on;dress()}}
