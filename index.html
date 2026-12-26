@@ -351,7 +351,7 @@ B</button>
 <div id="pz" role="dialog" aria-modal="true" aria-label="Paused"><div><button class="go" id="pzGo">RESUME</button><button class="go2" id="pzMenu">BACK TO MENU</button></div></div>
 
 <div id="menu" class="scr">
-  <div id="cover" aria-hidden="true"><div class="fr l"><img loading="lazy" decoding="async" src="lobby-l-sunset.webp" alt=""><img class="def" style="left:50.364%;top:53.091%;width:20.955%" loading="lazy" decoding="async" src="lobby-l-def.webp" alt=""><img class="me" style="left:61.273%;top:74.727%;width:15.364%" loading="lazy" decoding="async" src="lobby-l-me.webp" alt=""></div></div>
+  <div id="cover" aria-hidden="true"><div class="fr l"><img loading="lazy" decoding="async" src="lobby-l-sunset.webp" alt=""><img class="def" style="left:50.364%;top:53.091%;width:20.909%" loading="lazy" decoding="async" src="lobby-l-def.webp" alt=""><img class="me" style="left:61.273%;top:74.727%;width:15.318%" loading="lazy" decoding="async" src="lobby-l-me.webp" alt=""></div></div>
   <div class="card">
     <div>
       <h1><i>POV BASKETBALL</i> <span>GAME</span></h1>
@@ -4154,13 +4154,21 @@ function boot(d){
    Everything moves at the full frame rate. */
 const calmEyes=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const INK='#140a24',comic={imp:0,freeze:0,hot:0,spd:0,sdT:0,best:[],grab:null,page:false,tease:null,teaseCD:0,mockT:0,dizT:0,blob:null,idle:0,up:0,upT:9,hold:.4,size:1,photoT:-1,snap:-1,by:null,word:null,wordT:0,sayT:0,sayCD:3,sayP:null,sayX:-50,wx:0,wy:0};
-/* sky: a painted backdrop with a cut-paper skyline, one picture for now and one for when you are on fire. The sun stands a little to the left of the rim */
+/* sky: a painted backdrop with the city below, one picture for now and one for when you are on fire. The sun stands a little to the left of the rim */
 const SKY=640,SHARP=1.5,SUN={az:-.44,el:.46};
 const skies=[0,1].map(()=>{const [c,g]=cvs(2048*SHARP,SKY*SHARP),t=new THREE.CanvasTexture(c);g.scale(SHARP,SHARP);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.g=g;return t});
 const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{a:{value:skies[0]},b:{value:skies[1]},hot:{value:0},tint:{value:rgb('#fff')},up:lift},
   vertexShader:`varying vec2 v;void main(){v=vec2(uv.x,1.-(1.-uv.y)*${(1024/SKY).toFixed(3)});gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:'varying vec2 v;uniform sampler2D a,b;uniform float hot,up;uniform vec3 tint;'+RAISE+'void main(){vec3 c=texture2D(a,v).rgb*tint;if(hot>0.)c=mix(c,texture2D(b,v).rgb,hot);gl_FragColor=vec4(raise(c*vec3(1.06,1.04,1.1)),.88);}'});
 {const m=new THREE.Mesh(new THREE.SphereGeometry(700,32,20),skyMat);m.rotation.y=.55;m.renderOrder=2;scene.add(m)}
+/* h: how high our roof is; block: from house to house; soft: from, to (metres), how soft */
+const CITY={h:47,block:33,soft:[[380,999,3],[150,380,2],[0,150,1]]};
+/* Paints a layer that is not sharp. It is painted small, made smaller n-1 times and then drawn large again: every phone can do that, and it is done once, before the game begins. M: a piece of the other end on both sides, the picture goes all the way round */
+function misty(g,n,draw){
+  const M=32,W=1024*SHARP,H=SKY*SHARP/2,smooth=(w,h,from)=>{const [c,p]=cvs(w,h);p.imageSmoothingQuality='high';p.drawImage(from,0,0,w,h);from.width=0;return c};
+  const [c,p]=cvs(W,H),[a,q]=cvs(W+2*M,H);p.scale(SHARP/2,SHARP/2);draw(p);for(const x of [-W,0,W])q.drawImage(c,x+M,0);c.width=0;
+  let b=a;for(let i=1;i<n;i++)b=smooth((W+2*M)>>i,H>>i,b);for(let i=n-2;i>=0;i--)b=smooth((W+2*M)>>i,H>>i,b);
+  g.save();g.setTransform(1,0,0,1,0,0);g.imageSmoothingQuality='high';g.drawImage(b,M,0,W,H,0,0,2*W,2*H);g.restore();b.width=0}
 function paintSky(t,hot){
   const g=t.g,cols=hot?['#4a1244','#8c1f48','#cf3f36','#f2702e','#ffab42']:['#4a5a96','#8573a2','#c98a8a','#e9a676','#f0bd80'];
   const gr=g.createLinearGradient(0,120,0,528);cols.forEach((a,i)=>gr.addColorStop([0,.45,.7,.9,1][i],a));g.fillStyle=gr;g.fillRect(0,0,2048,SKY);
@@ -4168,17 +4176,29 @@ function paintSky(t,hot){
   {
     for(const [r,a] of [[84,.16],[54,.28]]){g.fillStyle=`rgba(255,${hot?200:214},${hot?110:150},${a})`;g.beginPath();g.arc(sx,440,r,0,7);g.fill()}
     g.fillStyle=hot?'#ffd95a':'#ffcf78';g.beginPath();g.arc(sx,440,30,0,7);g.fill();
-    const cloud=(x,y,k)=>{g.beginPath();for(const [a,b,r] of [[-46,0,17],[-22,-13,23],[8,-20,28],[36,-8,21],[56,2,14]]){g.moveTo(x+(a+r)*k,y+b*k);g.arc(x+a*k,y+b*k,r*k,0,7)}g.rect(x-50*k,y-4*k,108*k,20*k);g.fillStyle=hot?'#f08a52':'#ecc6aa';g.fill();g.save();g.clip('nonzero');g.fillStyle=hot?'#b8404a':'#c38a8a';g.fillRect(x-70*k,y+5*k,150*k,14*k);g.restore()};
-    for(const [dx,y,k] of [[-330,392,.8],[-168,340,.6],[150,372,.72],[262,418,.42],[470,350,.9],[720,404,.6],[980,362,.85],[1290,398,.7],[1500,345,.6]])cloud((sx+dx+4096)%2048,y,k)}
-  /* two rows of houses. The side away from the sun is darker */
-  let nn=0;const wall=hot?['#57346a','#683a6c','#8a3e4e','#a8583e','#6e4274','#7a4a80']:['#665c8c','#796892','#a06b69','#b08362','#807198','#8b7ca2'],side=hot?['#4b2d5b','#59325d','#773543','#904c35','#5f3964','#693f6f']:['#584f78','#68597e','#8a5c5a','#977154','#6e6183','#776a8d'];
-  for(const [lo,hi,win] of [[25,82,0],[10,52,1]])for(let x=-10;x<2048;){
-    const w=23+rn()*46,t=lo+rn()*(hi-lo),y0=512-t,j=win?[0,1,2,0,3,1,0,2,1,3][nn%10]:4+nn%2;g.fillStyle=wall[j];nn++;g.fillRect(x,y0,w,t+200);   /* neighbours never have the same shade: that is what tells them apart */
-    g.fillStyle=side[j];g.fillRect(((x-sx+3072)%2048)-1024>0?x+w*.68:x,y0,w*.32,t+200);
-    if(win)for(let y=y0+8;y<512;y+=12)for(let a=x+5;a<x+w-7;a+=10){const r=rn(),q=r<.3?rn():0;
-      g.fillStyle=r<(hot?.7:.45)&&(hot||r>.3||q<.7)?hot?'#ffdf6a':'#ffd68a':hot?'#3a1c48':j>1?'#5d4a78':'#9184ac';
-      g.fillRect(a,y,5,6.5)}
-    x+=w}
+    misty(g,2,g=>{const cloud=(x,y,k)=>{g.beginPath();for(const [a,b,r] of [[-46,0,17],[-22,-13,23],[8,-20,28],[36,-8,21],[56,2,14]]){g.moveTo(x+(a+r)*k,y+b*k);g.arc(x+a*k,y+b*k,r*k,0,7)}g.rect(x-50*k,y-4*k,108*k,20*k);g.fillStyle=hot?'#f08a52':'#ecc6aa';g.fill();g.save();g.clip('nonzero');g.fillStyle=hot?'#b8404a':'#c38a8a';g.fillRect(x-70*k,y+5*k,150*k,14*k);g.restore()};
+      for(const [dx,y,k] of [[-330,392,.8],[-168,340,.6],[150,372,.72],[262,418,.42],[470,350,.9],[720,404,.6],[980,362,.85],[1290,398,.7],[1500,345,.6]])cloud((sx+dx+4096)%2048,y,k)})}
+  /* The city as one sees it from a roof CITY.h metres up: every house is a box that stands down there (x, z in metres from the middle of the roof), laid on the picture by the two angles at which it is seen. What is far away goes over into the haze */
+  const K=2048/(2*PI),HZ=512,X=a=>(((-PI/2-.55-a)/(2*PI))%1+1)%1*2048,hex=q=>[1,3,5].map(i=>parseInt(q.slice(i,i+2),16)),mix=(a,b,k)=>{const u=hex(a),v=hex(b);return '#'+u.map((x,i)=>Math.round(x+(v[i]-x)*k).toString(16).padStart(2,'0')).join('')};
+  const haze=hot?'#d9603c':'#dba189',deep=hot?'#3b1740':'#5a4a78',walls=hot?['#57346a','#683a6c','#8a3e4e','#a8583e','#4b2d5b']:['#665c8c','#796892','#a06b69','#b08362','#5d5686'],tops=hot?['#a5505a','#8c4a68','#c06a4a']:['#a98a9c','#93809f','#c39a86'];
+  {const q=g.createLinearGradient(0,HZ-6,0,SKY);[haze,mix(haze,deep,.55),deep].forEach((c,i)=>q.addColorStop([0,.35,1][i],c));g.fillStyle=q;g.fillRect(0,HZ-2,2048,SKY)}
+  const B=[],H0=-CITY.h;for(let i=-26;i<=26;i++)for(let k=-26;k<=26;k++){
+    const x=i*CITY.block+(rn()-.5)*5,z=k*CITY.block+(rn()-.5)*5,D=Math.hypot(x,z),w=17+rn()*9,d=17+rn()*9,r=rn(),c=rn();if(Math.abs(x)<30&&Math.abs(z)<34||D>850||D>420&&rn()<.35)continue;   /* our own house stands in the middle */
+    B.push({x,z,D,c,x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,top:Math.max(H0+7,D<75?r*9-22:D<130?r*17-26:D<300?r*34-30:r*48-26+(c>.9?26:0)),e:rn()})}   /* the near ones all end below us, some far ones rise above the horizon */
+  B.sort((a,b)=>b.D-a.D);
+  const poly=(g,P,ac)=>{const Q=[],x0=X(ac);P.forEach((p,i)=>{const n=P[(i+1)%P.length];for(let u=0;u<4;u++){const [x,y,z]=p.map((c,q)=>c+(n[q]-c)*u/4),a=((Math.atan2(x,-z)-ac+PI)%(2*PI)+2*PI)%(2*PI)-PI;Q.push([x0-a*K,HZ-Math.atan2(y,Math.hypot(x,z))*1024/PI])}});
+    for(const o of [0,-2048,2048]){if(x0+o<-300||x0+o>2348)continue;g.beginPath();Q.forEach(([x,y],i)=>i?g.lineTo(x+o,y):g.moveTo(x+o,y));g.fill()}};
+  const box=(g,{x0,x1,z0,z1},y0,y1,wall,top,f,win)=>{const ac=Math.atan2(x0+x1,-z0-z1);
+    for(const [on,a,c,e,h,l] of [[x0>0,x0,z0,x0,z1,-Math.sin(SUN.az)],[x1<0,x1,z0,x1,z1,Math.sin(SUN.az)],[z0>0,x0,z0,x1,z0,Math.cos(SUN.az)],[z1<0,x0,z1,x1,z1,-Math.cos(SUN.az)]]){if(!on)continue;   /* the sides that look at us, lighter where they look at the sun */
+      g.fillStyle=mix(l>0?mix(wall,'#f0b080',.16):mix(wall,'#3d3266',.2),haze,f);poly(g,[[a,y0,c],[e,y0,h],[e,y1,h],[a,y1,c]],ac);if(!win)continue;
+      const n=Math.floor(Math.hypot(e-a,h-c)/4),dn=mix(mix(wall,'#2c2350',.45),haze,f),up=mix(hot?'#ffdf6a':'#ffd68a',haze,f*.6);
+      for(let u=0;u<n;u++)for(let y=y1-3.4;y>Math.max(y0,y1-30);y-=4.2){const k=(u+.28)/n,m=(u+.72)/n,xa=a+(e-a)*k,xb=a+(e-a)*m,za=c+(h-c)*k,zb=c+(h-c)*m;g.fillStyle=rn()<(hot?.6:.4)?up:dn;poly(g,[[xa,y,za],[xb,y,zb],[xb,y+2.1,zb],[xa,y+2.1,za]],ac)}}
+    if(y1<0){g.fillStyle=mix(top,haze,f);poly(g,[[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]],ac)}};
+  for(const [lo,hi,n] of CITY.soft)misty(g,n,g=>{for(const b of B){if(b.D<lo||b.D>=hi)continue;
+    const f=1-Math.exp(-Math.max(0,b.D-40)/430),wall=walls[Math.floor(b.c*4.99)],top=tops[Math.floor(b.e*2.99)],{x0,x1,z0,z1,top:y}=b;box(g,b,H0,y,wall,top,f,b.D<330);
+    if(b.D<230&&y<-3){const u=b.e*1.7%1,v=b.c*3.1%1,on=(a,c,e,h,up,w,t)=>box(g,{x0:a,x1:c,z0:e,z1:h},y,y+up,w,t,f);   /* what stands on their roofs */
+      on(x0+2+u*7,x0+6+u*7,z0+2+v*6,z0+5.5+v*6,2.2,mix(wall,'#ffffff',.12),mix(top,'#ffffff',.15));if(b.c>.55)on(x1-5,x1-2.6,z1-6,z1-3.4,1.2,mix(top,'#4a3d6c',.35),mix(top,'#ffffff',.25))}}});
+  {const q=g.createLinearGradient(0,SKY-34,0,SKY-1);q.addColorStop(0,deep+'00');q.addColorStop(1,deep);g.fillStyle=q;g.fillRect(0,SKY-34,2048,34)}   /* the streets lie in the shade; further down than the picture goes it stays that way */
   t.needsUpdate=true;
 }
 const target=deep=>{const t=new THREE.WebGLRenderTarget(8,8,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:!!deep,stencilBuffer:false});if(deep){t.depthTexture=new THREE.DepthTexture(8,8,THREE.UnsignedIntType);t.texture.minFilter=t.texture.magFilter=THREE.NearestFilter}return t};   /* the marks in the alpha must not be mixed */
@@ -4585,7 +4605,7 @@ function keepPace(ms){
 }
 {let l=0;try{l=+localStorage.getItem('pickup-lvl')||0}catch(e){}if(l>1)setLevel(Math.min(l,LEVELS.length)-1)}   /* a phone that needed less sharpness last time starts one step above it */
 /* TAP CHECK: five taps on the title in the lobby. A ring where the game reads the finger, a frame round what it hit, and what the phone says about its screen: one screenshot tells why a tap goes beside */
-const VER='v131';
+const VER='v132';
 {const T=[];let e=null;const h=document.querySelector('#menu h1'),I=n=>Math.round(n*10)/10,say=()=>{const v=window.visualViewport,c=getComputedStyle(document.documentElement),b=canvas.getBoundingClientRect(),H=SCR.HOME;
     e.lastChild.textContent=`${VER} ${SCR.lay}${SCR.on?' turned':''} x${I(SCR.k*100)/100}  angle ${screen.orientation?screen.orientation.angle:window.orientation}  ${navigator.standalone?'app':'browser'}\nwindow ${innerWidth}x${innerHeight}  page ${document.documentElement.clientWidth}x${document.documentElement.clientHeight}  screen ${screen.width}x${screen.height}\nview ${v?[v.width,v.height,v.offsetLeft,v.offsetTop,v.scale].map(I).join(' '):'-'}  scroll ${I(scrollX)} ${I(scrollY)}\npicture ${[b.left,b.top,b.right,b.bottom].map(I).join(' ')}\nshift put back ${H.back}x, last ${I(H.last)}${H.tries>=H.max?' STUCK':''}\n`+T.join('\n')};
   const see=ev=>{const m=e.firstChild,f=m.nextSibling,q=ev.target.closest&&ev.target.closest('button,a')||ev.target,r=SCR.rect(q);m.style.left=SCR.x(ev)+'px';m.style.top=SCR.y(ev)+'px';f.style.cssText=q.matches&&q.matches('button,a')?`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`:'display:none';T.unshift(`tap ${I(ev.clientX)} ${I(ev.clientY)} hit ${q.id||q.tagName}`);T.length=Math.min(T.length,3);say()};
