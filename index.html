@@ -413,7 +413,7 @@ const rgb=c=>new THREE.Color(c);
 const LIT={up:{value:rgb('#fff')},dn:{value:rgb('#fff')},sa:{value:rgb('#fff')},sb:{value:rgb('#fff')},da:{value:new V3(-7,15,7.5).normalize()},db:{value:new V3(6,8,-10).normalize()}};
 LIT.up.value.set('#dfe6ff');LIT.dn.value.set('#3a2f38');LIT.sa.value.set('#ffd9a6').multiplyScalar(.74);LIT.sb.value.set('#ffdcb4').multiplyScalar(.4);   /* the sky, the floor, the evening sun, the light it throws back */
 /* Every colour is printed at its full strength, so dark cloth would come out violet. It is dyed with a code instead, which no skin, hair or paper has: nearly no red against the blue. How much green there is says how light the cloth is, a little red makes it dark red */
-const green=g=>`rgb(${Math.round((g-.1)/1.5*158)},158,79)`,dark=(g,r)=>`rgb(${Math.round((r||0)*158)},${Math.round(g*158)},158)`,grey=g=>`rgb(${[g,g,g].map(x=>Math.round(clamp(x,0,1)*255))})`,DYE='bool dyed(vec3 q){return q.b>.99&&q.r<.46||q.g>.99&&q.b<.72&&q.r<.42;}vec3 dye(vec3 q){return q.g>.99&&q.b<.72?vec3(.05,1.,.47)*(.1+1.5*q.r):q.g*vec3(.92,.94,1.1)+q.r*vec3(1.5,.1,.3);}';
+const cream=g=>`rgb(${Math.round((g-.5)/1.2*158)},150,158)`,green=g=>`rgb(${Math.round((g-.1)/1.5*158)},158,79)`,dark=(g,r)=>`rgb(${Math.round((r||0)*158)},${Math.round(g*158)},158)`,grey=g=>`rgb(${[g,g,g].map(x=>Math.round(clamp(x,0,1)*255))})`,DYE='bool dyed(vec3 q){return q.b>.99&&q.r<.46||q.g>.99&&q.b<.72&&q.r<.42;}vec3 dye(vec3 q){return q.g>.99&&q.b<.72?vec3(.05,1.,.47)*(.1+1.5*q.r):q.g>.865?vec3(1.,.93,.79)*(.5+1.2*q.r):q.g*vec3(.92,.94,1.1)+q.r*vec3(1.5,.1,.3);}';
 const seeThrough=(m,op)=>{Object.defineProperty(m,'opacity',{get:()=>op.value,set:x=>{op.value=x}});return m};
 /* people. col: their colour, or what the colours of their corners are toned with; map: the jersey */
 const JOINTS='#ifdef USE_SKINNING\nuniform mat4 boneMatrices[24];\nmat4 at(){mat4 m=boneMatrices[int(skinIndex.x)];if(skinWeight.y>0.)m=m*skinWeight.x+boneMatrices[int(skinIndex.y)]*skinWeight.y;return m;}\n#else\nmat4 at(){return modelMatrix;}\n#endif\n';
@@ -533,7 +533,7 @@ const SKIN=['#8d5a3b','#c68a5e','#5a3825','#e0b089','#a86f48','#6e452d'];
    shoe: [upper, sole, heel, tongue], boot: with a shaft; band: at the wrist; ink: the number on the back */
 const FITS=[
   {no:3,top:dark(.2),dk:.2,rib:dark(.32),cut:'jorts',low:dark(.33),seam:dark(.62),sock:'#f3f0e8',boot:true,shoe:['#b57f41','#cfa670','#a87339','#9c6a34'],band:'#f1ece0',ink:'#f1ece0',print:0},
-  {no:7,top:dark(.2),dk:.2,rib:dark(.32),bare:true,cut:'jorts',low:dark(.33),seam:dark(.62),sock:dark(.15),shoe:[dark(.2),dark(.36),dark(.14),dark(.3)],band:dark(.17),ink:'#f0dfc0',print:1},
+  {no:7,top:dark(.2),dk:.2,rib:dark(.32),bare:true,cut:'jorts',low:dark(.33),seam:dark(.62),sock:'#ffffff',shoe:['#f0e4cb',cream(.58),cream(.55),cream(.62)],band:dark(.17),ink:'#f0dfc0',print:1},
   {no:11,top:dark(.16),dk:.16,rib:dark(.27),cut:'shorts',low:dark(.6),seam:dark(.74),sock:'#f6f4ee',shoe:['#f6f4ee','#ffffff',dark(.16),dark(.16)],band:'#f1ece0',ink:'#f4f2ec',print:2},
   {no:0,top:'#f6f2e7',rib:'#ddd6c4',cut:'shorts',low:green(.4),seam:'#f7f5ee',line:dark(.1),pipe:true,sock:'#ffffff',shoe:['#fbfaf6','#ffffff','#e6e7ea','#eceef0'],band:dark(.16),ink:grey(.15),print:3},
   {no:23,top:'#e6eaef',rib:'#c9d1da',bare:true,cut:'jorts',low:dark(.18),seam:dark(.34),sock:'#f6f4ee',shoe:[dark(.06,.25),'#f3efe6',dark(.03,.19),dark(.1,.28)],band:dark(.16),ink:grey(.2),print:4},
