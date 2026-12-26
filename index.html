@@ -246,12 +246,12 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--y);outline-offset:2
 @media(orientation:landscape) and (max-height:430px){#over #hl{min-height:44px;margin:0 0 8px;width:calc(100% - 12px)}}
 @media(orientation:landscape) and (max-height:365px){#over #overT{font-size:42px}#over #overS{font-size:26px;margin:2px 0 6px}#over #overB{margin:0 0 6px}#over #overR{font-size:12.5px;margin:0 0 8px}#over #again,#over #toMenu{font-size:18px}}
 /* the note about the rotation lock: at the top right of the lobby, under the buttons of the pause */
-#lock{position:fixed;z-index:45;top:calc(20px + var(--st));right:calc(20px + var(--sr));display:flex;align-items:center;gap:9px;padding:7px 14px 7px 10px;border-radius:12px;background:rgba(14,14,34,.82);color:#fff;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+#lock{position:fixed;z-index:45;top:calc(20px + var(--st));right:calc(20px + var(--sr));display:flex;align-items:center;gap:8px;padding:5px 14px 5px 9px;border-radius:12px;background:rgba(14,14,34,.82);color:#fff;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
 #lock.on{opacity:1;visibility:visible;transition:opacity .3s}
 #lock.p{top:auto;right:auto;left:50%;bottom:calc(18px + var(--sb));transform:translateX(-50%)}
-#lock svg{flex:none;width:30px;height:30px;fill:none;stroke:#ffd23f;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#lock b{display:block;font:400 17px/1.15 Anton,Impact,sans-serif;letter-spacing:.03em;color:#ffd23f;white-space:nowrap}#lock small{display:block;font:700 12px/1.25 Inter,sans-serif;white-space:nowrap}
-@media(orientation:landscape) and (max-width:700px){#lock{gap:7px;padding:5px 10px 5px 8px;top:calc(12px + var(--st));right:calc(12px + var(--sr))}#lock.p{top:auto;right:auto}#lock svg{width:24px;height:24px}#lock b{font-size:13.5px}#lock small{font-size:10.5px}}
+#lock svg{flex:none;width:27px;height:27px;fill:none;stroke:#ffd23f;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#lock b{display:block;font:400 17px/1.15 Anton,Impact,sans-serif;letter-spacing:.03em;color:#ffd23f;white-space:nowrap}
+@media(orientation:landscape) and (max-width:700px){#lock{gap:7px;padding:5px 10px 5px 8px;top:calc(12px + var(--st));right:calc(12px + var(--sr))}#lock.p{top:auto;right:auto}#lock svg{width:24px;height:24px}#lock b{font-size:13.5px}}
 #reel{position:fixed;inset:0;z-index:60;background:#0d0719;touch-action:none}#reel.off,#reel [hidden]{display:none!important}
 #gal{position:absolute;inset:0;display:grid;grid-template-rows:auto auto auto;place-content:center;justify-items:center;gap:14px;padding:calc(12px + var(--st)) max(14px,var(--sr)) calc(12px + var(--sb)) max(14px,var(--sl));background:#2a1650 radial-gradient(#3a2168 26%,transparent 28%) 0 0/22px 22px;overflow:auto;touch-action:pan-y}
 #gal h2{margin:0;font:400 clamp(38px,calc(11*var(--vw)),60px)/1 Bangers,Anton,Impact,sans-serif;letter-spacing:.03em;color:#ffd23f;-webkit-text-stroke:9px #140a24;paint-order:stroke fill;transform:rotate(-3deg)}
@@ -371,7 +371,7 @@ B</button>
   </div>
 </div>
 
-<div id="lock" role="status"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M6.2 8.4A11.5 11.5 0 1 1 3.6 17M6.6 3.2l-.5 5.4 5.3.6"/><rect x="10" y="14.2" width="10" height="7.6" rx="1.8" fill="#ffd23f"/><path d="M12 14v-2.2a3 3 0 0 1 6 0V14"/></svg><span><b>TURN OFF ROTATION LOCK</b><small>Then turn your device left</small></span></div>
+<div id="lock" role="status"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M6.2 8.4A11.5 11.5 0 1 1 3.6 17M6.6 3.2l-.5 5.4 5.3.6"/><rect x="10" y="14.2" width="10" height="7.6" rx="1.8" fill="#ffd23f"/><path d="M12 14v-2.2a3 3 0 0 1 6 0V14"/></svg><b>TURN OFF ROTATION LOCK</b></div>
 <div id="reel" class="off" role="dialog" aria-label="Highlights">
   <div id="gal"><h2>HIGHLIGHTS</h2><div id="tiles"></div><button class="go2" id="galBack">BACK</button></div>
   <div id="show" hidden><canvas width="0" height="0"></canvas><button class="go2" id="reelBack">BACK</button><button class="go" id="reelSave">SAVE VIDEO</button></div>
