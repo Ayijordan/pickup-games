@@ -245,6 +245,13 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--y);outline-offset:2
 #over #hl{background:#7ee0ff;font-size:24px;min-height:50px;margin:0 0 10px}#over #hl[hidden]{display:none}
 @media(orientation:landscape) and (max-height:430px){#over #hl{min-height:44px;margin:0 0 8px;width:calc(100% - 12px)}}
 @media(orientation:landscape) and (max-height:365px){#over #overT{font-size:42px}#over #overS{font-size:26px;margin:2px 0 6px}#over #overB{margin:0 0 6px}#over #overR{font-size:12.5px;margin:0 0 8px}#over #again,#over #toMenu{font-size:18px}}
+/* the note about the rotation lock: at the top right of the lobby, under the buttons of the pause */
+#lock{position:fixed;z-index:45;top:calc(20px + var(--st));right:calc(20px + var(--sr));display:flex;align-items:center;gap:9px;padding:7px 14px 7px 10px;border-radius:12px;background:rgba(14,14,34,.82);color:#fff;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+#lock.on{opacity:1;visibility:visible;transition:opacity .3s}
+#lock.p{top:auto;right:auto;left:50%;bottom:calc(18px + var(--sb));transform:translateX(-50%)}
+#lock svg{flex:none;width:30px;height:30px;fill:none;stroke:#ffd23f;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#lock b{display:block;font:400 17px/1.15 Anton,Impact,sans-serif;letter-spacing:.03em;color:#ffd23f;white-space:nowrap}#lock small{display:block;font:700 12px/1.25 Inter,sans-serif;white-space:nowrap}
+@media(orientation:landscape) and (max-width:700px){#lock{gap:7px;padding:5px 10px 5px 8px;top:calc(12px + var(--st));right:calc(12px + var(--sr))}#lock.p{top:auto;right:auto}#lock svg{width:24px;height:24px}#lock b{font-size:13.5px}#lock small{font-size:10.5px}}
 #reel{position:fixed;inset:0;z-index:60;background:#0d0719;touch-action:none}#reel.off,#reel [hidden]{display:none!important}
 #gal{position:absolute;inset:0;display:grid;grid-template-rows:auto auto auto;place-content:center;justify-items:center;gap:14px;padding:calc(12px + var(--st)) max(14px,var(--sr)) calc(12px + var(--sb)) max(14px,var(--sl));background:#2a1650 radial-gradient(#3a2168 26%,transparent 28%) 0 0/22px 22px;overflow:auto;touch-action:pan-y}
 #gal h2{margin:0;font:400 clamp(38px,calc(11*var(--vw)),60px)/1 Bangers,Anton,Impact,sans-serif;letter-spacing:.03em;color:#ffd23f;-webkit-text-stroke:9px #140a24;paint-order:stroke fill;transform:rotate(-3deg)}
@@ -364,6 +371,7 @@ B</button>
   </div>
 </div>
 
+<div id="lock" role="status"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M6.2 8.4A11.5 11.5 0 1 1 3.6 17M6.6 3.2l-.5 5.4 5.3.6"/><rect x="10" y="14.2" width="10" height="7.6" rx="1.8" fill="#ffd23f"/><path d="M12 14v-2.2a3 3 0 0 1 6 0V14"/></svg><span><b>TURN OFF ROTATION LOCK</b><small>Then turn your device left</small></span></div>
 <div id="reel" class="off" role="dialog" aria-label="Highlights">
   <div id="gal"><h2>HIGHLIGHTS</h2><div id="tiles"></div><button class="go2" id="galBack">BACK</button></div>
   <div id="show" hidden><canvas width="0" height="0"></canvas><button class="go2" id="reelBack">BACK</button><button class="go" id="reelSave">SAVE VIDEO</button></div>
@@ -4093,6 +4101,17 @@ $('solo').addEventListener('click',()=>startPractice('solo'));
 $('duel').addEventListener('click',()=>startPractice('duel'));
 $('resumeP').addEventListener('click',()=>startPractice(game.mode,true));
 const live=()=>game.phase==='play'||game.phase==='dead'||game.phase==='count';
+/* TURN OFF ROTATION LOCK. No page can read that switch, so this goes by what the screen does: it is still upright although the picture asks for a turn.
+   Where the page may feel how the phone is held (Android), the note comes when it is held sideways and the screen did not follow; an iPhone would first ask for permission, so there it comes after two seconds upright.
+   A screen that has turned is never locked, and the note is gone at once. Not during play */
+const LOCK={wait:2,side:.6,tilt:6.2};
+const lockNote=(()=>{let since=0,felt=0,side=0;const now=()=>performance.now()/1000,e=$('lock');
+  const feel=v=>{const g=v.accelerationIncludingGravity;if(!g||g.x==null||g.y==null)return;felt=now();if(Math.abs(g.x)>LOCK.tilt&&Math.abs(g.y)<LOCK.tilt)side=side||felt;else side=0};let on=false;
+  const look=()=>{const up=SCR.on&&!/^landscape/.test(screen.orientation&&screen.orientation.type||''),t=now();
+    if(up!==on){on=up;since=t;side=felt=0;(up?addEventListener:removeEventListener)('devicemotion',feel)}
+    const can=game.phase==='menu'||game.paused,yes=up&&can&&(felt?t-felt<2&&side>0&&t-side>=LOCK.side:t-since>=LOCK.wait);
+    if(yes)e.classList.toggle('p',!!game.paused);e.classList.toggle('on',yes)};
+  addEventListener('resize',look);setInterval(look,250);return look})();
 const setPause=on=>{game.paused=on;$('pz').classList.toggle('on',on);$('hud').classList.toggle('still',on);if(on){input.keys={};$('pzGo').focus({preventScroll:true})}mixSound()};
 press('pause',()=>{if(live())setPause(!game.paused)});
 press('pzGo',()=>setPause(false),true);
@@ -4569,7 +4588,7 @@ function frame(now){
   drawComic(Math.min(.05,raw/1000),dt);
   reelNote(dt/SPEED);
 }
-window.__game={ballMesh,myBall,putBack,canPut,putAsk,oopOk,oopStart,oopSpot,lobTo,LOB,PUT,RISK,dunkScene,rimDist,finishDunk,POCKET,inPocket,twist,offBoard,BOARD,FOLLOW,skyMat,FORM,formAt,onForm,burn,BURN,armL,armR,drawPage,keepShot,reel,REEL,KINDS,reelNote,reelMark,reelOpen,reelPlay,reelStart,reelStep,reelStop,reelClose,reelClear,reelDraw,reelCut,reelWrite,reelPose,reelAt,filmStart,inkMat,skinHand,fpMat,FALLAWAY,STUFF,fadeShot,squeeze_:squeeze,PRESS,CONTEST,CUTSHOT,AIM,TIRED,handsOn,get pressK(){return pressK},closeOut,GAZE,PEN,penLow,WAY,lastStick,setWay,startScreen,printPage,fp,coming,shootDown,shootUp,TEMPO,taps,FLIGHT,CATCH,SCREEN,ONWARD,LIE,tripAt,GLIDE,GA,startGather,tapRange,giveBall,isoStep,postStart,SEE,greenZone,set daze(v){comic.dizT=v},side,screenMate,tease,dizzy,spent,get fakes(){return fakes},checking,hasBall,music,mixSound,get AC(){return AC},get OUT(){return OUT},plus,impact,keepShot,drawPage,endGame,scoreShot,inkMat,set sprintT(v){sprintT=v},cheer,hype,drv,get combo_(){return combo},unseen,blindRisk,actPass,upgrade:upgradeLayup,nextDunk,DUNKS,countIn,comic,drawComic,sfx,swat,startShoot:startShot,blockMode,get box(){return box},run,actJump,get heat(){return heat},set heat(v){heat=v},get cold(){return cold},set cold(v){cold=v},isCold,cool,rel,startFinish,dive,divePoint,canDive,hoop,actBox,lastMove,actFollow,actStay,actSwitch,def0,pace,keepPace,get day(){return day},evenMat,casts,net,get dribbled(){return dribbled},get rot(){return rot},get post(){return post},actPost,get pump(){return pump},ST,aiDefense,game,ball,P,you,update,updateVisuals,render:()=>renderer.render(scene,camera),startGame,actShootDown,actShootUp,actPass,actMove,actFinish,actSprint,combo,clearLine,BUF,audioInit,actScreen,placeCheck,pass,prac,startPractice,ALL,hud:updateHUD,input,camera,scene,renderer,get yaw(){return yaw},set yaw(v){yaw=v}};
+window.__game={lockNote,LOCK,ballMesh,myBall,putBack,canPut,putAsk,oopOk,oopStart,oopSpot,lobTo,LOB,PUT,RISK,dunkScene,rimDist,finishDunk,POCKET,inPocket,twist,offBoard,BOARD,FOLLOW,skyMat,FORM,formAt,onForm,burn,BURN,armL,armR,drawPage,keepShot,reel,REEL,KINDS,reelNote,reelMark,reelOpen,reelPlay,reelStart,reelStep,reelStop,reelClose,reelClear,reelDraw,reelCut,reelWrite,reelPose,reelAt,filmStart,inkMat,skinHand,fpMat,FALLAWAY,STUFF,fadeShot,squeeze_:squeeze,PRESS,CONTEST,CUTSHOT,AIM,TIRED,handsOn,get pressK(){return pressK},closeOut,GAZE,PEN,penLow,WAY,lastStick,setWay,startScreen,printPage,fp,coming,shootDown,shootUp,TEMPO,taps,FLIGHT,CATCH,SCREEN,ONWARD,LIE,tripAt,GLIDE,GA,startGather,tapRange,giveBall,isoStep,postStart,SEE,greenZone,set daze(v){comic.dizT=v},side,screenMate,tease,dizzy,spent,get fakes(){return fakes},checking,hasBall,music,mixSound,get AC(){return AC},get OUT(){return OUT},plus,impact,keepShot,drawPage,endGame,scoreShot,inkMat,set sprintT(v){sprintT=v},cheer,hype,drv,get combo_(){return combo},unseen,blindRisk,actPass,upgrade:upgradeLayup,nextDunk,DUNKS,countIn,comic,drawComic,sfx,swat,startShoot:startShot,blockMode,get box(){return box},run,actJump,get heat(){return heat},set heat(v){heat=v},get cold(){return cold},set cold(v){cold=v},isCold,cool,rel,startFinish,dive,divePoint,canDive,hoop,actBox,lastMove,actFollow,actStay,actSwitch,def0,pace,keepPace,get day(){return day},evenMat,casts,net,get dribbled(){return dribbled},get rot(){return rot},get post(){return post},actPost,get pump(){return pump},ST,aiDefense,game,ball,P,you,update,updateVisuals,render:()=>renderer.render(scene,camera),startGame,actShootDown,actShootUp,actPass,actMove,actFinish,actSprint,combo,clearLine,BUF,audioInit,actScreen,placeCheck,pass,prac,startPractice,ALL,hud:updateHUD,input,camera,scene,renderer,get yaw(){return yaw},set yaw(v){yaw=v}};
 requestAnimationFrame(frame);
 }
 </script>
