@@ -1233,7 +1233,7 @@ function giveBall(p,why){
   else if(p.ready&&game.cleared&&!kick&&!p.hot&&!p.slamN&&game.phase==='play')catchRead(p);
   else if(kick||rot&&!human(p)&&p.team===game.offense&&nearestDef(p)[0]>1.5)p.hot=true;
   if(turnover||why==='reb'||why==='check'||game.mode==='solo')combo.all=0;
-  if(!human(p)){p.drib=0;p.hold0=.2}
+  if(!human(p)){p.drib=0;p.hold0=.2;p.pk=p.pocW=p.pocV=0}
   p.hs0=p.hs1=1;p.fst=true;   /* the first dribble comes out of the right hand */
   if(human(p)){ball.side=1;firstMove=true;lastMove.fl=false;input.turnT=0;input.turn=turnover?1.7:.55;pump=null;fakes=0;post=null;combo.n=combo.now=0;burst=null;ball.mv='';ball.drib=0;ball.from=ball.pos.clone();holdLive()}
   if(why!=='check')sfx.catch(vol(p.pos));
@@ -3313,8 +3313,8 @@ function holdBallAI(p,dt){
   if(p.cy){const c=p.cy;c.t+=dt;p.drib=0;if(c.t<c.T){glideBall(p,r,f,c.o,GLIDE.half+c.t,c.q);return}p.cy=null;p.hold0=.2;isoBeat(p);if(ball.holder!==p)return}
   if(p.dead||p.bk&&p.bk.dead){p.drib=0;p.hold0=0;ball.pos.lerp(tmp.set(p.pos.x+f.x*.3,1.12*p.scale,p.pos.z+f.z*.3),1-Math.exp(-dt*24));return}   /* held after the fake */
   if(p.fx&&(p.driving||p.iso||p.bk||sp>3)){p.fx='';p.hold0=.2}
-  if(p.pk>0&&(p.iso||p.bk||p.driving||p.fx||pocketFor(sp)<=0))p.pk=0;
-  const prev=p.drib||0,mk=dribOf(p),mid=.5;if(p.pk>0){p.pk-=dt;p.drib=0}else p.drib=(prev+dt*(p.iso&&p.iso.qk&&p.iso.q?TEMPO.ai:1)/(mk?MVT[mk]*(p.iso&&p.iso.last?TEMPO.run:1):sp>4?.42:.55))%1;
+  if(p.pk>0&&(p.iso||p.bk||p.driving||p.fx||pocketFor(sp)<=0))p.pk=0;pockStep(p,dt);
+  const prev=p.drib||0,mk=dribOf(p),mid=.5;if(p.pk>0){p.pk-=dt;p.drib=0}else p.drib=(prev+dt*(mk?1:1-.8*inPocket(p))*(p.iso&&p.iso.qk&&p.iso.q?TEMPO.ai:1)/(mk?MVT[mk]*(p.iso&&p.iso.last?TEMPO.run:1):sp>4?.42:.55))%1;
   if(prev<mid&&p.drib>=mid)p.dr=true;if(prev<mid&&p.drib>=mid)mk==='pound'?sfx.pound(vol(p.pos)*.8):sfx.dribble(vol(p.pos)*.8);
   /* every bounce either stays in the hand or, with a defender close, crosses to the other one */
   if(prev>p.drib){p.hs0=p.hs1;if(glides(p)&&!(p.iso.qk&&p.iso.q)){p.hold0=.2;if(p.iso.q||p.iso.w){stat('glide'+p.team);p.cy={t:0,o:p.hs1,k:p.iso.k,q:p.iso.k==='legs'?0:.38,T:p.iso.k==='hesi'?.36+rnd()*.2:.24+rnd()*.24};p.drib=0;glideBall(p,r,f,p.hs1,GLIDE.half,p.cy.q);return}}if(p.iso){isoBeat(p);if(ball.holder!==p)return}else if(!p.bk){const g=nearestDef(p)[0],was=p.fx;p.fx='';if(g<2.6&&rnd()<(sp<2?.42:.2)){p.hs1=-p.hs0;const f1=p.fst;p.fst=false;if(sp<1.6&&!p.driving){p.fx=f1?'cross':TURN[p.fl]||['legs','cross','back'][Math.floor(rnd()*3)];p.fl=p.fx;stat('fx_'+p.fx+p.team)}}if(p.fx||was)p.hold0=.14;if(!p.fx&&!p.driving){p.pk=p.pk0=pocketFor(sp);if(p.pk>0)p.drib=0}}}
@@ -3340,8 +3340,10 @@ function finishHand(kind,k,h){
 /* Your own dribble. Places are given from where you stand: x right, y height, z ahead. */
 const myBall={go:0,vx:0,vz:0,x:.32,w:.5,at:new V3(),n:0,seat:0,up:false,was:new V3(),v:new V3(),e:new V3(),ev:new V3(),t:-1};   /* e: the ball never turns on the spot. What speed it had runs out softly when a move, a hold or a shot begins */
 const press2=(u,c=.55)=>u<c?u*u/(c*(2-c)):(2*u-c)/(2-c);   /* the hand pushes for the first part, then the ball runs free */
-/* POCKET.t: how long it stays in the hand, in seconds of game time (.2 is a quarter of a real second). go: running faster than this there is no pocket */
-const POCKET={t:.2,go:[2.6,4.6],back:.1,side:.05,up:.03},pocketFor=v=>POCKET.t*(1-sm((v-POCKET.go[0])/(POCKET.go[1]-POCKET.go[0]))),inPocket=p=>p.pk>0?Math.sin(PI*clamp(1-p.pk/p.pk0,0,1))**2:0;
+/* POCKET.t: how long it stays in the hand, in seconds of game time (.36 is .46 of a real second). go: running faster than this there is no pocket. hand: how the hand lies at the end of its way, on the side of the ball.
+   rest: the part of the time after which it comes back over the top. w: how quickly the hand follows; it is a soft spring, so it never jumps, however early you go on with something else. p.pocW: 0 on top of the ball, 1 on its side */
+const POCKET={t:.36,go:[2.6,4.6],rest:.64,w:23,back:.12,side:.03,up:.03,tall:[-.1,.1],hand:[1.04,2.24,-.5,.82],via:[.92,.7,-.37,.86]},pocketFor=v=>POCKET.t*(1-sm((v-POCKET.go[0])/(POCKET.go[1]-POCKET.go[0]))),inPocket=p=>p.pocW||0;
+function pockStep(p,dt){const g=p.pk>0&&1-p.pk/p.pk0<POCKET.rest?1:0,w=POCKET.w,x=Math.exp(-w*dt),e=(p.pocW||0)-g,q=((p.pocV||0)+w*e)*dt;p.pocW=g+(e+q)*x;p.pocV=((p.pocV||0)-w*q)*x;if(!g&&p.pocW<.002&&Math.abs(p.pocV)<.02)p.pocW=p.pocV=0}
 const DROP=.15,MEET=.84;   /* the beats at which the hand lets go of the ball and takes it back */
 function dribAt(d,out){
   const o=ball.side,mv=ball.from?ball.mv:'',g=myBall.go,X=myBall.x,W=myBall.w,sn=Math.sin(yaw),cs=Math.cos(yaw),
@@ -3354,7 +3356,7 @@ function dribAt(d,out){
     else if(mv==='legs')arc(out,p0,put(dA,-o*(W+.02),y1-.24,.74),dF,s**1.3);                                     /* down past the knee */
     else if(mv==='back')arc(out,p0,put(dA,-o*(W+.6),y1-.12,.5),put(dB,-o*.2,.95,-.95),dF,s**1.45);                /* round the hip, gone behind you */
     else if(mv==='pound')out.lerpVectors(p0,dF,s**1.6);   /* all the arm behind it */
-    else{out.lerpVectors(p0,dF,press2(s));const e=mv?0:inPocket(you)*(1-s);if(e>0){out.x+=(cs*o*POCKET.side+sn*POCKET.back)*e;out.z+=(-sn*o*POCKET.side+cs*POCKET.back)*e;out.y+=POCKET.up*e}}}   /* the pocket: to the side and back to the hip */
+    else{out.lerpVectors(p0,dF,press2(s));const e=mv?0:inPocket(you)*(1-s);if(e>0){const up=camera.aspect<1,S=up?POCKET.tall[0]:POCKET.side,K=up?POCKET.tall[1]:POCKET.back;out.x+=(cs*o*S+sn*K)*e;out.z+=(-sn*o*S+cs*K)*e;out.y+=POCKET.up*e}}}   /* the pocket: to the side and back to the hip */
   else{const s=(d-.5)/.5,e=1-(1-s)*(1-s);
     if(ball.gl&&mv==='hesi'){const u=glideU((d-.5)*2*GLIDE.half+(you.cy?you.cy.t:0),GLIDE.float),R=myBall.r,z=myBall.rz;arc(out,dF,put(dA,o*(X+R*.12),.75,z+.32,.4),put(dB,o*R*.98,1,z+.12,.4),put(dP,o*R,EYE-(camera.aspect<1?.34:.2),z,.4),u)}   /* the float: the same side, slower, up to the shoulder */
     else if(ball.gl&&(mv==='cross'||mv==='legs')){const u=glideU((d-.5)*2*GLIDE.half+(you.cy?you.cy.t:0)),R=myBall.r,z=myBall.rz;arc(out,dF,put(dA,o*R*.45,.55,z+.3,.4),put(dB,o*R*.98,.82,z+.12,.4),put(dP,o*R,EYE-(camera.aspect<1?.42:.31),z,.4),u)}   /* one curve from the floor to the far end of the arm */
@@ -3374,24 +3376,25 @@ function holdBallYou(dt){
   view.sway=lerp(view.sway||0,view.lat,1-Math.exp(-dt*7));myBall.vx+=(you.vel.x-myBall.vx)*k;myBall.vz+=(you.vel.z-myBall.vz)*k;myBall.go+=(sm((sp-2.6)/3)-myBall.go)*(1-Math.exp(-dt*6));myBall.x=clamp(hw*.375,.28,.34);myBall.w=clamp(hw*.65,.36,.6);{const up=camera.aspect<1;myBall.rz=up?.92:.78;myBall.r=Math.min(1,hw*2*myBall.rz*(up?.6:.63))}   /* as far as the arm or the picture goes */
   const M=myBall,fresh=game.t-M.t>.12;M.t=game.t;
   if(ball.from&&!ball.from.l||you.ga&&!you.ga.l||pump&&!pump.l||you.shoot&&you.shoot.kind!=='dunk'&&!you.shoot.l0){if(!fresh)M.ev.copy(M.v).clampLength(0,6)}
-  if(fresh){M.e.set(0,0,0);M.ev.set(0,0,0)}
+  if(fresh){M.e.set(0,0,0);M.ev.set(0,0,0);you.pk=you.pocW=you.pocV=0}
   {const w=19,x=Math.exp(-w*dt);tmp.copy(M.ev).addScaledVector(M.e,w).multiplyScalar(dt);M.ev.addScaledVector(tmp,-w).multiplyScalar(x);M.e.add(tmp).multiplyScalar(x)}
   if(you.ga&&!you.ga.l)you.ga.l=M.at.clone().sub(M.e);
   if(ball.from&&!ball.from.l){ball.from.l=M.at.clone().sub(M.e);M.n++}
-  if(you.kick||you.shoot||you.ga||pump||post)you.cy=null;
+  if(you.kick||you.shoot||you.ga||pump||post){you.cy=null;you.pk=0}
   if(!you.kick&&!you.shoot&&!you.ga){
     if(pump){pump.t+=dt;pump.f+=dt;const y=pump.f<.42?lerp(-.36,.14,Math.sin(PI*pump.f/.42)):-.36;pump.y=lerp(pump.y,y,1-Math.exp(-dt*22));ball.drib=0}
     else{
-      const prev=ball.drib,mv=ball.from?ball.mv:'',cy=you.cy;
+      const prev=ball.drib,mv=ball.from?ball.mv:'',cy=you.cy;if(mv||taps.length||sprintT>0||pocketFor(sp)<=0)you.pk=0;
       if(cy){cy.t+=dt;cy.r=gliding()?0:(cy.r||0)+dt;if(cy.r>GLIDE.back||sprintT>0||cy.t>GLIDE.max){you.cy=null;letDown()}}
-      else if(you.pk>0&&!mv&&prev<.02&&!taps.length&&sprintT<=0&&pocketFor(sp)>0){you.pk-=dt;ball.drib=0}   /* cradled in the hand */
+      else if(you.pk>0){you.pk-=dt;ball.drib=0}   /* cradled in the hand */
       else if(burst&&mv==='hesi'&&prev<.04&&!taps.length)M.up=true;   /* it hangs at the eyes */
-      else{if(M.up){M.up=false;if(mv==='hesi'&&prev<.04){ball.from.l.copy(M.at).sub(M.e);M.ev.copy(M.v)}}{const b=(mv==='cross'||mv==='legs'||mv&&ball.gl?.36:mv==='pound'?.3:mv==='back'?.44:sp>5?.4:.52)*(mv&&combo.n>1?TEMPO.run:1);ball.hur=lerp(ball.hur||1,hurry(b),1-Math.exp(-dt*45));ball.drib+=dt*ball.hur/b}}
+      else{if(M.up){M.up=false;if(mv==='hesi'&&prev<.04){ball.from.l.copy(M.at).sub(M.e);M.ev.copy(M.v)}}{const b=(mv==='cross'||mv==='legs'||mv&&ball.gl?.36:mv==='pound'?.3:mv==='back'?.44:sp>5?.4:.52)*(mv&&combo.n>1?TEMPO.run:1);ball.hur=lerp(ball.hur||1,hurry(b),1-Math.exp(-dt*45));ball.drib+=dt*ball.hur/b*(mv?1:1-.8*inPocket(you))}}
       if(prev<.5&&ball.drib>=.5){dribbled=true;if(mv==='pound')slamDown();else{sfx.dribble(.9);buzz(6)}}
       if(ball.drib>=1&&ball.gl&&ball.mv&&ball.from&&!spent()){ball.drib=.9999;if(gliding())you.cy={t:0,o:ball.side};else letDown();stat(you.cy?'glide':'noglide')}
       else if(ball.drib>=1){ball.drib-=1;ball.from=null;ball.mv='';ball.gl=false;you.pk=you.pk0=pocketFor(sp);if(you.pk>0&&!taps.length)ball.drib=0;if(spent()){sprintT=0;holdLive();dribbled=true;pop('DRIBBLE IS DEAD','Shoot or pass',"#ff8a7a")}}
     }
   }
+  pockStep(you,dt);
   if(fresh)M.v.set(0,0,0);else M.was.copy(M.at);seatBall();M.seat=fresh?1:2;
 }
 /* out of the hang the ball drops from where it is */
@@ -3562,7 +3565,7 @@ function updateBall(dt){
   }
   if(ball.holder&&!checking()){const p=ball.holder,a=p.you?yaw:p.face;
     if(p.shoot||p.held||p.fk>0||p.ga||p.dead||p.bk&&p.bk.dead||p.you&&(pump||you.kick))showFront(p,1-Math.exp(-dt*(p.shoot?18:10)));
-    else{tmp.set(Math.cos(a),0,-Math.sin(a));squareUp(tmp,1-Math.exp(-dt*10));if(!p.cy)ballMesh.rotateOnWorldAxis(tmp,dt*(p.you?-8:-6))}}   /* on the dribble it rolls forward */
+    else{tmp.set(Math.cos(a),0,-Math.sin(a));squareUp(tmp,1-Math.exp(-dt*10));if(!p.cy)ballMesh.rotateOnWorldAxis(tmp,dt*(p.you?-8:-6)*(1-inPocket(p)))}}   /* on the dribble it rolls forward */
   ballMesh.quaternion.normalize();
   ball.glide.multiplyScalar(ball.holder?0:Math.exp(-dt*(ball.shot?13:22)));ballMesh.position.copy(ball.pos).add(ball.glide);offBoard(ballMesh.position);{const k=clamp(1-(ball.pos.y-BR)/.05,0,1)*clamp((ball.holder?5:Math.abs(ball.vel.y))/6,0,1)*.1;ballMesh.scale.setScalar(1);if(k>.01){ballMesh.position.y-=BR*k*.6}}
 }
@@ -3725,7 +3728,7 @@ function posePlayer(p,dt){
     else if(hasB&&(p.fk>0||two)){k=30;const u=fb?fb.up:.5;t.copy(atBall(right?0:.12,right?-.05:0,right?-.1:0));fb?right?pole.set(lerp(-.2,-.06,u),-1,lerp(-.45,1.1,u)):pole.set(.7,-1,lerp(-.4,.8,u)):pole.set(sgn*.35,-1,.35);flex=-.6}
     else if(hasB){
       if(gl&&on){k=30;t.copy(atBall(sgn*.1,.085,-.02));pole.set(sgn*.5,-.2,-1);flex=.1}   /* the hand on the outside of the ball, the arm long */
-      else if(on){k=30;t.copy(atBall(0,.15,0));t.y=Math.max(t.y,.1);pole.set(sgn*.6,-.1,-1);flex=.35+.35*drb}
+      else if(on){k=30;const e=p.you?0:inPocket(p)*1.5;t.copy(atBall(sgn*.15*Math.sin(e),.15*Math.cos(e),-.03*e));t.y=Math.max(t.y,.1);pole.set(sgn*.6,-.1,-1);flex=.35+.35*drb}
       else{const g=clamp((2.4-nearestDef(p)[0])/1.2,0,1);t.set(sgn*lerp(.3,.34,g),lerp(.34,.5,g),lerp(.24,.4,g));pole.set(sgn,-.3,-.2);flex=lerp(.1,-.4,g)}
     }
     if(jb)k=20+75*jb.near;else if(k>=26&&!l.on&&l.cur.distanceTo(t)>.12)k=20;l.on=k>=26;   /* reach for the ball first, then stay on it */
@@ -3767,6 +3770,7 @@ function updateVisuals(dt){softOn(dt);try{drawState(dt)}finally{softOff()}}
 /* A hand on the ball. A pose is [out, tilt, down, back]: out turns the back of the hand to its own side, tilt rolls it from on top of the ball (0) to behind it, toward your eyes (1.6), to under it (3);
    down and back say where the wrist is. */
 const DRIB=[.16,.55,-.25,.9],PUSH=[.14,.3,-.05,.95],WAIT=[.2,.42,-.2,.9],TAKE=[.22,.72,-.35,.85],SHOT=[.22,2.2,-.95,.3],GUIDE=[1.12,1.25,-.8,.5],LIFT=[.1,2.5,-.6,.7],HESI=[.4,1,-.6,.7],SIDES=[1.05,1.5,-.6,.65],REST=[.3,.95,-.8,.6],BESIDE=[1.04,1.62,-1,.22],ROLL=[.62,1.05,-1,.5],CARRY=[.82,.62,-.42,.82];
+const pockHand=(q,w)=>q.map((v,i)=>v*(1-w)*(1-w)+2*w*(1-w)*POCKET.via[i]+w*w*POCKET.hand[i]);
 const mixP=(a,b,k)=>a.map((v,i)=>lerp(v,b[i],k));
 const newHand=h=>({h,p:new V3(),n:new V3(),d:new V3(),key:''}),myL=newHand(-1),myR=newHand(1),hU=new V3(),hB=new V3(),hC=new V3(),hZ=new V3();
 function poseMine(H,q){const c=Math.cos(q[0]);H.n.set(H.h*Math.sin(q[0]),c*Math.cos(q[1]),c*Math.sin(q[1]));H.d.set(H.h*.14,q[2],q[3]);return H}
@@ -3790,7 +3794,7 @@ function dribHands(){
   const back=q=>g>.01?[q[0],q[1]+.3*g,q[2],q[3]]:q;   /* on a drive the hand pushes from behind */
   if(!mv||mv==='hesi'||mv==='pound'){
     const fl=!!mv&&ball.gl,q0=mv==='hesi'&&!fl?HESI:back(DRIB),P=back(PUSH),T=back(TAKE);
-    if(d<=DROP)gripBall(A,b,mixP(mixP(q0,CARRY,mv?0:inPocket(you)*.8),P,sm(d/DROP)));
+    if(d<=DROP)gripBall(A,b,mixP(mv?q0:pockHand(q0,inPocket(you)),P,sm(d/DROP)));
     else if(d>=MEET)gripBall(A,b,fl?mixP(T,CARRY,sm(((d-MEET)*2*GLIDE.half+(you.cy?you.cy.t:0))/.28)):mixP(T,back(DRIB),sm((d-MEET)/(1-MEET))));
     else{const u=(d-DROP)/(MEET-DROP),W=back(WAIT);letGo(A,DROP,d,P,mA);takeIn(A,MEET,d,T,mB);A.p.lerpVectors(mA,mB,sm(u));A.p.y+=.03*Math.sin(PI*u);poseMine(A,u<.4?mixP(P,W,sm(u/.4)):mixP(W,T,sm((u-.4)/.6)))}
     restAt(-o,F.p);poseMine(F,REST);return}
@@ -3836,14 +3840,14 @@ function bothHands(key,qL,qR){const l=camera.worldToLocal(hU.copy(ball.pos));myL
 /* The hand moves with its place on the ball at once. When it takes on something new, the way and the speed it still has run out softly. */
 function holdArm(arm,H,dt){
   const h=Math.max(dt,.001),w=21,x=Math.exp(-w*h);
-  if(arm.key!==H.key){arm.sp.copy(arm.key?arm.sp:arm.v).clampLength(0,5);arm.key=H.key;arm.cur.addScaledVector(arm.sp,h);arm.e.subVectors(arm.cur,H.p);arm.fresh=true}
-  else{
+  if(arm.key!==H.key){arm.sp.copy(arm.key?arm.sp:arm.v).clampLength(0,5);arm.key=H.key;arm.cur.addScaledVector(arm.sp,h);arm.e.subVectors(arm.cur,H.p);arm.fresh=true;arm.kt=0}
+  else{arm.kt=(arm.kt||0)+h;
     if(arm.fresh){arm.fresh=false;arm.ev.copy(arm.sp).addScaledVector(px.subVectors(H.p,arm.last),-1/h).clampLength(0,6)}
     px.copy(arm.ev).addScaledVector(arm.e,w).multiplyScalar(h);arm.ev.addScaledVector(px,-w).multiplyScalar(x);arm.e.add(px).multiplyScalar(x);
     px.copy(arm.cur);arm.cur.addVectors(H.p,arm.e);arm.sp.subVectors(arm.cur,px).divideScalar(h)}
   arm.last.copy(H.p);arm.v.copy(arm.sp).clampLength(0,2.5);arm.w.multiplyScalar(Math.exp(-dt*12));arm.wv.set(0,0,0);
   py.copy(H.n).normalize();pz.copy(H.d).addScaledVector(py,-H.d.dot(py)).normalize();px.crossVectors(py,pz);pm.makeBasis(px,py,pz);pq.setFromRotationMatrix(pm);
-  arm.q.slerp(pq,1-Math.exp(-dt*20));arm.hand.quaternion.copy(arm.q);arm.hand.position.copy(arm.cur);
+  arm.q.slerp(pq,1-Math.exp(-dt*(H.key[0]==='d'&&you.pocW>0?50:20)*lerp(.3,1,sm(arm.kt/.08))));arm.hand.quaternion.copy(arm.q);arm.hand.position.copy(arm.cur);
 }
 function drawState(dt){
   updateSides();
@@ -4579,7 +4583,7 @@ function frame(now){
   drawComic(Math.min(.05,raw/1000),dt);
   reelNote(dt/SPEED);
 }
-window.__game={putBack,canPut,putAsk,oopOk,oopStart,oopSpot,lobTo,LOB,PUT,RISK,dunkScene,rimDist,finishDunk,POCKET,inPocket,twist,offBoard,BOARD,FOLLOW,skyMat,FORM,formAt,onForm,burn,BURN,armL,armR,drawPage,keepShot,reel,REEL,KINDS,reelNote,reelMark,reelOpen,reelPlay,reelStart,reelStep,reelStop,reelClose,reelClear,reelDraw,reelCut,reelWrite,reelPose,reelAt,filmStart,inkMat,skinHand,fpMat,FALLAWAY,STUFF,fadeShot,squeeze_:squeeze,PRESS,CONTEST,CUTSHOT,AIM,TIRED,handsOn,get pressK(){return pressK},closeOut,GAZE,PEN,penLow,WAY,lastStick,setWay,startScreen,printPage,fp,coming,shootDown,shootUp,TEMPO,taps,FLIGHT,CATCH,SCREEN,ONWARD,LIE,tripAt,GLIDE,GA,startGather,tapRange,giveBall,isoStep,postStart,SEE,greenZone,set daze(v){comic.dizT=v},side,screenMate,tease,dizzy,spent,get fakes(){return fakes},checking,hasBall,music,mixSound,get AC(){return AC},get OUT(){return OUT},plus,impact,keepShot,drawPage,endGame,scoreShot,inkMat,set sprintT(v){sprintT=v},cheer,hype,drv,get combo_(){return combo},unseen,blindRisk,actPass,upgrade:upgradeLayup,nextDunk,DUNKS,countIn,comic,drawComic,sfx,swat,startShoot:startShot,blockMode,get box(){return box},run,actJump,get heat(){return heat},set heat(v){heat=v},get cold(){return cold},set cold(v){cold=v},isCold,cool,rel,startFinish,dive,divePoint,canDive,hoop,actBox,lastMove,actFollow,actStay,actSwitch,def0,pace,keepPace,get day(){return day},evenMat,casts,net,get dribbled(){return dribbled},get rot(){return rot},get post(){return post},actPost,get pump(){return pump},ST,aiDefense,game,ball,P,you,update,updateVisuals,render:()=>renderer.render(scene,camera),startGame,actShootDown,actShootUp,actPass,actMove,actFinish,actSprint,combo,clearLine,BUF,audioInit,actScreen,placeCheck,pass,prac,startPractice,ALL,hud:updateHUD,input,camera,scene,renderer,get yaw(){return yaw},set yaw(v){yaw=v}};
+window.__game={ballMesh,myBall,putBack,canPut,putAsk,oopOk,oopStart,oopSpot,lobTo,LOB,PUT,RISK,dunkScene,rimDist,finishDunk,POCKET,inPocket,twist,offBoard,BOARD,FOLLOW,skyMat,FORM,formAt,onForm,burn,BURN,armL,armR,drawPage,keepShot,reel,REEL,KINDS,reelNote,reelMark,reelOpen,reelPlay,reelStart,reelStep,reelStop,reelClose,reelClear,reelDraw,reelCut,reelWrite,reelPose,reelAt,filmStart,inkMat,skinHand,fpMat,FALLAWAY,STUFF,fadeShot,squeeze_:squeeze,PRESS,CONTEST,CUTSHOT,AIM,TIRED,handsOn,get pressK(){return pressK},closeOut,GAZE,PEN,penLow,WAY,lastStick,setWay,startScreen,printPage,fp,coming,shootDown,shootUp,TEMPO,taps,FLIGHT,CATCH,SCREEN,ONWARD,LIE,tripAt,GLIDE,GA,startGather,tapRange,giveBall,isoStep,postStart,SEE,greenZone,set daze(v){comic.dizT=v},side,screenMate,tease,dizzy,spent,get fakes(){return fakes},checking,hasBall,music,mixSound,get AC(){return AC},get OUT(){return OUT},plus,impact,keepShot,drawPage,endGame,scoreShot,inkMat,set sprintT(v){sprintT=v},cheer,hype,drv,get combo_(){return combo},unseen,blindRisk,actPass,upgrade:upgradeLayup,nextDunk,DUNKS,countIn,comic,drawComic,sfx,swat,startShoot:startShot,blockMode,get box(){return box},run,actJump,get heat(){return heat},set heat(v){heat=v},get cold(){return cold},set cold(v){cold=v},isCold,cool,rel,startFinish,dive,divePoint,canDive,hoop,actBox,lastMove,actFollow,actStay,actSwitch,def0,pace,keepPace,get day(){return day},evenMat,casts,net,get dribbled(){return dribbled},get rot(){return rot},get post(){return post},actPost,get pump(){return pump},ST,aiDefense,game,ball,P,you,update,updateVisuals,render:()=>renderer.render(scene,camera),startGame,actShootDown,actShootUp,actPass,actMove,actFinish,actSprint,combo,clearLine,BUF,audioInit,actScreen,placeCheck,pass,prac,startPractice,ALL,hud:updateHUD,input,camera,scene,renderer,get yaw(){return yaw},set yaw(v){yaw=v}};
 requestAnimationFrame(frame);
 }
 </script>
