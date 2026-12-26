@@ -1208,7 +1208,9 @@ function endDuel(p,why){
   pop(why==='steal'||why==='over'?'STOLEN!':'STOPPED!',why==='over'?'Too many dribbles':why==='reb'?'Defensive rebound':'',"#ff8a7a");if(why==='steal'||why==='over')thanks(p);updateScore();dead(1.2,0);
 }
 /* your line for this game, and the run of wins: every win brings a slightly better opponent */
-const newBox=()=>({pts:0,ast:0,reb:0,stl:0,blk:0,fgm:0,fga:0,ank:0});
+const newBox=()=>({pts:0,ast:0,reb:0,stl:0,blk:0,fgm:0,fga:0,ank:0,ch:[]});   /* ch: where you shot from, [x, z, 1 if it went in], one for each of fga */
+/* a layup or a dunk counts half way between the start of it and where he let go, or all of them would lie on one spot under the rim */
+function shotAt(p){const h=p.shoot,k=h&&h.kind!=='jump'&&h.x0!==undefined?.5:0,q=[+lerp(p.pos.x,k?h.x0:0,k).toFixed(2),+lerp(p.pos.z,k?h.z0:0,k).toFixed(2),0];box.ch.push(q);return q}
 let box=newBox();const run={wins:0,best:0};
 try{const r=JSON.parse(localStorage.getItem('pickup-run')||'null');if(r){run.wins=r.wins|0;run.best=r.best|0}}catch(e){}
 const level=()=>game.mode==='match'?Math.min(run.wins,6):0;
@@ -1403,7 +1405,7 @@ function knock(p,sec){p.trip=p.fly=p.flop=0;p.lp=0;p.rec=0;p.stun=sec;p.fallT=se
 function newShot(p,kind,tag){
   ball.holder=null;ball.pass=null;ball.lastTeam=p.team;ball.ignore=p;ball.swat=null;ball.ignoreT=.45;ball.inNet=false;ball.made=false;ball.lastKind='shot';
   ball.shot={team:p.team,pts:isOut(p.pos.x,p.pos.z)?2:1,cleared:game.cleared,by:p,age:0,rim:false,board:false,scored:false,kind,tag,late:game.mode==='match'&&game.phase!=='play'};if(ball.shot.pts===2)ball.shot.ft=Math.round(feet(p.pos.x,p.pos.z));
-  shotOver();mine=ball.shot;if(p.you&&game.cleared&&!ball.shot.late)box.fga++;
+  shotOver();mine=ball.shot;if(p.you&&game.cleared&&!ball.shot.late){box.fga++;ball.shot.ch=shotAt(p)}
   ball.shot.from=p.gotFrom&&p.holdT<4&&p.gotFrom.team===p.team?p.gotFrom:null;p.shoot=null;p.follow=.5;p.jf=p.lf=0;tryShot(p);if(kind!=='dunk')sfx.shoot(vol(p.pos));
 }
 function tryShot(p){if(game.mode==='match'||!p.you)return;prac.att++;prac.pend=true;updateScore()}
@@ -1877,11 +1879,11 @@ function deflect(q,good){
 function swat(p,q,good){
   q.lp=q.rec=0;   /* got it: no wait */
   const mid=p.shoot&&p.shoot.kind==='jump';if(p.shoot&&!mid&&p.shoot.kind){p.flop=p.shoot.kind==='dunk'?2:1;carry(p,.6)}
-  tryShot(p);if(mid)fallAfter(p,p.shoot);
+  tryShot(p);if(p.you){box.fga++;shotAt(p)}if(mid)fallAfter(p,p.shoot);
   ball.holder=null;ball.shot=null;ball.pass=null;ball.lastKind='block';ball.lastTeam=q.team;ball.ignore=p;ball.swat=null;ball.ignoreT=.6;p.shoot=null;
   if(mid)ball.pos.set(lerp(p.pos.x,q.pos.x,.35),2.65,lerp(p.pos.z,q.pos.z,.35));else ball.pos.set(lerp(p.pos.x,RIM.x,.4),2.9,lerp(p.pos.z,RIM.z,.4)+.15);
   clearOfRim(ball.pos,.8);deflect(q,good);
-  if(q.you)box.blk++;if(p.you)box.fga++;didBad(p,'block');didWell(q,'blk');
+  if(q.you)box.blk++;didBad(p,'block');didWell(q,'blk');
   stat('blk'+q.team);pop(q.team===0?'BLOCK!':'BLOCKED!','',q.team===0?'#38e07b':'#ff8a7a');sfx.block(vol(q.pos));if(q.you||p.you)buzz(40);
 }
 /* kiss the ball off the board, then drop it through (or near) T */
@@ -3509,7 +3511,7 @@ function scoreShot(){
   if(game.mode!=='match'){prac.mk++;prac.streak++;prac.pend=false;pop(sh.tag||'BUCKET!',prac.streak>1?prac.streak+' in a row':'',"#ffd23f");buzz([20,40,20])}
   else if(sh.late){pop('NO BASKET','Shot after the buzzer',"#ff8a7a");stat('late'+sh.team)}
   else if(!sh.cleared){pop('NO BASKET','The ball was not cleared',"#ff8a7a");sfx.bad()}
-  else{game.score[sh.team]+=sh.pts;if(sh.by.you){box.pts+=sh.pts;box.fgm++}else if(sh.from===you&&sh.team===0)box.ast++;stat('mk'+sh.team+(sh.pts===2?'3':'2'));reelScore(sh);
+  else{game.score[sh.team]+=sh.pts;if(sh.by.you){box.pts+=sh.pts;box.fgm++;if(sh.ch)sh.ch[2]=1}else if(sh.from===you&&sh.team===0)box.ast++;stat('mk'+sh.team+(sh.pts===2?'3':'2'));reelScore(sh);
     const mine=sh.team===0;
     pop((sh.tag||(mine?'BUCKET!':'OPPONENT SCORES'))+' +'+sh.pts,sh.by.you?'Your bucket':sh.from===you?'Your assist':'',mine?'#ffd23f':'#ff8a7a');
     if(sh.by.you)buzz([20,40,20]);
@@ -4603,7 +4605,7 @@ function reelOpen(){
     if(c){reelDraw(c,reelBest(c));b.firstElementChild.getContext('2d').drawImage(canvas,0,0,360,360);b.setAttribute('aria-label','Play '+name);press(b,()=>reelPlay(c),true)}else b.disabled=true;T.append(b)}
 }
 function reelPlay(c){
-  audioInit();const v=$('show').firstElementChild;v.width=1920;v.height=1080;const g=reel.g=v.getContext('2d',{alpha:false});reel.W=1920;reel.H=1080;reel.S=1080/390;reel.ink=reelDots(g,'#2a1650','#3a2168',reel.S);reel.sun=reelDots(g,'#ffd23f','#f5b81e',reel.S*1.2);
+  audioInit();const v=$('show').firstElementChild;v.width=1920;v.height=1080;const g=reel.g=v.getContext('2d',{alpha:false});reel.W=1920;reel.H=1080;reel.S=1080/390;reel.ink=reelDots(g,'#2a1650','#3a2168',reel.S);reel.sun=reelDots(g,'#ffd23f','#f5b81e',reel.S*1.2);reel.map=reelMap(reel.S);
   $('gal').hidden=true;$('show').hidden=false;reel.now=c;reel.want=false;reel.sum=reel.n=0;reelFull();reelStart();if(!(c.film&&c.film.blob))c.film=filmStart(v);reelLabel()}
 function reelStart(){Object.assign(reel,{j:0,u:reel.now.from,out:0,end:0,hold:0,words:[],hit:null});reelStep(0)}
 function reelStep(dt){
@@ -4613,15 +4615,25 @@ function reelStep(dt){
     const u0=reel.u;if(reel.hold>0)reel.hold-=dt;else{reel.u+=dt;reel.hit=null}
     for(const e of c.ev)if(e.t>=u0&&e.t<reel.u){if(e.k==='snd')sound(e.name,e.v,e.rate,e.pan);else if(e.k==='hit'){reel.hold=e.sec;reel.hit=e}else reel.words.push({e,t:0,r:(Math.random()*24-12)*PI/180})}
     reelDraw(c,Math.min(reel.u,c.to));g.drawImage(canvas,0,0,W,H);
-    for(const w of reel.words){w.t+=dt;const e=w.e,k=S*1.12*(w.t<.08?1.5-.5*w.t/.08:1),n=e.text.length>9?31:e.text.length>8?37:44;g.save();g.translate(clamp(e.x,.16,.84)*W,clamp(e.y,.24,.62)*H);g.scale(k,k);g.fillStyle=e.burst;g.strokeStyle=INK;g.lineWidth=4;g.lineJoin='round';g.fill(BURST);g.stroke(BURST);inkText(g,e.text,0,2,n,'#fffdf2',9,'center',w.r);if(e.ft){g.font='27px Bangers,Anton,Impact,sans-serif';const a=g.measureText(e.ft).width/2+13;g.beginPath();g.moveTo(-a+2,27);g.lineTo(a+2,27);g.lineTo(a-2,58);g.lineTo(-a-2,58);g.closePath();g.fillStyle=INK;g.fill();inkText(g,e.ft,0,43.5,27,e.burst,0,'center')}g.restore()}
+    for(const w of reel.words){w.t+=dt;const e=w.e,k=S*1.12*(w.t<.08?1.5-.5*w.t/.08:1),n=e.text.length>9?31:e.text.length>8?37:44;g.save();g.translate(clamp(e.x,e.y<.5?.36:.16,.84)*W,clamp(e.y,.24,.62)*H);g.scale(k,k);g.fillStyle=e.burst;g.strokeStyle=INK;g.lineWidth=4;g.lineJoin='round';g.fill(BURST);g.stroke(BURST);inkText(g,e.text,0,2,n,'#fffdf2',9,'center',w.r);if(e.ft){g.font='27px Bangers,Anton,Impact,sans-serif';const a=g.measureText(e.ft).width/2+13;g.beginPath();g.moveTo(-a+2,27);g.lineTo(a+2,27);g.lineTo(a-2,58);g.lineTo(-a-2,58);g.closePath();g.fillStyle=INK;g.fill();inkText(g,e.ft,0,43.5,27,e.burst,0,'center')}g.restore()}
     reel.words=reel.words.filter(w=>w.t<(w.e.ft||/ FT$/.test(w.e.text)?FT.sec:.9));
-    reelCaption(g,c,reel.out);const left=c.to-reel.u;if(left<REEL.wipe)reelWipe(g,1-left/REEL.wipe,0);else if(reel.out<REEL.wipe)reelWipe(g,1,reel.out/REEL.wipe)}
+    reelCaption(g,c,reel.out);g.drawImage(reel.map,MAP.x*S,MAP.y*S);const left=c.to-reel.u;if(left<REEL.wipe)reelWipe(g,1-left/REEL.wipe,0);else if(reel.out<REEL.wipe)reelWipe(g,1,reel.out/REEL.wipe)}
   else{reel.end+=dt;reelCard(g,Math.min(1,reel.end/.16));if(reel.end<REEL.wipe)reelWipe(g,1,reel.end/REEL.wipe);
     if(reel.end>=REEL.card){const f=c.film;if(f&&!f.over&&!f.full){f.full=true;try{f.r.stop()}catch(e){}setTimeout(f.ready,4000)}reelStart()}}   /* the film is complete; on the screen it starts again */
   if(reel.want)reelLabel()}
-/* a box as in a comic: which play it was, and the score after it */
+/* the small map: half a court with the rim at the top, O where a shot of yours went in, X where it did not. Drawn once, w wide (in points of a phone) */
+const MAP={w:104,x:16,y:18,mark:3.1};
+function reelMap(S){
+  const w=MAP.w,m=5,k=(w-2*m)/15,h=14*k+2*m,[c,g]=cvs(Math.round(w*S),Math.round(h*S)),X=x=>(x+7.5)*k+m,Z=z=>z*k+m;g.scale(S,S);
+  g.fillStyle='rgba(14,14,34,.8)';g.beginPath();const r=6;g.moveTo(r,0);g.arcTo(w,0,w,h,r);g.arcTo(w,h,0,h,r);g.arcTo(0,h,0,0,r);g.arcTo(0,0,w,0,r);g.fill();
+  g.lineJoin=g.lineCap='round';g.strokeStyle='rgba(255,247,224,.62)';g.fillStyle='rgba(255,247,224,.1)';g.lineWidth=1;g.strokeRect(X(-7.5),Z(0),15*k,14*k);g.fillRect(X(-2.45),Z(0),4.9*k,5.8*k);g.strokeRect(X(-2.45),Z(0),4.9*k,5.8*k);
+  g.beginPath();g.arc(X(0),Z(5.8),1.8*k,0,PI);g.stroke();g.beginPath();g.moveTo(X(-6.6),Z(0));g.lineTo(X(-6.6),Z(2.99));g.arc(X(0),Z(RIM.z),6.75*k,Math.atan2(1.415,-6.6),Math.atan2(1.415,6.6),true);g.lineTo(X(6.6),Z(0));g.stroke();
+  g.lineWidth=1.6;g.beginPath();g.moveTo(X(-.9),Z(BZ));g.lineTo(X(.9),Z(BZ));g.stroke();
+  const e=MAP.mark;for(const made of [0,1])for(const q of box.ch)if(q[2]===made){const x=clamp(X(q[0]),m+1,w-m-1),y=clamp(Z(q[1]),m+1,h-m-1);g.beginPath();if(made)g.arc(x,y,e,0,2*PI);else{const d=e*.86;g.moveTo(x-d,y-d);g.lineTo(x+d,y+d);g.moveTo(x+d,y-d);g.lineTo(x-d,y+d)}g.lineWidth=1.9;g.strokeStyle=made?'#ffd23f':'#ff5f73';g.stroke()}
+  return c}
+/* a box as in a comic: which play it was, and the score after it. It stands to the right of the map */
 function reelCaption(g,c,t){
-  const S=reel.S,k=sm(t/.18-.6)*(1-sm((t-2.3)/.2));if(k<=0)return;const n=34*S,x=16*S-(1-k)*300*S,y=18*S,h=46*S;
+  const S=reel.S,k=sm(t/.18-.6)*(1-sm((t-2.3)/.2));if(k<=0)return;const n=34*S,x=(MAP.x+MAP.w+12)*S-(1-k)*420*S,y=18*S,h=46*S;
   g.font=`${n}px Bangers,Anton,Impact,sans-serif`;const w=g.measureText(c.title).width+30*S,box=(x,y,w,h,f)=>{g.beginPath();g.moveTo(x+6*S,y);g.lineTo(x+w,y);g.lineTo(x+w-6*S,y+h);g.lineTo(x,y+h);g.closePath();g.fillStyle=f;g.fill()};
   box(x+4*S,y+5*S,w,h,INK);box(x,y,w,h,'#fffdf2');g.lineWidth=3*S;g.strokeStyle=INK;g.stroke();inkText(g,c.title,x+15*S,y+h*.53,n,INK,0);
   const m=22*S,q=`TEAM ${c.score[0]} - ${c.score[1]} OPP`,y2=y+h-2*S;g.font=`${m}px Bangers,Anton,Impact,sans-serif`;const w2=g.measureText(q).width+22*S;box(x+16*S,y2,w2,30*S,'#ffd23f');g.stroke();inkText(g,q,x+27*S,y2+16*S,m,INK,0)}
@@ -4652,7 +4664,7 @@ async function reelSave(late){
   const kind=f.blob.type.includes('webm')?'webm':'mp4';if(!await handOver(f.blob,`pov-basketball-game-${c.k}.${kind}`,matchMedia('(pointer:coarse)').matches,late)&&reel.now===c)b.classList.add('now')}   /* the phone wants a fresh tap for its share sheet */
 function reelStop(){
   const c=reel.now,f=c&&c.film;reel.now=null;reel.want=false;$('reelSave').classList.remove('now');if(f&&!f.blob){f.bad=true;c.film=null;try{if(f.r.state!=='inactive')f.r.stop()}catch(e){}f.ready()}
-  const v=$('show').firstElementChild;v.width=v.height=0;reel.g=reel.ink=reel.sun=null;$('show').hidden=true;$('gal').hidden=false}
+  const v=$('show').firstElementChild;v.width=v.height=0;reel.g=reel.ink=reel.sun=reel.map=null;$('show').hidden=true;$('gal').hidden=false}
 function reelClose(){
   if(!reel.on)return;if(reel.now)reelStop();const w=reel.was;reelPose(w.d,w.d,0);ALL.forEach((p,i)=>[p.pos.x,p.pos.z]=w.pos[i]);reel.on=false;reel.was=reel.hit=null;daze=0;$('reel').className='off';$('tiles').textContent='';resize()}
 /* the share sheet of the phone, or a plain download */
@@ -4687,7 +4699,7 @@ function keepPace(ms){
 }
 {let l=0;try{l=+localStorage.getItem('pickup-lvl')||0}catch(e){}if(l>1)setLevel(Math.min(l,LEVELS.length)-1)}   /* a phone that needed less sharpness last time starts one step above it */
 /* TAP CHECK: five taps on the title in the lobby. A ring where the game reads the finger, a frame round what it hit, and what the phone says about its screen: one screenshot tells why a tap goes beside */
-const VER='v140';
+const VER='v141';
 {const T=[];let e=null;const h=document.querySelector('#menu h1'),I=n=>Math.round(n*10)/10,say=()=>{const v=window.visualViewport,c=getComputedStyle(document.documentElement),b=canvas.getBoundingClientRect(),H=SCR.HOME;
     e.lastChild.textContent=`${VER} ${SCR.lay}${SCR.on?' turned':''} x${I(SCR.k*100)/100}  angle ${screen.orientation?screen.orientation.angle:window.orientation}  ${navigator.standalone?'app':'browser'}\nwindow ${innerWidth}x${innerHeight}  page ${document.documentElement.clientWidth}x${document.documentElement.clientHeight}  screen ${screen.width}x${screen.height}\nview ${v?[v.width,v.height,v.offsetLeft,v.offsetTop,v.scale].map(I).join(' '):'-'}  scroll ${I(scrollX)} ${I(scrollY)}\npicture ${[b.left,b.top,b.right,b.bottom].map(I).join(' ')}\nshift put back ${H.back}x, last ${I(H.last)}${H.tries>=H.max?' STUCK':''}\n`+T.join('\n')};
   const see=ev=>{const m=e.firstChild,f=m.nextSibling,q=ev.target.closest&&ev.target.closest('button,a')||ev.target,r=SCR.rect(q);m.style.left=SCR.x(ev)+'px';m.style.top=SCR.y(ev)+'px';f.style.cssText=q.matches&&q.matches('button,a')?`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`:'display:none';T.unshift(`tap ${I(ev.clientX)} ${I(ev.clientY)} hit ${q.id||q.tagName}`);T.length=Math.min(T.length,3);say()};
@@ -4713,7 +4725,7 @@ function frame(now){
   drawComic(Math.min(.05,raw/1000),dt);
   reelNote(dt/SPEED);
 }
-window.__game={get dazeNow(){return daze},feet,FT,newShot_:newShot,scoreShot_:scoreShot,lockNote,LOCK,ballMesh,myBall,putBack,canPut,putAsk,oopOk,oopStart,oopSpot,lobTo,LOB,PUT,RISK,dunkScene,rimDist,finishDunk,POCKET,inPocket,twist,offBoard,BOARD,FOLLOW,skyMat,FORM,formAt,onForm,burn,BURN,armL,armR,drawPage,keepShot,reel,REEL,KINDS,reelNote,reelMark,reelOpen,reelPlay,reelStart,reelStep,reelStop,reelClose,reelClear,reelDraw,reelCut,reelWrite,reelPose,reelAt,filmStart,inkMat,skinHand,fpMat,FALLAWAY,STUFF,fadeShot,squeeze_:squeeze,PRESS,CONTEST,CUTSHOT,AIM,TIRED,handsOn,get pressK(){return pressK},closeOut,GAZE,PEN,penLow,WAY,lastStick,setWay,startScreen,printPage,fp,coming,shootDown,shootUp,TEMPO,taps,FLIGHT,CATCH,SCREEN,ONWARD,LIE,tripAt,GLIDE,GA,startGather,tapRange,giveBall,isoStep,postStart,SEE,greenZone,set daze(v){comic.dizT=v},side,screenMate,tease,dizzy,spent,get fakes(){return fakes},checking,hasBall,music,mixSound,get AC(){return AC},get OUT(){return OUT},plus,impact,keepShot,drawPage,endGame,scoreShot,inkMat,set sprintT(v){sprintT=v},cheer,hype,drv,get combo_(){return combo},unseen,blindRisk,actPass,upgrade:upgradeLayup,nextDunk,DUNKS,countIn,comic,drawComic,sfx,swat,startShoot:startShot,blockMode,get box(){return box},run,actJump,didWell,didBad,HANDS,onFire,isCold,evenHands,get heat(){return you.heat},set heat(v){you.heat=v},get cold(){return you.cold},set cold(v){you.cold=v},isCold,cool:()=>didBad(you,'miss'),rel,startFinish,dive,divePoint,canDive,hoop,actBox,lastMove,actFollow,actStay,actSwitch,def0,pace,keepPace,get day(){return day},evenMat,casts,net,get dribbled(){return dribbled},get rot(){return rot},get post(){return post},actPost,get pump(){return pump},ST,aiDefense,game,ball,P,you,update,updateVisuals,render:()=>renderer.render(scene,camera),startGame,actShootDown,actShootUp,actPass,actMove,actFinish,actSprint,combo,clearLine,BUF,audioInit,actScreen,placeCheck,pass,prac,startPractice,ALL,hud:updateHUD,input,camera,scene,renderer,get yaw(){return yaw},set yaw(v){yaw=v}};
+window.__game={reelMap,MAP,swat_:swat,get box_(){return box},get dazeNow(){return daze},feet,FT,newShot_:newShot,scoreShot_:scoreShot,lockNote,LOCK,ballMesh,myBall,putBack,canPut,putAsk,oopOk,oopStart,oopSpot,lobTo,LOB,PUT,RISK,dunkScene,rimDist,finishDunk,POCKET,inPocket,twist,offBoard,BOARD,FOLLOW,skyMat,FORM,formAt,onForm,burn,BURN,armL,armR,drawPage,keepShot,reel,REEL,KINDS,reelNote,reelMark,reelOpen,reelPlay,reelStart,reelStep,reelStop,reelClose,reelClear,reelDraw,reelCut,reelWrite,reelPose,reelAt,filmStart,inkMat,skinHand,fpMat,FALLAWAY,STUFF,fadeShot,squeeze_:squeeze,PRESS,CONTEST,CUTSHOT,AIM,TIRED,handsOn,get pressK(){return pressK},closeOut,GAZE,PEN,penLow,WAY,lastStick,setWay,startScreen,printPage,fp,coming,shootDown,shootUp,TEMPO,taps,FLIGHT,CATCH,SCREEN,ONWARD,LIE,tripAt,GLIDE,GA,startGather,tapRange,giveBall,isoStep,postStart,SEE,greenZone,set daze(v){comic.dizT=v},side,screenMate,tease,dizzy,spent,get fakes(){return fakes},checking,hasBall,music,mixSound,get AC(){return AC},get OUT(){return OUT},plus,impact,keepShot,drawPage,endGame,scoreShot,inkMat,set sprintT(v){sprintT=v},cheer,hype,drv,get combo_(){return combo},unseen,blindRisk,actPass,upgrade:upgradeLayup,nextDunk,DUNKS,countIn,comic,drawComic,sfx,swat,startShoot:startShot,blockMode,get box(){return box},run,actJump,didWell,didBad,HANDS,onFire,isCold,evenHands,get heat(){return you.heat},set heat(v){you.heat=v},get cold(){return you.cold},set cold(v){you.cold=v},isCold,cool:()=>didBad(you,'miss'),rel,startFinish,dive,divePoint,canDive,hoop,actBox,lastMove,actFollow,actStay,actSwitch,def0,pace,keepPace,get day(){return day},evenMat,casts,net,get dribbled(){return dribbled},get rot(){return rot},get post(){return post},actPost,get pump(){return pump},ST,aiDefense,game,ball,P,you,update,updateVisuals,render:()=>renderer.render(scene,camera),startGame,actShootDown,actShootUp,actPass,actMove,actFinish,actSprint,combo,clearLine,BUF,audioInit,actScreen,placeCheck,pass,prac,startPractice,ALL,hud:updateHUD,input,camera,scene,renderer,get yaw(){return yaw},set yaw(v){yaw=v}};
 requestAnimationFrame(frame);
 }
 </script>
