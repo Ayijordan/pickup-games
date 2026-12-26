@@ -1,6 +1,6 @@
 {
- "name": "POV Basketball Game",
- "short_name": "POV Basketball Game",
+ "name": "POV Basketball",
+ "short_name": "POV Basketball",
  "start_url": "./",
  "scope": "./",
  "display": "fullscreen",

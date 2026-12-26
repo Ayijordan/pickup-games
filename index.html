@@ -16,7 +16,7 @@
 <meta name="theme-color" content="#0a0a12">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="POV Basketball Game">
+<meta name="apple-mobile-web-app-title" content="POV Basketball">
 <style>
 @font-face{font-family:Anton;src:url(anton.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Inter;src:url(inter.woff2) format('woff2');font-weight:100 900;font-display:swap}
@@ -340,7 +340,7 @@ B</button>
   <div id="cover" aria-hidden="true"><div class="fr l"><img loading="lazy" decoding="async" src="lobby-l-sunset.webp" alt=""><img class="def" style="left:50.364%;top:53.091%;width:20.955%" loading="lazy" decoding="async" src="lobby-l-def.webp" alt=""><img class="me" style="left:61.273%;top:74.727%;width:15.364%" loading="lazy" decoding="async" src="lobby-l-me.webp" alt=""></div><div class="fr p"><img loading="lazy" decoding="async" src="lobby-p-sunset.webp" alt=""><img class="def" style="left:12.455%;top:18.682%;width:47.364%" loading="lazy" decoding="async" src="lobby-p-def.webp" alt=""><img class="me" style="left:36.909%;top:32.909%;width:34.818%" loading="lazy" decoding="async" src="lobby-p-me.webp" alt=""></div></div>
   <div class="card">
     <div>
-      <h1>POV <i>BASKETBALL</i> <span>GAME</span></h1>
+      <h1><i>POV BASKETBALL</i> <span>GAME</span></h1>
       <ul class="sub"><li>Hooper's POV, 3v3</li><li>Score by 1s and 2s</li><li>Game to 21</li><li>Fast-paced 3-minute games</li></ul>
     </div>
     <div class="opt" id="mainP">
@@ -4353,7 +4353,7 @@ function drawPage(){
   g.fillStyle='#fffdf2';g.fillRect(0,0,W,H);
   const T0=400;g.fillStyle=w?'#ffd23f':'#8fb7ff';g.fillRect(0,0,W,T0);g.fillStyle=w?'#f5b81e':'#6f9df0';for(let y=0;y<17;y++)for(let x=0;x<46;x++){g.beginPath();g.arc(x*24+(y%2)*12,y*24+8,1.5+y*.55,0,7);g.fill()}
   g.fillStyle=INK;g.fillRect(0,T0-4,W,8);
-  F(120);{const a=g.measureText('POV').width+26,b=g.measureText('BASKETBALL').width+26,k=(W-96)/(a+b+g.measureText('GAME').width);g.save();g.translate(46,152);g.scale(k,k*1.12);g.rotate(-.04);txt('POV',0,0,120,'#fffdf2',24);txt('BASKETBALL',a,0,120,w?'#ff5a3c':'#ffd23f',24);txt('GAME',a+b,0,120,'#fffdf2',24);g.restore()}
+  F(120);{const a=g.measureText('POV').width+26,b=g.measureText('BASKETBALL').width+26,k=(W-96)/(a+b+g.measureText('GAME').width);g.save();g.translate(46,152);g.scale(k,k*1.12);g.rotate(-.04);txt('POV',0,0,120,w?'#ff5a3c':'#ffd23f',24);txt('BASKETBALL',a,0,120,w?'#ff5a3c':'#ffd23f',24);txt('GAME',a+b,0,120,'#fffdf2',24);g.restore()}
   txt(w?'YOU WIN!':'YOU LOSE',48,308,104,'#fffdf2',20,'left',-.02);txt(game.score[0]+' - '+game.score[1],W-48,306,150,'#fffdf2',26,'right');
   /* panels, with slanted gutters */
   const L=30,R=W-30,t=T0+30,b=H-222,m=t+(b-t)*.5,G=9,n=B.length,lay=[[[[L,t],[R,t],[R,b],[L,b]]],[[[L,t],[R,t],[R,m-34],[L,m+34]],[[L,m+34],[R,m-34],[R,b],[L,b]]],
@@ -4515,7 +4515,7 @@ function reelWipe(g,a,b){
   g.lineWidth=9*reel.S;g.strokeStyle='#ffd23f';for(const x of [x0,x1]){g.beginPath();g.moveTo(x+d,-9);g.lineTo(x-d,H+9);g.stroke()}}
 function reelCard(g,k){
   const W=reel.W,H=reel.H,S=reel.S,m=W/2,won=game.score[0]>game.score[1],z=1.4-.28*sm(k),y=H*.45,n=74*S;g.fillStyle=reel.sun;g.fillRect(0,0,W,H);
-  g.save();g.translate(m,y);g.scale(z,z);g.rotate(-.05);g.font=`${n}px Bangers,Anton,Impact,sans-serif`;const M=t=>g.measureText(t).width,p=M('POV'),q=M('BASKETBALL'),o=18*S,l=-(p+q+M('GAME')+2*o)/2;inkText(g,'POV',l,0,n,'#fffdf2',14*S);inkText(g,'BASKETBALL',l+p+o,0,n,won?'#ff5a3c':'#7ee0ff',14*S);inkText(g,'GAME',l+p+q+2*o,0,n,'#fffdf2',14*S);g.restore();
+  g.save();g.translate(m,y);g.scale(z,z);g.rotate(-.05);g.font=`${n}px Bangers,Anton,Impact,sans-serif`;const M=t=>g.measureText(t).width,p=M('POV'),q=M('BASKETBALL'),o=18*S,l=-(p+q+M('GAME')+2*o)/2;inkText(g,'POV',l,0,n,won?'#ff5a3c':'#7ee0ff',14*S);inkText(g,'BASKETBALL',l+p+o,0,n,won?'#ff5a3c':'#7ee0ff',14*S);inkText(g,'GAME',l+p+q+2*o,0,n,'#fffdf2',14*S);g.restore();
   inkText(g,`TEAM ${game.score[0]} - ${game.score[1]} OPP`,m,y+78*S,44*S,'#fffdf2',10*S,'center')}
 /* ---- filming what is shown, with the sounds of the game and without the music */
 function filmStart(cv){
