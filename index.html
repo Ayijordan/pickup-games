@@ -43,7 +43,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:none}
 #clk b.low{color:#ff6b5a}
 #clk small{font:800 11px/13px Inter,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 #clk small.low{color:#ff6b5a}
-#chip{position:absolute;top:calc(60px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));font:800 13px Inter,sans-serif;background:rgba(14,14,34,.72);padding:4px 10px;border-radius:99px;white-space:nowrap}
+#chip{position:absolute;top:calc(var(--up) + 51px);left:50%;transform:translateX(-50%);font:800 13px Inter,sans-serif;background:rgba(14,14,34,.72);padding:4px 10px;border-radius:99px;white-space:nowrap}
 #chip:empty{display:none}
 #pause{position:absolute;top:var(--up);right:calc(20px + env(safe-area-inset-right));width:44px;height:44px;border-radius:12px;border:0;background:rgba(14,14,34,.6);font-weight:800;pointer-events:auto}
 #mus{position:absolute;top:calc(var(--up) + 49px);right:calc(20px + env(safe-area-inset-right));width:44px;height:44px;padding:0;border-radius:12px;border:0;background:rgba(14,14,34,.6);pointer-events:auto;display:grid;place-items:center}
@@ -124,13 +124,13 @@ ul.sub li::before{content:'';display:inline-block;width:6px;height:6px;border-ra
 #menu{flex-direction:column;justify-content:flex-start}#menu .card{margin:auto}
 .by{flex:none;margin:12px 0 0;font-size:13px;opacity:.65;text-align:center}
 .rot{grid-column:1/-1;font:700 13px Inter,sans-serif;color:var(--y);display:none}
-@media(orientation:portrait){.rot{display:block}#chip,#pop{top:calc(126px + env(safe-area-inset-top));right:calc(20px + env(safe-area-inset-right))}#pop{top:calc(160px + env(safe-area-inset-top));max-width:calc(100vw - 40px)}}
-@media(orientation:landscape){#chip{top:var(--up);right:calc(72px + env(safe-area-inset-right))}#pop{top:calc(var(--up) - .13em);right:calc(72px + env(safe-area-inset-right));max-width:calc(50vw - 194px - env(safe-area-inset-right));font-size:21px}#chip:not(:empty)~#pop{top:calc(var(--up) + 30px)}#pop small{font-size:12px}}
+@media(orientation:portrait){.rot{display:block}#chip{top:calc(var(--up) + 104px)}#pop{top:calc(160px + env(safe-area-inset-top));right:calc(20px + env(safe-area-inset-right));max-width:calc(100vw - 40px)}}
+@media(orientation:landscape){#pop{top:calc(var(--up) + 4px - .13em);right:calc(72px + env(safe-area-inset-right));max-width:calc(50vw - 194px - env(safe-area-inset-right));font-size:21px}#pop small{font-size:12px}}
 @media(max-height:500px){h1{font-size:40px}.sub{font-size:14px}.card{gap:12px 20px}.go{min-height:50px}}
 #overT{font:400 clamp(40px,9vw,64px)/1 Anton,Impact,sans-serif;margin:0}
 @media (orientation:portrait){#box{--boxup:calc(var(--up) + 52px)}}
 @media (orientation:landscape) and (max-width:790px){#meter{left:calc(50% - 74px)}#rel{left:calc(50% - 67px)}#pop{font-size:18px}}
-@media (orientation:landscape) and (max-height:350px){#chip{display:none!important}#chip:not(:empty)~#pop{top:calc(var(--up) - .13em)}#pop{font-size:15px}#pop small{font-size:11px}}
+@media (orientation:landscape) and (max-height:350px){#pop{font-size:15px}#pop small{font-size:11px}}
 #overB{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 10px;font:700 11px Inter,sans-serif}
 #overB b{display:block;font:400 24px/1.1 Anton,Impact,sans-serif;color:var(--y)}
 #overR{margin:0 0 14px;font-size:14px;opacity:.85}
@@ -220,8 +220,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--y);outline-offset:2
 /* the title stays whole when the practice buttons need the room */
 @media(orientation:landscape) and (max-height:430px){#menu .card:has(#mainP[hidden]) .sub{display:none}}
 /* low screens: LAYUP reaches up to there, so the music button sits left of pause and messages go one line down */
-@media(orientation:landscape) and (max-height:365px){#mus{top:var(--up);right:calc(72px + env(safe-area-inset-right))}#top #mus::after{inset:-14px -4px -6px -14px}#top #pause::after{inset:-14px -18px -6px -4px}#chip{right:calc(124px + env(safe-area-inset-right))}#pop,#chip:not(:empty)~#pop{top:calc(var(--up) + 48px);max-width:calc(50vw - 100px)}}
-@media(orientation:landscape) and (max-height:330px){#pop,#chip:not(:empty)~#pop{right:calc(146px + env(safe-area-inset-right))}}
+@media(orientation:landscape) and (max-height:365px){#mus{top:var(--up);right:calc(72px + env(safe-area-inset-right))}#top #mus::after{inset:-14px -4px -6px -14px}#top #pause::after{inset:-14px -18px -6px -4px}#chip{left:calc(19px + env(safe-area-inset-left));transform:none}#pop{top:calc(var(--up) + 48px);max-width:calc(50vw - 100px)}}
+@media(orientation:landscape) and (max-height:330px){#pop{right:calc(146px + env(safe-area-inset-right))}}
 @media(max-height:330px){:root{--up:calc(10px + env(safe-area-inset-top))}}
 #tip{position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:16px;background:rgba(20,10,36,.6);touch-action:none}
 #tip.on{display:grid}
@@ -4167,7 +4167,7 @@ function word(t,at,burst){const e=$('word');e.firstElementChild.style.setPropert
 /* a random place that covers no button and no board, away from the last one */
 const spotV=new V3();
 function freeSpot(bw,bh){
-  const W=innerWidth,H=innerHeight,box=[...document.querySelectorAll('#score,#box,#pause,#mus,#pop.on,#btns button:not(.gone)')].map(q=>q.getBoundingClientRect()).filter(r=>r.width);let x=W/2,y=H*.45,best=-1e9;
+  const W=innerWidth,H=innerHeight,box=[...document.querySelectorAll('#score,#chip,#box,#pause,#mus,#pop.on,#btns button:not(.gone)')].map(q=>q.getBoundingClientRect()).filter(r=>r.width);let x=W/2,y=H*.45,best=-1e9;
   const keep=(p,h,m)=>{const q=spotV.copy(p).setY(h).project(camera);if(q.z<1){const X=(q.x*.5+.5)*W,Y=(.5-q.y*.5)*H;box.push({left:X-m,right:X+m,top:Y-m,bottom:Y+m})}};keep(RIM,3.25,H*.07);if(game.offense===0)for(const p of P)if(p.team===0)keep(p.pos,2.3,24);
   for(let i=0;i<24;i++){const a=clamp(lerp(96,W-96,Math.random()),bw+8,W-bw-8),b=lerp(H*.2,H*.72,Math.random()),far=Math.min(1,Math.hypot((a-comic.wx)/W,(b-comic.wy)/H)*3);let v=far+Math.random()*.6;
     for(const r of box)v-=.004*Math.max(0,Math.min(a+bw,r.right)-Math.max(a-bw,r.left))*Math.max(0,Math.min(b+bh,r.bottom)-Math.max(b-bh,r.top));if(v>best){best=v;x=a;y=b}}
