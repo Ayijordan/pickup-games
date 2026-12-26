@@ -26,6 +26,8 @@
 html.turn{--it:env(safe-area-inset-right,0px);--ir:env(safe-area-inset-bottom,0px);--ib:env(safe-area-inset-left,0px);--il:env(safe-area-inset-top,0px)}
 /* what the notch still covers of the picture */
 :root{--st:calc(max(0px,var(--it) - var(--by))/var(--z));--sr:calc(max(0px,var(--ir) - var(--bx))/var(--z));--sb:calc(max(0px,var(--ib) - var(--by))/var(--z));--sl:calc(max(0px,var(--il) - var(--bx))/var(--z))}
+#tapck{position:fixed;inset:0;z-index:99;pointer-events:none}#tapck pre{position:absolute;left:calc(150px + var(--sl));bottom:calc(8px + var(--sb));margin:0;padding:6px 9px;border-radius:8px;background:rgba(10,10,18,.82);color:#9dffb0;font:600 9.5px/1.35 ui-monospace,Menlo,monospace}
+#tapck i{position:absolute;width:34px;height:34px;margin:-17px;border:3px solid #ff2d55;border-radius:50%;left:-99px}#tapck b{position:absolute;outline:2px dashed #9dffb0;left:-99px}
 html body{position:fixed;left:0;top:0;width:calc(100*var(--vw));height:calc(100*var(--vh));transform-origin:0 0;transform:var(--fit,none)}
 :root{--up:calc(20px + var(--st));--k:.8;--high:calc(44px*var(--k));--y:#ffd23f;--r:#e8455a;--ink:#fff;--bg:#0a0a12}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -284,17 +286,23 @@ const SCR=(()=>{
   for(const q of document.styleSheets)try{find(q.cssRules)}catch(e){}   /* not the fonts from elsewhere */
   const fits=(t,w,h)=>t.split(',').some(q=>[...q.matchAll(/\(\s*([a-z-]+)\s*:\s*([^)]+)\)/g)].every(([a,k,v])=>k==='orientation'?v.trim()===(w>=h?'landscape':'portrait'):/^(min|max)-(width|height)$/.test(k)?(k[1]==='i'?1:-1)*((k.endsWith('width')?w:h)-parseFloat(v))>=0:matchMedia(a).matches));
   const real=()=>{const w=innerWidth,h=innerHeight,a=el.clientWidth,b=el.clientHeight;return a&&b&&(w>h)!==(a>b)?[a,b]:[w,h]};   /* one of them is late: the page itself knows first */
+  /* This page never scrolls. But an iPhone that is turned may leave it shifted by the height of its clock: drawn in place and touched beside it. So any shift is taken back, and after every turn
+     the page is moved by one dot and back, for a shift that the phone does not tell. If it will not go, eight tries are enough until the next turn */
+  const HOME={tries:0,max:8,back:0,last:0,nudge:0,at:[350,900,1800]},off=()=>{const v=window.visualViewport,q=[scrollX,scrollY,v?v.offsetLeft:0,v?v.offsetTop:0].map(x=>x||0);return q.reduce((m,x)=>Math.abs(x)>Math.abs(m)?x:m,0)};
+  const home=()=>{if(HOME.nudge)return;const o=off();if(Math.abs(o)<.5){HOME.tries=0;return}if(HOME.tries>=HOME.max)return;HOME.tries++;HOME.back++;HOME.last=o;scrollTo(0,0)};
+  const nudge=()=>{HOME.nudge=1;el.style.height='calc(100% + 2px)';scrollTo(0,1);setTimeout(()=>{scrollTo(0,0);el.style.height='';HOME.nudge=0},50)};let late=[];
+  const turned=()=>{HOME.tries=0;if(!touch)return;late.forEach(clearTimeout);late=HOME.at.map(t=>setTimeout(nudge,t))};
   let R=[0,0],ox=0,oy=0;
-  const S={on:false,k:1,w:0,h:0,lay:'',moved:null,
+  const S={on:false,k:1,w:0,h:0,lay:'',moved:null,HOME,off,
     x:e=>((S.on?e.clientY:e.clientX)-ox)/S.k,y:e=>((S.on?R[0]-e.clientX:e.clientY)-oy)/S.k,
     rect(e){const r=e.getBoundingClientRect(),l=S.on?r.top:r.left,t=S.on?R[0]-r.right:r.top,w=(S.on?r.height:r.width)/S.k,h=(S.on?r.width:r.height)/S.k,x=(l-ox)/S.k,y=(t-oy)/S.k;return{left:x,top:y,right:x+w,bottom:y+h,width:w,height:h}},
-    fit(){const [w,h]=real();if(w===R[0]&&h===R[1]||!w||!h)return;R=[w,h];
+    fit(){home();const [w,h]=real();if(w===R[0]&&h===R[1]||!w||!h)return;R=[w,h];turned();
       const on=touch&&h>w,a=on?h:w,b=on?w:h,lay=!touch?'desk':Math.min(w,h)<600?'phone':'tablet',[W,H]=LAYOUT[lay],u=a/W,v=b/H,k=S.k=Math.abs(u/v-1)<.005?Math.max(u,v):Math.min(u,v),put=(n,x)=>el.style.setProperty(n,x);   /* a line of less than two dots is no bar */
       ox=(a-W*k)/2;oy=(b-H*k)/2;S.on=on;el.classList.toggle('turn',on);
       put('--fit',on?`translate(${w-oy}px,${ox}px) rotate(90deg) scale(${k})`:`translate(${ox}px,${oy}px) scale(${k})`);put('--z',k);put('--bx',Math.max(0,ox)+'px');put('--by',Math.max(0,oy)+'px');
       if(lay!==S.lay){S.lay=lay;S.w=W;S.h=H;put('--vw',W/100+'px');put('--vh',H/100+'px');put('--dvh',H/100+'px');for(const [m,t] of rules)m.mediaText=fits(t,W,H)?'all':'not all'}
       if(S.moved)S.moved()}};
-  S.fit();for(const e of ['resize','orientationchange'])addEventListener(e,S.fit);addEventListener('pointerdown',S.fit,true);setInterval(S.fit,250);return S})();
+  S.fit();for(const e of ['resize','orientationchange','scroll'])addEventListener(e,S.fit);if(window.visualViewport)for(const e of ['resize','scroll'])visualViewport.addEventListener(e,S.fit);addEventListener('pointerdown',S.fit,true);setInterval(S.fit,250);return S})();
 </script>
 </head>
 <body>
@@ -4577,6 +4585,12 @@ function keepPace(ms){
   if(avg>17.5&&pace.level<LEVELS.length-1){pace.before=avg;pace.wait=1;setLevel(pace.level+1)}else pace.before=0;
 }
 {let l=0;try{l=+localStorage.getItem('pickup-lvl')||0}catch(e){}if(l>1)setLevel(Math.min(l,LEVELS.length)-1)}   /* a phone that needed less sharpness last time starts one step above it */
+/* TAP CHECK: five taps on the title in the lobby. A ring where the game reads the finger, a frame round what it hit, and what the phone says about its screen: one screenshot tells why a tap goes beside */
+const VER='v130';
+{const T=[];let e=null;const h=document.querySelector('#menu h1'),I=n=>Math.round(n*10)/10,say=()=>{const v=window.visualViewport,c=getComputedStyle(document.documentElement),b=canvas.getBoundingClientRect(),H=SCR.HOME;
+    e.lastChild.textContent=`${VER} ${SCR.lay}${SCR.on?' turned':''} x${I(SCR.k*100)/100}  angle ${screen.orientation?screen.orientation.angle:window.orientation}  ${navigator.standalone?'app':'browser'}\nwindow ${innerWidth}x${innerHeight}  page ${document.documentElement.clientWidth}x${document.documentElement.clientHeight}  screen ${screen.width}x${screen.height}\nview ${v?[v.width,v.height,v.offsetLeft,v.offsetTop,v.scale].map(I).join(' '):'-'}  scroll ${I(scrollX)} ${I(scrollY)}\npicture ${[b.left,b.top,b.right,b.bottom].map(I).join(' ')}\nshift put back ${H.back}x, last ${I(H.last)}${H.tries>=H.max?' STUCK':''}\n`+T.join('\n')};
+  const see=ev=>{const m=e.firstChild,f=m.nextSibling,q=ev.target.closest&&ev.target.closest('button,a')||ev.target,r=SCR.rect(q);m.style.left=SCR.x(ev)+'px';m.style.top=SCR.y(ev)+'px';f.style.cssText=q.matches&&q.matches('button,a')?`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`:'display:none';T.unshift(`tap ${I(ev.clientX)} ${I(ev.clientY)} hit ${q.id||q.tagName}`);T.length=Math.min(T.length,3);say()};
+  let n=0,t=0;h.style.pointerEvents='auto';h.addEventListener('pointerup',()=>{const w=performance.now();n=w-t<900?n+1:1;t=w;if(n<5||e)return;e=document.createElement('div');e.id='tapck';e.innerHTML='<i></i><b></b><pre></pre>';document.body.appendChild(e);addEventListener('pointerdown',see,true);setInterval(say,250);say()})}
 const meter=/[?#&]fps\b/.test(location.search+location.hash)?(()=>{const e=document.createElement('div');e.id='fps';e.style.cssText='position:fixed;left:50%;bottom:calc(6px + var(--sb));transform:translateX(-50%);z-index:60;padding:4px 10px;border-radius:8px;background:rgba(10,8,24,.82);color:#fff;font:700 13px/1.35 ui-monospace,Menlo,Consolas,monospace;white-space:pre;text-align:center;pointer-events:none';document.body.append(e);
   let a=[],scr=[],l=0,s=0,t=0;return {tick(n){if(s&&n-s<500)scr.push(n-s);s=n},draw(n){if(l&&n-l<500)a.push(n-l);l=n;if(n-t<1000)return;t=n;if(a.length<5)return;
     const avg=a.reduce((x,y)=>x+y,0)/a.length,q=a.slice().sort((x,y)=>x-y),m=scr.slice().sort((x,y)=>x-y)[scr.length>>1]||0,late=a.filter(x=>x>25).length;
