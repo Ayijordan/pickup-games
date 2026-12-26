@@ -827,13 +827,15 @@ const TALL=.16,HIP=.92+TALL,DOWN=new V3(0,-1,0),lv=[new V3(),new V3(),new V3(),n
 /* Two-bone reach: puts the end of the limb at (or as near as it can get to) target, with the elbow or knee bent toward pole. */
 /* The wrist: fingers run on from the forearm and bend toward the palm by flex (minus is cocked back). A hand on the ball lays its palm on it. All in spine space. */
 const hA=new V3(),hN=new V3(),hF=new V3(),hX=new V3(),hM=new THREE.Matrix4(),hQ=new THREE.Quaternion(),hI=new THREE.Quaternion();
-function poseHand(l,palm,flex,touch,snap,k){
+function poseHand(l,palm,flex,touch,snap,k,up){
   hA.set(0,-1,0).applyQuaternion(l.lo.quaternion);hN.copy(palm).normalize();
   if(touch){hF.copy(hA).addScaledVector(hN,-hA.dot(hN));hX.set(0,.15,hN.y>.1?-1:1);hX.addScaledVector(hN,-hX.dot(hN));hF.addScaledVector(hX,.6).normalize().addScaledVector(hN,.18+snap).normalize();
     const a=Math.acos(clamp(hF.dot(hA),-1,1)),m=1.25;if(a>m)hF.lerp(hA,1-m/a).normalize()}   /* a wrist only goes so far */
   else{hX.copy(hN).addScaledVector(hA,-hN.dot(hA));if(hX.lengthSq()<1e-3)hX.set(0,0,1).addScaledVector(hA,-hA.z);hX.normalize();hF.copy(hA).multiplyScalar(Math.cos(flex)).addScaledVector(hX,Math.sin(flex))}
   hN.addScaledVector(hF,-hN.dot(hF));if(hN.lengthSq()<1e-3)hN.copy(hA).multiplyScalar(-1).addScaledVector(hF,hA.dot(hF));if(hN.lengthSq()<1e-4)return;hN.normalize();
-  hF.multiplyScalar(-1);hX.crossVectors(hF,hN);hM.makeBasis(hX,hF,hN);hQ.setFromRotationMatrix(hM);hI.copy(l.lo.quaternion).invert();hQ.premultiply(hI);const turn=l.hand.quaternion.angleTo(hQ);l.hand.quaternion.slerp(hQ,turn>1e-4?Math.min(k,.3/turn):1);
+  hF.multiplyScalar(-1);hX.crossVectors(hF,hN);hM.makeBasis(hX,hF,hN);hQ.setFromRotationMatrix(hM);hI.copy(l.lo.quaternion).invert();
+  if(up){if(!l.hq)l.hq=l.lo.quaternion.clone().multiply(l.hand.quaternion);const a=l.hq.angleTo(hQ);l.hq.slerp(hQ,a>1e-4?Math.min(k,.45/a):1);l.hand.quaternion.copy(hI).multiply(l.hq);return}   /* arm straight up: the forearm's own twist jumps about there, so the hand turns in the space of the body */
+  l.hq=null;hQ.premultiply(hI);const turn=l.hand.quaternion.angleTo(hQ);l.hand.quaternion.slerp(hQ,turn>1e-4?Math.min(k,.3/turn):1);
 }
 function reachLimb(l,target,pole,k){
   const [d,e,w]=lv;d.copy(target);if(l.hand&&d.y<.4){const q=Math.hypot(d.x/.33,d.z/.25),h=clamp((.4-d.y)/.12,0,1);if(q<1){const m=lerp(1,1/Math.max(q,.3),h);d.x*=m;d.z*=m}}d.sub(l.up.position);   /* hands hang beside loose clothes, not in them */let n=d.length();const m=clamp(n,.2,(l.a+l.b)*.995);
@@ -1948,8 +1950,8 @@ function putAsk(p){
   else if(rnd()<.8)putBack(p);
 }
 const HANG=.62;
-/* on the rim. drop: how far the rim is above his feet (for a man of scale 1), so low that his arms are straight; r: how far his middle is from that of the rim; w: half the way from hand to hand */
-const HOLD={drop:2.38,r:.36,w:.17},onRim=(h,s)=>{const q=s*(h.rev?-1:1),n=Math.sqrt(RR*RR-q*q);return [RIM.x+h.ux*n+h.uz*q,RIM.z+h.uz*n-h.ux*q]};
+/* on the rim. drop: how far the rim is above his feet (for a man of scale 1), so low that his arms are straight; r: how far his middle is from that of the rim; w: half the way from hand to hand; out, low: how far the wrist is outside and below the rim, so that the fingers hook over it; flex, back: how far the wrist bends, and on a reverse */
+const HOLD={drop:2.43,r:.36,w:.145,out:.095,low:.093,flex:.3,back:.08},gripAt=new V3(),onRim=(h,s,o=0)=>{const q=s*(h.rev?-1:1),n=Math.sqrt(RR*RR-q*q)+o,m=q*(1+.4*o/RR);return [RIM.x+h.ux*n+h.uz*m,RIM.z+h.uz*n-h.ux*m]};
 function hangOn(p,two){
   const x=p.pos.x-RIM.x,z=p.pos.z-RIM.z,l=Math.hypot(x,z)||1,y=human(p)?RIM.y-.22-EYE:Math.min(p.jy,RIM.y-HOLD.drop*p.scale);
   p.leapt=false;p.hang={t:0,two,ux:x/l,uz:z/l,x0:p.pos.x,z0:p.pos.z,y0:p.jy,y,r:human(p)?.64:HOLD.r};p.jv=0;p.vel.set(0,0,0);p.follow=0;
@@ -3728,7 +3730,7 @@ function posePlayer(p,dt){
       t.copy(p.spine.worldToLocal(tmpB.set(p.pos.x-Math.sin(y)*f-Math.cos(y)*w,.05,p.pos.z-Math.cos(y)*f+Math.sin(y)*w)));k=24;pole.set(sgn,.25,-.5);flex=1.1}
     else if(down&&!p.trip){t.set(sgn*.5,.35,-.3);k=9;flex=-.6}
     else if(hg){   /* holding the rim */
-      if(right||hg.two){const [x,z]=onRim(hg,hg.two?right?HOLD.w:-HOLD.w:.02);t.copy(p.spine.worldToLocal(tmpB.set(x,RIM.y-Math.sin(hoop.x)*.55-.04,z)));k=32;pole.set(sgn*.6,-.2,.4);flex=.9}
+      if(right||hg.two){const s=hg.two?right?HOLD.w:-HOLD.w:.02,y=RIM.y-Math.sin(hoop.x)*.55-HOLD.low*p.scale,[x,z]=onRim(hg,s,HOLD.out*p.scale),g=onRim(hg,s);t.copy(p.spine.worldToLocal(tmpB.set(x,y,z)));gripAt.copy(p.spine.worldToLocal(tmpB.set(g[0],y,g[1]))).sub(t);k=32;pole.set(sgn*.6,-.2,.4);flex=hg.rev?HOLD.back:HOLD.flex}
       else{t.set(.42,.34+.12*Math.sin(hg.t*8),.12);k=12;pole.set(1,-.2,-.3)}
     }
     else if(p.passF>0&&!hasB){const q=Math.sin(PI*Math.min(1,p.passF/.34+.3));const o=p.passK||0;t.set(sgn*.1,[.42-.12*q,.58,1.36-.16*q][o+1],[.26+.36*q,.3+.33*q,.02+.42*q][o+1]);pole.set(sgn,o>0?-.1:-.7,o>0?.5:0);k=o>0?30:22;flex=.2+.6*q}
@@ -3765,13 +3767,15 @@ function posePlayer(p,dt){
     else{const w=k*.95,h=Math.min(dt,.03);l.v.addScaledVector(tmpA.subVectors(t,l.cur),w*w*h).multiplyScalar(Math.exp(-1.5*w*h));l.cur.addScaledVector(l.v,h)}   /* a slightly loose spring, so the hands trail and settle */
     if(k>=26)l.v.set(0,0,0);
     l.pole.lerp(pole,ease(jb?30:11));reachLimb(l,l.cur,l.pole,ease(jb?40:18));
-    if(trp)palm.set(0,-.35,1);else if(rest&&p.slot!==1)palm.set(-sgn,.2,.2);else if((call||contest||inc)&&!jf)palm.set(-sgn*.15,.1,1);else if(p.passF>0&&!hasB)palm.set(sgn*.5,-.3,1);
-    else if(p.follow>0&&!hasB)right?palm.set(0,-.35,1):palm.set(-sgn,0,.2);else if(c>.3||ball.shot&&!hasB&&l.cur.y>.8)palm.set(-sgn*.35,.25,1);else if(hg&&(right||hg.two))palm.set(0,-.4,hg.rev?-1:1);
+    const grab=hg&&(right||hg.two);
+    if(grab){palm.copy(gripAt).normalize();palm.y-=.3}   /* the palm looks at the rim: in front of him, on a reverse behind him. Before all others: the ball still counts as a shot while he hangs */
+    else if(trp)palm.set(0,-.35,1);else if(rest&&p.slot!==1)palm.set(-sgn,.2,.2);else if((call||contest||inc)&&!jf)palm.set(-sgn*.15,.1,1);else if(p.passF>0&&!hasB)palm.set(sgn*.5,-.3,1);
+    else if(p.follow>0&&!hasB)right?palm.set(0,-.35,1):palm.set(-sgn,0,.2);else if(c>.3||ball.shot&&!hasB&&l.cur.y>.8)palm.set(-sgn*.35,.25,1);;
     if(hasB&&!hg){tmpA.copy(ball.pos);p.spine.worldToLocal(tmpA).sub(l.cur);if(tmpA.length()<.3||on&&!p.shoot){touch=true;palm.copy(tmpA);snap=on&&!p.shoot&&!(p.fk>0||two)?.3-.45*drb:0}}   /* the fingers drop after each push of the dribble */
     const lag=clamp(-l.v.dot(palm)*.11/(palm.length()||1),-.55,.55);
-    {const wide=trp||contest&&!jf||inc||call||c>.3||p.passF>0&&!hasB||p.leap||p.dv||p.reach>0&&right,grab=hg&&(right||hg.two),end=p.follow>0&&!hasB&&right,k=touch?.1:grab?1.05:end?.55:wide?-.06:.38+.25*r,m=touch?.24:grab?1.4:end?.55:wide?.16:.7+.3*r,w=touch?26:15;
+    {const wide=trp||contest&&!jf||inc||call||c>.3||p.passF>0&&!hasB||p.leap||p.dv||p.reach>0&&right,end=p.follow>0&&!hasB&&right,k=touch?.1:grab?1.05:end?.55:wide?-.06:.38+.25*r,m=touch?.24:grab?1.4:end?.55:wide?.16:.7+.3*r,w=touch?26:15;
       l.fk.rotation.x=-spring(l,'fc',k+lag*.6,w,.5,dt);l.fm.rotation.x=-spring(l,'fd',m+lag*.5,w*.85,.5,dt);l.th.rotation.z=sgn*spring(l,'ft',touch||wide?-.18:.12,14,.7,dt)}   /* fingers: around the ball, open, over the rim, or loose */
-    poseHand(l,palm,spring(l,'flex',flex+lag,15,.42,dt),touch,snap,ease(touch?22:15));   /* loose wrists: the hand trails the arm, then settles */
+    poseHand(l,palm,spring(l,'flex',flex+lag,15,.42,dt),touch,snap,ease(touch?22:grab?26:15),grab);   /* loose wrists: the hand trails the arm, then settles */
   }
 }
 
@@ -4618,7 +4622,7 @@ function keepPace(ms){
 }
 {let l=0;try{l=+localStorage.getItem('pickup-lvl')||0}catch(e){}if(l>1)setLevel(Math.min(l,LEVELS.length)-1)}   /* a phone that needed less sharpness last time starts one step above it */
 /* TAP CHECK: five taps on the title in the lobby. A ring where the game reads the finger, a frame round what it hit, and what the phone says about its screen: one screenshot tells why a tap goes beside */
-const VER='v134';
+const VER='v135';
 {const T=[];let e=null;const h=document.querySelector('#menu h1'),I=n=>Math.round(n*10)/10,say=()=>{const v=window.visualViewport,c=getComputedStyle(document.documentElement),b=canvas.getBoundingClientRect(),H=SCR.HOME;
     e.lastChild.textContent=`${VER} ${SCR.lay}${SCR.on?' turned':''} x${I(SCR.k*100)/100}  angle ${screen.orientation?screen.orientation.angle:window.orientation}  ${navigator.standalone?'app':'browser'}\nwindow ${innerWidth}x${innerHeight}  page ${document.documentElement.clientWidth}x${document.documentElement.clientHeight}  screen ${screen.width}x${screen.height}\nview ${v?[v.width,v.height,v.offsetLeft,v.offsetTop,v.scale].map(I).join(' '):'-'}  scroll ${I(scrollX)} ${I(scrollY)}\npicture ${[b.left,b.top,b.right,b.bottom].map(I).join(' ')}\nshift put back ${H.back}x, last ${I(H.last)}${H.tries>=H.max?' STUCK':''}\n`+T.join('\n')};
   const see=ev=>{const m=e.firstChild,f=m.nextSibling,q=ev.target.closest&&ev.target.closest('button,a')||ev.target,r=SCR.rect(q);m.style.left=SCR.x(ev)+'px';m.style.top=SCR.y(ev)+'px';f.style.cssText=q.matches&&q.matches('button,a')?`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`:'display:none';T.unshift(`tap ${I(ev.clientX)} ${I(ev.clientY)} hit ${q.id||q.tagName}`);T.length=Math.min(T.length,3);say()};
