@@ -1,6 +1,6 @@
 {
- "name": "Pickup Games",
- "short_name": "Pickup Games",
+ "name": "POV Basketball Game",
+ "short_name": "POV Basketball Game",
  "start_url": "./",
  "scope": "./",
  "display": "fullscreen",

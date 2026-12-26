@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Pickup Games</title>
+<title>POV Basketball Game</title>
 <link rel="preload" as="image" href="lobby-l-sunset.webp" media="(orientation:landscape),(pointer:coarse)">
 <link rel="preload" as="image" href="lobby-p-sunset.webp" media="(orientation:portrait) and (pointer:fine)">
 <meta name="description" content="First person 3v3 half court basketball in your phone browser. Game to 21, 3 minutes.">
-<meta property="og:title" content="Pickup Games">
+<meta property="og:title" content="POV Basketball Game">
 <meta property="og:description" content="Hooper's POV, 3v3. Play in your phone browser.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="48x48" href="logo-48.png">
@@ -16,7 +16,7 @@
 <meta name="theme-color" content="#0a0a12">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Pickup Games">
+<meta name="apple-mobile-web-app-title" content="POV Basketball Game">
 <style>
 @font-face{font-family:Anton;src:url(anton.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Inter;src:url(inter.woff2) format('woff2');font-weight:100 900;font-display:swap}
@@ -191,7 +191,7 @@ ul.sub li::before{content:'';display:inline-block;width:6px;height:6px;border-ra
 #menu.off *{animation:none}
 @media(prefers-reduced-motion:reduce){#menu *{animation:none!important}}
 #menu .card{position:relative;gap:12px}
-#menu h1{white-space:nowrap;font:400 clamp(64px,calc(9.4*var(--vw)),104px)/.92 Bangers,Anton,Impact,sans-serif;letter-spacing:.02em;color:#fffdf2;-webkit-text-stroke:9px #140a24;paint-order:stroke fill;filter:drop-shadow(4px 5px 0 #140a24);transform:rotate(-3deg);transform-origin:0 100%;margin:0 0 10px}
+#menu h1{white-space:nowrap;font:400 clamp(38px,calc(6.9*var(--vw)),104px)/.92 Bangers,Anton,Impact,sans-serif;letter-spacing:.02em;color:#fffdf2;-webkit-text-stroke:9px #140a24;paint-order:stroke fill;filter:drop-shadow(4px 5px 0 #140a24);transform:rotate(-3deg);transform-origin:0 100%;margin:0 0 10px}
 #menu h1 i{color:#ffd23f}
 #menu .sub{display:inline-block;background:#fffdf2;color:#1c1130;border:3px solid #140a24;box-shadow:3px 4px 0 #140a24;padding:6px 12px;font:600 14px/1.45 Inter,sans-serif;opacity:1;margin:0;max-width:none}
 #menu ul.sub li::before{background:#e8203f}
@@ -209,9 +209,9 @@ ul.sub li::before{content:'';display:inline-block;width:6px;height:6px;border-ra
 @media(orientation:landscape){
  #menu .card{width:min(560px,calc(56*var(--vw)));grid-template-columns:minmax(0,1fr);margin:auto auto auto 0}
  #menu ul.sub{display:inline-grid;grid-template-columns:auto auto;column-gap:16px;font-size:13px}#menu{padding-left:max(28px,calc(14px + var(--sl)))}}
-@media(orientation:landscape) and (max-height:430px){#menu h1{font-size:min(calc(9.6*var(--vw)),82px);margin-bottom:4px}#menu .card{gap:9px}#menu .opt{gap:9px}#menu{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}}
+@media(orientation:landscape) and (max-height:430px){#menu h1{font-size:min(calc(7.2*var(--vw)),calc(17*var(--vh)),68px);margin-bottom:6px}#menu .card{gap:9px}#menu .opt{gap:9px}#menu{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}}
 @media(orientation:portrait){
- #menu .card{margin:auto auto 0;width:min(440px,100%);justify-items:center;grid-template-columns:minmax(0,1fr);padding-top:calc(36*var(--vh))}#menu .card>:first-child{width:100%}#menu h1{font-size:min(calc(18.4*var(--vw)),104px)}
+ #menu .card{margin:auto auto 0;width:min(440px,100%);justify-items:center;grid-template-columns:minmax(0,1fr);padding-top:calc(36*var(--vh))}#menu .card>:first-child{width:100%}#menu h1{font-size:min(calc(14.8*var(--vw)),104px)}#menu h1 span{display:block}
  #menu .sub{display:block}#menu .card:has(#mainP[hidden]){padding-top:calc(22*var(--vh))}}
 @media(orientation:landscape) and (max-height:430px){#menu:has(#resume[style*=block]) .sub,#menu:has(#resumeP[style*=block]) .sub{display:none}}
 button:focus-visible,a:focus-visible{outline:3px solid var(--y);outline-offset:2px}
@@ -219,10 +219,11 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--y);outline-offset:2
 @media(orientation:portrait) and (max-height:670px){#menu .card{gap:9px}#menu .opt{gap:9px}#menu h1{margin-bottom:0}#menu .sub{font-size:13px;line-height:1.4}#menu .go,#menu .go2{min-height:42px}}
 @media(orientation:portrait) and (max-height:600px){#menu .sub{display:none}}
 @media(orientation:landscape) and (max-width:720px){#menu ul.sub{font-size:12px;column-gap:10px;padding:6px 9px}}
-@media(min-width:740px) and (min-height:640px){#menu h1{font-size:min(calc(10.4*var(--vw)),132px)}#menu ul.sub{font-size:clamp(14px,calc(1.75*var(--vw)),17px);padding:9px 14px}#menu .card>:not(:first-child){width:min(380px,100%)}.go{font-size:36px;min-height:58px}.go2{font-size:24px;min-height:56px}}
+@media(min-width:740px) and (min-height:640px){#menu h1{font-size:min(calc(7*var(--vw)),112px)}#menu ul.sub{font-size:clamp(14px,calc(1.75*var(--vw)),17px);padding:9px 14px}#menu .card>:not(:first-child){width:min(380px,100%)}.go{font-size:36px;min-height:58px}.go2{font-size:24px;min-height:56px}}
 @media(orientation:landscape) and (max-height:340px){#menu .card,#menu .opt{gap:7px}#menu .go,#menu .go2{min-height:38px}}
 /* the title stays whole when the practice buttons need the room */
 @media(orientation:landscape) and (max-height:430px){#menu .card:has(#mainP[hidden]) .sub{display:none}}
+@media(orientation:portrait) and (min-width:740px){#menu h1{font-size:min(calc(11*var(--vw)),112px)}}
 /* low screens: LAYUP reaches up to there, so the music button sits left of pause and messages go one line down */
 @media(orientation:landscape) and (max-height:365px){#mus{top:var(--up);right:calc(64px + var(--sr))}#top #mus::after{inset:-18px -4px -10px -18px}#top #pause::after{inset:-18px -20px -10px -4px}#chip{left:calc(19px + var(--sl));transform:none}#pop{top:calc(var(--up) + var(--high) + 5px);max-width:calc(calc(50*var(--vw)) - 100px)}}
 @media(orientation:landscape) and (max-height:350px){#pop{right:calc(154px + var(--sr))}#meter{left:calc(50% - 74px)}#rel{left:calc(50% - 67px)}}
@@ -339,7 +340,7 @@ B</button>
   <div id="cover" aria-hidden="true"><div class="fr l"><img loading="lazy" decoding="async" src="lobby-l-sunset.webp" alt=""><img class="def" style="left:50.364%;top:53.091%;width:20.955%" loading="lazy" decoding="async" src="lobby-l-def.webp" alt=""><img class="me" style="left:61.273%;top:74.727%;width:15.364%" loading="lazy" decoding="async" src="lobby-l-me.webp" alt=""></div><div class="fr p"><img loading="lazy" decoding="async" src="lobby-p-sunset.webp" alt=""><img class="def" style="left:12.455%;top:18.682%;width:47.364%" loading="lazy" decoding="async" src="lobby-p-def.webp" alt=""><img class="me" style="left:36.909%;top:32.909%;width:34.818%" loading="lazy" decoding="async" src="lobby-p-me.webp" alt=""></div></div>
   <div class="card">
     <div>
-      <h1><span>PICKUP</span> <i>GAMES</i></h1>
+      <h1>POV <i>BASKETBALL</i> <span>GAME</span></h1>
       <ul class="sub"><li>Hooper's POV, 3v3</li><li>Score by 1s and 2s</li><li>Game to 21</li><li>Fast-paced 3-minute games</li></ul>
     </div>
     <div class="opt" id="mainP">
@@ -546,13 +547,11 @@ const FITS=[
 const PRINT=[
   (g,n)=>{   /* a college number cut out of plaid */
     const [c,q]=cvs(48,48);q.fillStyle='#e8b437';q.fillRect(0,0,48,48);q.fillStyle='rgba(43,42,49,.55)';q.fillRect(0,8,48,12);q.fillRect(8,0,12,48);q.fillStyle='rgba(255,250,235,.8)';q.fillRect(0,32,48,4);q.fillRect(32,0,4,48);
-    g.font='400 46px Anton, Impact, sans-serif';g.fillStyle='#f1ece0';g.fillText('PICKUP',0,-92);
-    g.font='400 196px Anton, Impact, sans-serif';g.lineWidth=15;g.strokeStyle='#f1ece0';g.strokeText(n,0,38);g.lineWidth=5;g.strokeStyle=grey(.17);g.strokeText(n,0,38);g.fillStyle=g.createPattern(c,'repeat');g.fillText(n,0,38)},
+    g.font='400 196px Anton, Impact, sans-serif';g.lineWidth=15;g.strokeStyle='#f1ece0';g.strokeText(n,0,12);g.lineWidth=5;g.strokeStyle=grey(.17);g.strokeText(n,0,12);g.fillStyle=g.createPattern(c,'repeat');g.fillText(n,0,12)},
   (g,n)=>{   /* a washed tour shirt: sun, houses, a ball, a number */
-    const w=103;g.save();g.beginPath();g.rect(-w,-62,2*w,168);g.clip();const s=g.createLinearGradient(0,-62,0,106);s.addColorStop(0,'#3f2a78');s.addColorStop(.45,'#c2476f');s.addColorStop(.8,'#f0994f');g.fillStyle=s;g.fillRect(-w,-62,2*w,168);
+    const w=103;g.translate(0,-22);g.save();g.beginPath();g.rect(-w,-62,2*w,168);g.clip();const s=g.createLinearGradient(0,-62,0,106);s.addColorStop(0,'#3f2a78');s.addColorStop(.45,'#c2476f');s.addColorStop(.8,'#f0994f');g.fillStyle=s;g.fillRect(-w,-62,2*w,168);
     g.fillStyle='#ffd77a';g.beginPath();g.arc(-46,-4,30,0,7);g.fill();g.fillStyle=grey(.2);for(const [x,h] of [[-103,46],[-80,70],[-60,38],[-34,58],[-14,84],[12,52],[34,74],[58,44],[78,64]])g.fillRect(x,106-h,22,h);g.fillStyle='#ffd77a';for(let i=0;i<20;i++)g.fillRect(-98+i*10.2,62+(i*17)%34,4,5);
     g.fillStyle='#f07a24';g.strokeStyle=grey(.12);g.lineWidth=5;g.beginPath();g.arc(38,42,50,0,7);g.fill();g.stroke();g.beginPath();g.moveTo(-12,42);g.lineTo(88,42);g.moveTo(38,-8);g.lineTo(38,92);g.stroke();for(const o of [-1,1]){g.beginPath();g.arc(38+o*66,42,42,o<0?-.95:PI-.95,o<0?.95:PI+.95);g.stroke()}g.restore();
-    g.save();g.translate(0,-80);g.rotate(-.03);g.font='62px Bangers, Anton, Impact, sans-serif';g.lineWidth=12;g.strokeStyle=grey(.12);g.strokeText('PICKUP',0,0);const t=g.createLinearGradient(0,-24,0,24);t.addColorStop(0,'#fff3d2');t.addColorStop(1,'#f0994f');g.fillStyle=t;g.fillText('PICKUP',0,0);g.restore();
     g.font='400 92px Anton, Impact, sans-serif';g.lineWidth=14;g.strokeStyle=grey(.12);g.strokeText(n,-58,58);g.fillStyle='#fff3d2';g.fillText(n,-58,58)},
   (g,n)=>{   /* four small pictures in a row */
     const pic=[q=>{q.beginPath();q.arc(0,0,17,0,7);q.fill();q.stroke();q.beginPath();q.moveTo(-17,0);q.lineTo(17,0);q.moveTo(0,-17);q.lineTo(0,17);q.stroke()},q=>{q.strokeRect(-17,-19,34,20);q.beginPath();q.ellipse(0,3,12,4,0,0,7);q.stroke();q.beginPath();q.moveTo(-11,5);q.lineTo(-6,20);q.lineTo(6,20);q.lineTo(11,5);q.moveTo(-6,6);q.lineTo(4,20);q.moveTo(6,6);q.lineTo(-4,20);q.stroke()},
@@ -595,7 +594,7 @@ function shirt(F,num){
     g.fillStyle=F.dk?grey(F.dk+.12):F.rib;g.fillRect(0,486,1024,5);
     g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineCap='round';
     g.save();if(F.bare){g.translate(256,250);g.scale(.94,.94)}else{g.translate(256,214);g.scale(1.16,1.16)}PRINT[F.print](g,num);g.restore();
-    g.fillStyle=F.ink;g.font='400 210px Anton, Impact, sans-serif';g.fillText(num,768,262);g.font='400 46px Anton, Impact, sans-serif';g.fillText('PICKUP',768,116);
+    g.fillStyle=F.ink;g.font='400 210px Anton, Impact, sans-serif';g.fillText(num,768,236);
     t.needsUpdate=true};
   draw();document.fonts&&Promise.all(['40px Anton','40px Bangers'].map(f=>document.fonts.load(f))).then(draw).catch(()=>{});return t}
 /* a top without sleeves: wide holes for the neck and the arms are cut out of the shirt g, along a line of so many metres from their edge. The binding is a strip along the same line. Skin shows below */
@@ -4086,7 +4085,7 @@ addEventListener('blur',()=>{input.keys={};for(const id in KEYS)$(id).classList.
 /* menu */
 $('play').addEventListener('click',()=>startGame(true));
 $('savePage').addEventListener('click',async()=>{   /* the share sheet of the phone (Save Image is in there), or a plain download */
-  if(comic.blob)handOver(comic.blob,'pickup-games.png',true)});
+  if(comic.blob)handOver(comic.blob,'pov-basketball-game.png',true)});
 $('again').addEventListener('click',()=>startGame(true));
 $('resume').addEventListener('click',()=>startGame(false));
 $('toMenu').addEventListener('click',()=>{reelClear();reel.pool.length=0;game.phase='menu';$('over').classList.add('off');$('hud').classList.add('off');$('menu').classList.remove('off');$('mainP').hidden=false;$('pracP').hidden=true;$('resume').style.display=$('resumeP').style.display='none';$('play').textContent='PLAY 3V3';save()});
@@ -4354,7 +4353,7 @@ function drawPage(){
   g.fillStyle='#fffdf2';g.fillRect(0,0,W,H);
   const T0=400;g.fillStyle=w?'#ffd23f':'#8fb7ff';g.fillRect(0,0,W,T0);g.fillStyle=w?'#f5b81e':'#6f9df0';for(let y=0;y<17;y++)for(let x=0;x<46;x++){g.beginPath();g.arc(x*24+(y%2)*12,y*24+8,1.5+y*.55,0,7);g.fill()}
   g.fillStyle=INK;g.fillRect(0,T0-4,W,8);
-  F(176);const pw=g.measureText('PICKUP').width;txt('PICKUP',44,140,176,'#fffdf2',30,'left',-.04);txt('GAMES',44+pw+38,124,176,w?'#ff5a3c':'#ffd23f',30,'left',-.04);
+  F(120);{const a=g.measureText('POV').width+26,b=g.measureText('BASKETBALL').width+26,k=(W-96)/(a+b+g.measureText('GAME').width);g.save();g.translate(46,152);g.scale(k,k*1.12);g.rotate(-.04);txt('POV',0,0,120,'#fffdf2',24);txt('BASKETBALL',a,0,120,w?'#ff5a3c':'#ffd23f',24);txt('GAME',a+b,0,120,'#fffdf2',24);g.restore()}
   txt(w?'YOU WIN!':'YOU LOSE',48,308,104,'#fffdf2',20,'left',-.02);txt(game.score[0]+' - '+game.score[1],W-48,306,150,'#fffdf2',26,'right');
   /* panels, with slanted gutters */
   const L=30,R=W-30,t=T0+30,b=H-222,m=t+(b-t)*.5,G=9,n=B.length,lay=[[[[L,t],[R,t],[R,b],[L,b]]],[[[L,t],[R,t],[R,m-34],[L,m+34]],[[L,m+34],[R,m-34],[R,b],[L,b]]],
@@ -4515,8 +4514,8 @@ function reelWipe(g,a,b){
   const W=reel.W,H=reel.H,d=H*.22,at=k=>-d+(W+2*d)*k,x0=at(sm(b)),x1=at(sm(a));if(x1-x0<1)return;g.beginPath();g.moveTo(x0+d,0);g.lineTo(x1+d,0);g.lineTo(x1-d,H);g.lineTo(x0-d,H);g.closePath();g.fillStyle=reel.ink;g.fill();
   g.lineWidth=9*reel.S;g.strokeStyle='#ffd23f';for(const x of [x0,x1]){g.beginPath();g.moveTo(x+d,-9);g.lineTo(x-d,H+9);g.stroke()}}
 function reelCard(g,k){
-  const W=reel.W,H=reel.H,S=reel.S,m=W/2,won=game.score[0]>game.score[1],z=1.4-.28*sm(k),y=H*.45,n=86*S;g.fillStyle=reel.sun;g.fillRect(0,0,W,H);
-  g.save();g.translate(m,y);g.scale(z,z);g.rotate(-.05);g.font=`${n}px Bangers,Anton,Impact,sans-serif`;const p=g.measureText('PICKUP').width,q=g.measureText('GAMES').width,o=22*S,l=-(p+o+q)/2;inkText(g,'PICKUP',l,0,n,'#fffdf2',15*S);inkText(g,'GAMES',l+p+o,0,n,won?'#ff5a3c':'#7ee0ff',15*S);g.restore();
+  const W=reel.W,H=reel.H,S=reel.S,m=W/2,won=game.score[0]>game.score[1],z=1.4-.28*sm(k),y=H*.45,n=74*S;g.fillStyle=reel.sun;g.fillRect(0,0,W,H);
+  g.save();g.translate(m,y);g.scale(z,z);g.rotate(-.05);g.font=`${n}px Bangers,Anton,Impact,sans-serif`;const M=t=>g.measureText(t).width,p=M('POV'),q=M('BASKETBALL'),o=18*S,l=-(p+q+M('GAME')+2*o)/2;inkText(g,'POV',l,0,n,'#fffdf2',14*S);inkText(g,'BASKETBALL',l+p+o,0,n,won?'#ff5a3c':'#7ee0ff',14*S);inkText(g,'GAME',l+p+q+2*o,0,n,'#fffdf2',14*S);g.restore();
   inkText(g,`TEAM ${game.score[0]} - ${game.score[1]} OPP`,m,y+78*S,44*S,'#fffdf2',10*S,'center')}
 /* ---- filming what is shown, with the sounds of the game and without the music */
 function filmStart(cv){
@@ -4534,7 +4533,7 @@ function reelLabel(){
   const q='SAVING '+Math.min(99,Math.floor(100*(reel.u-c.from+reel.end)/(c.to-c.from+REEL.card)))+'%';if(b.textContent!==q)b.textContent=q}
 async function reelSave(late){
   const c=reel.now,f=c&&c.film;if(!f||f.bad)return;const b=$('reelSave');b.classList.remove('now');if(!f.blob){reel.want=true;reelLabel();return}
-  const kind=f.blob.type.includes('webm')?'webm':'mp4';if(!await handOver(f.blob,`pickup-games-${c.k}.${kind}`,matchMedia('(pointer:coarse)').matches,late)&&reel.now===c)b.classList.add('now')}   /* the phone wants a fresh tap for its share sheet */
+  const kind=f.blob.type.includes('webm')?'webm':'mp4';if(!await handOver(f.blob,`pov-basketball-game-${c.k}.${kind}`,matchMedia('(pointer:coarse)').matches,late)&&reel.now===c)b.classList.add('now')}   /* the phone wants a fresh tap for its share sheet */
 function reelStop(){
   const c=reel.now,f=c&&c.film;reel.now=null;reel.want=false;$('reelSave').classList.remove('now');if(f&&!f.blob){f.bad=true;c.film=null;try{if(f.r.state!=='inactive')f.r.stop()}catch(e){}f.ready()}
   const v=$('show').firstElementChild;v.width=v.height=0;reel.g=reel.ink=reel.sun=null;$('show').hidden=true;$('gal').hidden=false}
