@@ -16,7 +16,6 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pickup Games">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 @font-face{font-family:Anton;src:url(anton.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Inter;src:url(inter.woff2) format('woff2');font-weight:100 900;font-display:swap}
@@ -54,7 +53,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:none}
 #pause{position:absolute;top:var(--up);right:calc(20px + var(--sr));width:var(--high);height:var(--high);padding:0;border-radius:calc(12px*var(--k));border:0;background:rgba(14,14,34,.6);font-weight:800;font-size:11px;pointer-events:auto}
 #mus{position:absolute;top:calc(var(--up) + var(--high) + 9px);right:calc(20px + var(--sr));width:var(--high);height:var(--high);padding:0;border-radius:calc(12px*var(--k));border:0;background:rgba(14,14,34,.6);pointer-events:auto;display:grid;place-items:center}
 #mus svg{width:calc(22px*var(--k));height:calc(22px*var(--k));fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#mus circle{fill:#fff;stroke:none}#mus .no{display:none;stroke:#ff6b5a;stroke-width:2.8}
-#mus[aria-pressed=false] .no{display:block}#mus[aria-pressed=false] svg>:not(.no){opacity:.5}
+#mus[hidden]{display:none}#mus[aria-pressed=false] .no{display:block}#mus[aria-pressed=false] svg>:not(.no){opacity:.5}
 #pz{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:16px;background:rgba(20,10,36,.38);touch-action:none}
 #pz.on{display:grid}#pz>div{display:grid;gap:14px;width:min(280px,100%)}
 #hud.still *{animation-play-state:paused!important}
@@ -129,7 +128,6 @@ ul.sub li::before{content:'';display:inline-block;width:6px;height:6px;border-ra
 .opt[hidden]{display:none}
 .two{padding:8px 12px}.two small{display:block;font-size:13px;font-weight:500;opacity:.8}
 #menu{flex-direction:column;justify-content:flex-start}#menu .card{margin:auto}
-.by{flex:none;margin:12px 0 0;font-size:13px;opacity:.65;text-align:center}
 .rot{grid-column:1/-1;font:700 13px Inter,sans-serif;color:var(--y);display:none}
 @media(orientation:portrait){#chip{top:calc(var(--up) + var(--high)*2 + 16px)}#pop{top:calc(160px + var(--st));right:calc(20px + var(--sr));max-width:calc(calc(100*var(--vw)) - 40px)}}
 @media(orientation:landscape){#pop{top:calc(var(--up) + 4px - .13em);right:calc(64px + var(--sr));max-width:calc(calc(50*var(--vw)) - 212px - var(--sr));font-size:clamp(14px,calc((calc(50*var(--vw)) - 212px - var(--sr))/8.6),19px)}#pop small{font-size:11px}}
@@ -204,15 +202,13 @@ ul.sub li::before{content:'';display:inline-block;width:6px;height:6px;border-ra
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .cof{display:flex;align-items:center;justify-content:center;gap:10px;background:#ff5d73;text-decoration:none}
 .cof svg{width:26px;height:26px;stroke:#140a24;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-#menu .by,#menu .rot{-webkit-text-stroke:4px #140a24;paint-order:stroke fill;letter-spacing:.02em}
-#menu .by{position:relative;color:#fffdf2;opacity:1;font-weight:600}
 #menu .rot{color:#ffd23f}
 #overT{font-family:Bangers,Anton,Impact,sans-serif;font-size:clamp(56px,calc(14*var(--vw)),92px);color:#ffd23f;-webkit-text-stroke:10px #140a24;paint-order:stroke fill;transform:rotate(-3deg)}
 #menu .card>:not(:first-child){width:min(290px,100%)}
 @media(orientation:landscape){
  #menu .card{width:min(560px,calc(56*var(--vw)));grid-template-columns:minmax(0,1fr);margin:auto auto auto 0}
- #menu ul.sub{display:inline-grid;grid-template-columns:auto auto;column-gap:16px;font-size:13px}#menu .by{margin:8px auto 0 0}#menu{padding-left:max(28px,calc(14px + var(--sl)))}}
-@media(orientation:landscape) and (max-height:430px){#menu h1{font-size:min(calc(9.6*var(--vw)),82px);margin-bottom:4px}#menu .card{gap:9px}#menu .opt{gap:9px}#menu{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#menu .by{margin-top:6px}}
+ #menu ul.sub{display:inline-grid;grid-template-columns:auto auto;column-gap:16px;font-size:13px}#menu{padding-left:max(28px,calc(14px + var(--sl)))}}
+@media(orientation:landscape) and (max-height:430px){#menu h1{font-size:min(calc(9.6*var(--vw)),82px);margin-bottom:4px}#menu .card{gap:9px}#menu .opt{gap:9px}#menu{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}}
 @media(orientation:portrait){
  #menu .card{margin:auto auto 0;width:min(440px,100%);justify-items:center;grid-template-columns:minmax(0,1fr);padding-top:calc(36*var(--vh))}#menu .card>:first-child{width:100%}#menu h1{font-size:min(calc(18.4*var(--vw)),104px)}
  #menu .sub{display:block}#menu .card:has(#mainP[hidden]){padding-top:calc(22*var(--vh))}}
@@ -222,7 +218,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--y);outline-offset:2
 @media(orientation:portrait) and (max-height:670px){#menu .card{gap:9px}#menu .opt{gap:9px}#menu h1{margin-bottom:0}#menu .sub{font-size:13px;line-height:1.4}#menu .go,#menu .go2{min-height:42px}}
 @media(orientation:portrait) and (max-height:600px){#menu .sub{display:none}}
 @media(orientation:landscape) and (max-width:720px){#menu ul.sub{font-size:12px;column-gap:10px;padding:6px 9px}}
-@media(min-width:740px) and (min-height:640px){#menu h1{font-size:min(calc(10.4*var(--vw)),132px)}#menu ul.sub{font-size:clamp(14px,calc(1.75*var(--vw)),17px);padding:9px 14px}#menu .card>:not(:first-child){width:min(380px,100%)}.go{font-size:36px;min-height:58px}.go2{font-size:24px;min-height:56px}#menu .by{font-size:15px}}
+@media(min-width:740px) and (min-height:640px){#menu h1{font-size:min(calc(10.4*var(--vw)),132px)}#menu ul.sub{font-size:clamp(14px,calc(1.75*var(--vw)),17px);padding:9px 14px}#menu .card>:not(:first-child){width:min(380px,100%)}.go{font-size:36px;min-height:58px}.go2{font-size:24px;min-height:56px}}
 @media(orientation:landscape) and (max-height:340px){#menu .card,#menu .opt{gap:7px}#menu .go,#menu .go2{min-height:38px}}
 /* the title stays whole when the practice buttons need the room */
 @media(orientation:landscape) and (max-height:430px){#menu .card:has(#mainP[hidden]) .sub{display:none}}
@@ -349,9 +345,8 @@ B</button>
       <button class="go2 two" id="duel">1v1<small>You attack one defender, over and over.</small></button>
       <button class="go2" id="pracX">Back</button>
     </div>
-    <a class="go2 cof" id="coffee" href="https://saweria.co/ayijordan" target="_blank" rel="noopener"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 11h15v7a6 6 0 0 1-6 6h-3a6 6 0 0 1-6-6z" fill="#fffdf2"/><path d="M20 13h2.5a2.5 2.5 0 0 1 0 6H20M9 8c-2-2 2-3 0-5M15 8c-2-2 2-3 0-5" fill="none"/></svg>Coffee for Ayijordan</a>
+    <a class="go2 cof" id="coffee" href="https://saweria.co/ayijordan" target="_blank" rel="noopener"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 11h15v7a6 6 0 0 1-6 6h-3a6 6 0 0 1-6-6z" fill="#fffdf2"/><path d="M20 13h2.5a2.5 2.5 0 0 1 0 6H20M9 8c-2-2 2-3 0-5M15 8c-2-2 2-3 0-5" fill="none"/></svg>Support the Game</a>
   </div>
-  <p class="by">Made in rent house - Ayijordan</p>
 </div>
 
 <div id="over" class="scr off">
@@ -1052,10 +1047,10 @@ function wakeSound(){
 }
 for(const e of ['touchend','click','keydown'])addEventListener(e,()=>{audioInit()},{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(!AC||AC.state==='closed')return;try{if(document.hidden)AC.suspend().catch(()=>{});else if(AC.state!=='running')AC.resume().catch(()=>{})}catch(e){}});   /* no music from a page nobody looks at */
-/* the music: one track, over and over. Against your own dribble: 15% in the menu and on the end screen, 6% while playing. The effects are silent in the menu and in a pause */
-const MUSIC='music.mp3',music={raw:null,buf:null,ac:null,gain:null,asked:false,busy:false,m:-1,s:-1,full:.0397,low:.4};
+/* the music: one track, over and over; MUSIC is the name of its file beside this page, and with none there is no button either. Against your own dribble: 15% in the menu and on the end screen, 6% while playing. The effects are silent in the menu and in a pause */
+const MUSIC='',music={raw:null,buf:null,ac:null,gain:null,asked:false,busy:false,m:-1,s:-1,full:.0397,low:.4};
 function askMusic(){
-  if(music.asked||!musicOn)return;music.asked=true;
+  if(!MUSIC||music.asked||!musicOn)return;music.asked=true;
   if(MUSIC.startsWith('data:')){const t=atob(MUSIC.slice(MUSIC.indexOf(',')+1)),b=new Uint8Array(t.length);for(let i=0;i<t.length;i++)b[i]=t.charCodeAt(i);music.raw=b.buffer;return}
   fetch(MUSIC).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>{music.raw=b}).catch(()=>setTimeout(()=>{music.asked=false},8000));   /* tries again later */
 }
@@ -4090,7 +4085,7 @@ const press=(b,fn,up)=>{if(!b.nodeType)b=$(b);
   if(up)b.addEventListener('pointerup',e=>{const r=b.getBoundingClientRect();if(!e.button&&e.clientX>r.left-20&&e.clientX<r.right+20&&e.clientY>r.top-20&&e.clientY<r.bottom+20)fn()});
   b.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
   b.addEventListener('click',e=>{if(!e.detail)fn()});b.addEventListener('contextmenu',e=>e.preventDefault())};
-const setMusic=on=>{musicOn=on;try{localStorage.setItem('pickup-music',on?'on':'off')}catch(e){}$('mus').setAttribute('aria-pressed',on);if(on)audioInit()};$('mus').setAttribute('aria-pressed',musicOn);
+const setMusic=on=>{musicOn=on;try{localStorage.setItem('pickup-music',on?'on':'off')}catch(e){}$('mus').setAttribute('aria-pressed',on);if(on)audioInit()};$('mus').setAttribute('aria-pressed',musicOn);$('mus').hidden=!MUSIC;
 press('mus',()=>setMusic(!musicOn));
 $('prac').addEventListener('click',()=>{$('mainP').hidden=true;$('pracP').hidden=false});
 $('pracX').addEventListener('click',()=>{$('mainP').hidden=false;$('pracP').hidden=true});
