@@ -134,7 +134,8 @@ ul.sub li::before{content:'';display:inline-block;width:6px;height:6px;border-ra
 #overB{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 10px;font:700 11px Inter,sans-serif}
 #overB b{display:block;font:400 24px/1.1 Anton,Impact,sans-serif;color:var(--y)}
 #overR{margin:0 0 14px;font-size:14px;opacity:.85}
-#box{position:absolute;top:var(--boxup,var(--up));left:calc(19px + env(safe-area-inset-left));height:var(--high);display:grid;grid-template-columns:auto auto;align-content:center;gap:0 9px;padding:0 9px;border-radius:12px;background:rgba(14,14,34,.66);font:700 10px/13px Inter,sans-serif;font-variant-numeric:tabular-nums}
+#box{position:absolute;top:var(--boxup,var(--up));left:calc(19px + env(safe-area-inset-left));height:var(--high);display:grid;grid-template-columns:repeat(3,auto);align-content:center;gap:2px 10px;padding:0 10px;border-radius:12px;background:rgba(14,14,34,.66);font:700 11px/16px Inter,sans-serif;font-variant-numeric:tabular-nums}
+@media(orientation:landscape) and (max-width:640px){#box{font-size:9px;gap:2px 6px;padding:0 7px}}
 #box span{opacity:.95}#box b{color:var(--y);font-weight:800;margin-left:3px}
 #over .go2{width:100%;margin-top:10px}
 @media(orientation:landscape) and (max-height:430px){#over #again,#over #toMenu{display:inline-block;width:calc(50% - 8px);margin:0 2px;min-height:46px;font-size:22px;vertical-align:top;padding:4px 6px}#over #overT{font-size:56px}}
