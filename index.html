@@ -1227,7 +1227,7 @@ function giveBall(p,why){
   const high=p.you&&why==='reb'&&ball.pos.y>2.5&&p.jy>.15,boxed=p.you&&!!you.box;you.box=null;
   if(p.you){if(why==='reb'&&ball.lastKind!=='pass'||why==='save'&&ball.lastKind==='rim')box.reb++;else if(turnover&&(why==='steal'||why==='int'))box.stl++}
   const kick=!!(ball.pass&&ball.pass.kick);p.gotFrom=ball.pass?ball.pass.from:null;p.fedT=ball.pass&&!turnover?game.t:-9;p.nd=0;p.kd=false;p.offKick=kick;
-  for(const q of P){q.bk=q.cy=q.ga=null;q.fx=''}p.fly=0;p.fed=p.postT>0;p.bkD=false;p.hang=null;p.dive=false;p.iso=null;p.isoD=false;ball.holder=p;ball.shot=null;ball.pass=null;ball.lastTeam=p.team;ball.inNet=false;p.holdT=0;p.decT=.3+rnd()*.3;p.driving=false;p.fk=0;p.faked=false;p.dr=false;p.dead=null;p.held=false;p.hold0=0;p.cutT=0;p.quick=0;p.go=false;noRoute(p);if(turnover)for(const q of P)noRoute(q);p.hot=!!game.scr&&game.scr.T===p&&!game.scr.on&&game.scr.st==='use'||p.cns>0;p.slamN=p.slam>0;p.cnsN=p.cns>0;p.cns=p.slam=0;if(turnover)for(const q of P)q.cns=q.slam=0;
+  for(const q of P){q.bk=q.cy=q.ga=null;q.fx=''}p.fly=0;p.fed=p.postT>0;p.bkD=false;p.hang=null;p.dive=false;p.iso=null;p.isoD=false;ball.holder=p;ball.shot=null;ball.pass=null;ball.made=false;ball.lastTeam=p.team;ball.inNet=false;p.holdT=0;p.decT=.3+rnd()*.3;p.driving=false;p.fk=0;p.faked=false;p.dr=false;p.dead=null;p.held=false;p.hold0=0;p.cutT=0;p.quick=0;p.go=false;noRoute(p);if(turnover)for(const q of P)noRoute(q);p.hot=!!game.scr&&game.scr.T===p&&!game.scr.on&&game.scr.st==='use'||p.cns>0;p.slamN=p.slam>0;p.cnsN=p.cns>0;p.cns=p.slam=0;if(turnover)for(const q of P)q.cns=q.slam=0;
   p.ready=!human(p)&&!turnover&&p.rdy>.12;for(const q of P)q.rdy=0;
   if(!human(p)&&game.cleared&&p.team===game.offense&&rimDist(p)<3.8){p.driving=true;p.decT=0}
   else if(p.ready&&game.cleared&&!kick&&!p.hot&&!p.slamN&&game.phase==='play')catchRead(p);
@@ -1345,7 +1345,7 @@ function nearestDef(p,pos,up){let best=99,who=null;for(const q of P){if(q.team==
 const REC=.5*SPEED;   /* the wait after a missed block, half a second on a real clock */
 function knock(p,sec){p.trip=p.fly=p.flop=0;p.lp=0;p.rec=0;p.stun=sec;p.fallT=sec;p.contest=undefined;p.armsUp=0;p.vel.multiplyScalar(.2)}
 function newShot(p,kind,tag){
-  ball.holder=null;ball.pass=null;ball.lastTeam=p.team;ball.ignore=p;ball.swat=null;ball.ignoreT=.45;ball.inNet=false;ball.lastKind='shot';
+  ball.holder=null;ball.pass=null;ball.lastTeam=p.team;ball.ignore=p;ball.swat=null;ball.ignoreT=.45;ball.inNet=false;ball.made=false;ball.lastKind='shot';
   ball.shot={team:p.team,pts:isOut(p.pos.x,p.pos.z)?2:1,cleared:game.cleared,by:p,age:0,rim:false,board:false,scored:false,kind,tag,late:game.mode==='match'&&game.phase!=='play'};
   if(p.you){mine=ball.shot;if(game.cleared&&!ball.shot.late)box.fga++}
   ball.shot.from=p.gotFrom&&p.holdT<4&&p.gotFrom.team===p.team?p.gotFrom:null;p.shoot=null;p.follow=.5;p.jf=p.lf=0;tryShot(p);if(kind!=='dunk')sfx.shoot(vol(p.pos));
@@ -1909,7 +1909,7 @@ function inAir(p,sh,v){sh.got=true;sh.cat=v;sh.tc=sh.t;if(sh.kind==='lay')sh.k0=
 function fromCatch(s){if(!s||!s.cat)return;if(!s.c0)s.c0=s.cat.clone().sub(ball.pos);const k=1-sm((s.t-s.tc)/.11);if(k>0)ball.pos.addScaledVector(s.c0,k)}
 /* An offensive rebound, taken in the air close to the rim: straight back up with it, before he lands. Close and high it is a dunk, else he lays it in */
 const canPut=p=>ball.holder===p&&p.team===game.offense&&game.cleared&&game.phase==='play'&&!p.shoot&&p.jy>PUT.from&&rimDist(p)<PUT.near;
-const putCue=()=>human(you)&&you.jy>0&&you.leapt&&game.phase==='play'&&(you.pb||game.offense===0&&game.cleared&&!ball.holder&&!ball.pass&&!ball.dead&&!(ball.shot&&ball.shot.scored)&&rimDist(you)<PUT.near+.4&&ball.pos.y>1.6&&dXZ(ball.pos,you.pos)<2.6);
+const putCue=()=>human(you)&&you.jy>0&&you.leapt&&game.phase==='play'&&(you.pb||game.offense===0&&game.cleared&&!ball.holder&&!ball.pass&&!ball.dead&&!ball.made&&rimDist(you)<PUT.near+.4&&ball.pos.y>1.6&&dXZ(ball.pos,you.pos)<2.6);
 const oopCue=()=>human(you)&&!!ball.pass&&!!ball.pass.oop&&ball.pass.to===you&&!you.shoot&&game.phase==='play';
 function putBack(p,kind){
   if(!canPut(p))return false;
@@ -1923,6 +1923,7 @@ function putBack(p,kind){
 }
 /* right after an offensive rebound */
 function putAsk(p){
+  if(human(p)&&!p.leapt)return;
   stat('oreb'+(p.jy>PUT.from?'air':'floor')+p.team);
   if(!canPut(p))return;
   if(human(p)){if(you.pbTap&&game.t-you.pbTap[1]<.75){const k=you.pbTap[0];you.pbTap=null;putBack(p,k)}else{you.pb=true;pop('OFFENSIVE REBOUND','Tap DUNK to put it back',"#ffd23f")}}
@@ -1931,7 +1932,7 @@ function putAsk(p){
 const HANG=.62;
 function hangOn(p,two){
   const x=p.pos.x-RIM.x,z=p.pos.z-RIM.z,l=Math.hypot(x,z)||1,y=human(p)?RIM.y-.22-EYE:Math.min(p.jy,RIM.y-2.5*p.scale);
-  p.hang={t:0,two,ux:x/l,uz:z/l,x0:p.pos.x,z0:p.pos.z,y0:p.jy,y,r:human(p)?.64:.4};p.jv=0;p.vel.set(0,0,0);p.follow=0;
+  p.leapt=false;p.hang={t:0,two,ux:x/l,uz:z/l,x0:p.pos.x,z0:p.pos.z,y0:p.jy,y,r:human(p)?.64:.4};p.jv=0;p.vel.set(0,0,0);p.follow=0;
 }
 function hangMove(p,dt){
   const h=p.hang;h.t+=dt;const e=sm(h.t/.18);p.jy=lerp(h.y0,h.y,e);p.vel.set(0,0,0);
@@ -3232,7 +3233,7 @@ function update(dt){
     if(p.you&&p.blk){p.blk.t+=dt;if(p.blk.t>.12&&p.jy<=0&&p.jv<=0){const h=ball.holder;if(!p.blk.done&&h&&h.team===1&&h.shoot&&dXZ(h.pos,p.pos)<3)pop('TOO EARLY','Contest only',"#ffd23f");if(!p.blk.hit&&game.offense===1&&dXZ(guardOf(p).pos,p.pos)<3.5)tease();p.blk=null}}
     if(p.dv)diveMove(p,dt);
     else if(p.hang)hangMove(p,dt);
-    else if(p.jy>0||p.jv>0){p.jv-=(p.shoot&&p.shoot.g||G)*dt;p.jy+=p.jv*dt;if(p.jy<=0){p.jy=0;p.jv=0;if(p.fly>0)p.fly=ONWARD.run;if(p.lp){p.rec=REC;p.lp=0;p.boostT=0;p.vel.multiplyScalar(.2)}}}
+    else if(p.jy>0||p.jv>0){p.jv-=(p.shoot&&p.shoot.g||G)*dt;p.jy+=p.jv*dt;if(p.jy<=0){p.jy=0;p.jv=0;p.leapt=false;if(p.fly>0)p.fly=ONWARD.run;if(p.lp){p.rec=REC;p.lp=0;p.boostT=0;p.vel.multiplyScalar(.2)}}}
     else if(p.rec>0)p.rec=ball.holder===p||p.shoot?0:p.rec-dt;
     if(p.fly>0&&p.jy<=0&&p.jv<=0)p.fly=Math.max(0,p.fly-dt);if(p.trip&&p.fallT<=0)p.trip=0;
     if(p.flop&&p.jy<=0&&p.jv<=0&&!p.shoot)tumble(p);
@@ -3430,7 +3431,7 @@ function placeHeld(){
 }
 
 function scoreShot(){
-  const sh=ball.shot;sh.scored=true;
+  const sh=ball.shot;sh.scored=true;ball.made=true;   /* until the next shot this ball is no rebound */
   netAnim=1;if(sh.kind==='dunk'){netWig=1;hoop.v+=5;slowT=sh.by.you?.15:dXZ(you.pos,RIM)<6?.09:0;sfx.dunk(vol(RIM));if(!sh.by.you&&dXZ(you.pos,RIM)<3)shake=Math.max(shake,.15);if(sh.by.you){shake=.42;buzz([30,30,60])}}const pure=!sh.rim&&!sh.board&&sh.kind!=='dunk';if(pure)sfx.clean(vol(RIM));else sfx.swish(.5*vol(RIM));if(pure&&sh.by.you){sh.tag=sh.tag||'SWISH!';buzz([12,25,40])}
   if(game.mode!=='match'){prac.mk++;prac.streak++;prac.pend=false;pop(sh.tag||'BUCKET!',prac.streak>1?prac.streak+' in a row':'',"#ffd23f");buzz([20,40,20])}
   else if(sh.late){pop('NO BASKET','Shot after the buzzer',"#ff8a7a");stat('late'+sh.team)}
@@ -3546,7 +3547,7 @@ function updateBall(dt){
           const reach=(p.you?2.55:2.4*p.scale)+p.jy;
           if(p.dv){if(hd<DIVE.range&&ball.pos.y<1.7){giveBall(p,'save');landDive(p,.55);p.stun=human(p)?.3:.4;p.pos.x=clamp(p.pos.x,-7.3,7.3);p.pos.z=clamp(p.pos.z,.2,CD-.2);break}continue}
           const held=you.box===p,far=held?.42:p===you&&you.box?.95:p.you?.75:.6;
-          if(hd<far&&ball.pos.y<reach-(held?.3:0)&&!behindBoard(p)){{const own=p.team===game.offense;giveBall(p,'reb');if(own)putAsk(p)}break}
+          if(hd<far&&ball.pos.y<reach-(held?.3:0)&&!behindBoard(p)){{const own=p.team===game.offense&&!ball.made;giveBall(p,'reb');if(own)putAsk(p)}break}
         }
       }
     }
