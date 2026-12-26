@@ -355,7 +355,7 @@ B</button>
 <div id="pz" role="dialog" aria-modal="true" aria-label="Paused"><div><button class="go" id="pzGo">RESUME</button><button class="go2" id="pzMenu">BACK TO MENU</button></div></div>
 
 <div id="menu" class="scr">
-  <div id="cover" aria-hidden="true"><div class="fr l"><img loading="lazy" decoding="async" src="lobby-l-sunset.webp" alt=""><img class="def" style="left:50.364%;top:53.091%;width:20.909%" loading="lazy" decoding="async" src="lobby-l-def.webp" alt=""><img class="me" style="left:61.273%;top:74.727%;width:15.318%" loading="lazy" decoding="async" src="lobby-l-me.webp" alt=""></div></div>
+  <div id="cover" aria-hidden="true"><div class="fr l"><img loading="lazy" decoding="async" src="lobby-l-sunset.webp" alt=""><img class="def" style="left:50.227%;top:51.545%;width:21.636%" loading="lazy" decoding="async" src="lobby-l-def.webp" alt=""><img class="me" style="left:61.273%;top:74.727%;width:15.318%" loading="lazy" decoding="async" src="lobby-l-me.webp" alt=""></div></div>
   <div class="card">
     <div>
       <h1><i>POV BASKETBALL</i> <span>GAME</span></h1>
@@ -513,14 +513,18 @@ void main(){
 /* the rooftop: open to all sides, four lamps, and at the far end only the little house over the stairs, its door shut */
 const POSTS=[[-9.6,-2.8],[9.6,-2.8],[9.6,18.4],[-9.6,18.4]],HUT={x:-3.6,z:20.6,w:4.4,h:2.85,d:3.4,door:1.3,top:2.15,at:.45};   /* x, z: middle of its front, at: how far the door is off that middle */
 {
-  const dark=(...a)=>[block(...a),'#453463'],{x,z,w,h,d,door,top,at}=HUT,x0=x-w/2,x1=x+w/2,a=x+at-door/2,b=x+at+door/2,F='#e0b79f',wall=(...q)=>[block(...q),'#cb9a9a'];
-  solid([dark(25,1.2,31,0,-.65,11.5),...POSTS.map(([x,z])=>dark(.1,6,.1,x,3,z)),...POSTS.map(([x,z])=>[block(.7,.12,.35,x,6,z),'#ead9bc',0]),
-    [block(.22,RIM.y,.22,0,RIM.y/2,-.7),'#3a5c9c'],[block(.14,.14,1.9,0,RIM.y-.07,.225),'#3a5c9c'],[block(.3,.8,.3,0,.4,-.7),'#e0315c']]);
+  /* a floodlight: a post on its foot, a bar across, three lamps on it that look down at the middle of the court */
+  const flood=(x,z)=>{const yaw=Math.atan2(-x,7-z),tilt=.5,put=(g,rx,y)=>{if(rx)g.rotateX(rx);g.translate(0,y,0);g.rotateY(yaw);g.translate(x,0,z);return g},B=(w,h,d,a,b,c)=>block(w,h,d,a,b,c),o=[];
+    o.push([block(.46,.1,.46,x,.05,z),'#38353f'],[block(.24,.5,.24,x,.3,z),'#38353f'],[block(.13,6.3,.13,x,3.15,z),'#38353f'],[put(B(2.05,.1,.1,0,0,0),0,6.3),'#38353f']);
+    for(const a of [-.74,0,.74]){o.push([put(B(.62,.46,.2,a,0,.08),tilt,6.56),'#222028'],[put(B(.68,.07,.34,a,.25,.13),tilt,6.56),'#222028'],[put(B(.52,.36,.02,a,-.01,.19),tilt,6.56),'#ffe9a8',0],[put(B(.34,.2,.02,a,-.01,.205),tilt,6.56),'#fffbe6',0])}return o};
+  const dark=(...a)=>[block(...a),'#453463'],{x,z,w,h,d,door,top,at}=HUT,x0=x-w/2,x1=x+w/2,a=x+at-door/2,b=x+at+door/2,F='#f0dcc0',wall=(...q)=>[block(...q),'#a8483c'];
+  solid([dark(25,1.2,31,0,-.65,11.5)]);
   solid([   /* drawn as quietly as the houses behind it */
+    ...POSTS.flatMap(([x,z])=>flood(x,z)),[block(.22,RIM.y,.22,0,RIM.y/2,-.7),'#38353f'],[block(.14,.14,1.9,0,RIM.y-.07,.225),'#38353f'],[block(.3,.8,.3,0,.4,-.7),'#ffc23a'],
     wall(a-x0,h,.16,(x0+a)/2,h/2,z+.08),wall(x1-b,h,.16,(b+x1)/2,h/2,z+.08),wall(door,h-top,.16,(a+b)/2,(top+h)/2,z+.08),wall(w,h,d-.16,x,h/2,z+.16+d/2+.12),   /* the front with its opening, and the rest of the house behind it */
-    [block(w+.3,.14,d+.5,x,h+.07,z+d/2+.05),'#8f6a78','#2e1f2c'],...[[a-.05,top/2+.03,.1,top+.06],[b+.05,top/2+.03,.1,top+.06],[(a+b)/2,top+.05,door+.2,.1]].map(([X,Y,A,B])=>[block(A,B,.08,X,Y,z-.02),F]),
+    [block(w+.3,.14,d+.5,x,h+.07,z+d/2+.05),'#4b3a44','#2e1f2c'],...[[a-.05,top/2+.03,.1,top+.06],[b+.05,top/2+.03,.1,top+.06],[(a+b)/2,top+.05,door+.2,.1]].map(([X,Y,A,B])=>[block(A,B,.08,X,Y,z-.02),F]),
     [block(door+.3,.07,.5,(a+b)/2,.035,z-.25),'#6b5563'],
-    [block(door,top,.06,(a+b)/2,top/2,z+.06),'#b34956'],...[[.62,.86],[1.52,.8]].map(([Y,H])=>[block(door-.42,H,.03,(a+b)/2,Y,z+.03),'#a84d59',0]),   /* the door, with two panels in one even colour: a bright edge that thin would flicker */
+    [block(door,top,.06,(a+b)/2,top/2,z+.06),'#2f6b58'],...[[.62,.86],[1.52,.8]].map(([Y,H])=>[block(door-.42,H,.03,(a+b)/2,Y,z+.03),'#285d4c',0]),   /* the door, with two panels in one even colour: a bright edge that thin would flicker */
     [block(.05,.2,.08,a+.11,1.06,z),'#ead9bc']],hushed);   /* its handle */
 
 }
@@ -2261,28 +2265,28 @@ let post=null;
 const rimYaw=()=>Math.atan2(-(RIM.x-you.pos.x),-(RIM.z-you.pos.z));
 function canPost(){
   if(game.phase!=='play'||ball.holder!==you||!game.cleared||you.shoot||dead_()&&!pump.back||you.stun>0)return false;   /* back: out of the post on this pivot foot, so he may turn his back again */
-  const g=P.find(q=>guardOf(q)===you),d=rimDist(you);return !!g&&d>1.5&&d<6.2&&dXZ(g.pos,you.pos)<2.1;
+  const d=rimDist(you);return d>1.5&&d<6.2;   /* also with nobody near, or alone in practice: his man comes up to him then */
 }
 function endPost(){if(post){post=null}}
 function actPost(){
   if(post){endPost();return}
   if(!canPost()||you.ga)return;
   if(pump){   /* the ball is still in both hands, so the dribble is not used up by turning around. It goes to the side away from his man */
-    pump.back=true;const g=P.find(q=>guardOf(q)===you),y=rimYaw(),o=(g.pos.x-you.pos.x)*Math.cos(y)-(g.pos.z-you.pos.z)*Math.sin(y);if(Math.abs(o)>.2&&pump.live)ball.side=o>0?-1:1}
+    pump.back=true;const g=P.find(q=>guardOf(q)===you),y=rimYaw(),o=g?(g.pos.x-you.pos.x)*Math.cos(y)-(g.pos.z-you.pos.z)*Math.sin(y):0;if(Math.abs(o)>.2&&pump.live)ball.side=o>0?-1:1}
   else dribbled=true;
   post={s:-ball.side,b:0,n:0};combo.n=0;burst=null;ball.mv='';ball.from=null;sprintT=0;stat('post');sfx.squeak();
-  pop('POST UP','Push up to back them down',"#7ec8ff");
+  pop('POST UP',game.mode==='solo'?'Push up to back down to the rim':'Push up to back them down',"#7ec8ff");
 }
 /* stick up drives your back toward the rim, sideways slides along the lane */
 function movePost(dt,jx,jy){
   const ry=rimYaw(),tx=-Math.sin(ry),tz=-Math.cos(ry),g=P.find(q=>guardOf(q)===you),d=rimDist(you);
-  if(!g||d>6.6){endPost();return}
+  if(d>6.6){endPost();return}
   if(game.scr&&game.scr.S.team===0)game.scr=null;
   for(const m of mates(0)){if(m===you)continue;m.cutT=0;m.dive=false;noRoute(m);
     if(!m.spot||!isOut(m.spot[0],m.spot[1])){const o=mates(0).filter(q=>q!==m&&q!==you)[0];let bv=-1;
       for(const q of SPOTS)if(isOut(q[0],q[1])){const v=Math.hypot(q[0]-m.pos.x,q[1]-m.pos.z)*-.9+Math.min(5,Math.hypot(q[0]-o.pos.x,q[1]-o.pos.z))+Math.min(6,Math.hypot(q[0]-you.pos.x,q[1]-you.pos.z))+5;if(v>bv){bv=v;m.spot=q}}}
     m.spotT=Math.max(m.spotT,1)}
-  const touch=dXZ(g.pos,you.pos)<.85&&g.stun<=0;let v=jy>0?(touch?1.2:2.2):1.6;if(jy>0&&d<1.75)v=0;
+  const touch=!!g&&dXZ(g.pos,you.pos)<.85&&g.stun<=0;let v=jy>0?(touch?1.2:2.2):1.6;if(jy>0&&d<1.75)v=0;
   you.dx=tx*jy*v+Math.cos(ry)*jx*1.6;you.dz=tz*jy*v-Math.sin(ry)*jx*1.6;
   if(pump){   /* both hands on the ball: no backing down. After a fake he is back on his pivot foot, then a short step around it at most. A push on the stick starts the dribble if it is still alive */
     if(pump.f<.3){const x=pump.x-you.pos.x,z=pump.z-you.pos.z,l=Math.hypot(x,z);v=l>.02?Math.min(1.8,l*9)/l:0;you.dx=x*v;you.dz=z*v}else{you.dx*=.5;you.dz*=.5}v=0}
@@ -2290,23 +2294,25 @@ function movePost(dt,jx,jy){
   if(touch&&jy>.3&&v&&!pump){post.b+=dt;if(post.b>.6){post.b=0;post.n++;stat('bump');
     you.vel.x+=tx*1.5;you.vel.z+=tz*1.5;g.vel.x+=tx*2;g.vel.z+=tz*2;g.slowT=Math.max(g.slowT||0,.15);play('stumble',.3);shake=Math.max(shake,.1);buzz(15)}}
 }
+const backed=p=>human(p)?!!post&&ball.holder===you:!!p.bk;
 /* ---------- the others in the post ----------
    Back to the basket like you: bump the defender down, then a drop step to a layup or a dunk, a turnaround fadeaway, or the free man when somebody helps.
    p.bk: s the side of the ball hand as he would face the rim (+1 right), n bumps so far. */
 function postStart(p,d){
   if(p.bkD||game.still||game.mode!=='match'||p.held||p.holdT>1||d<1.9||d>5.6||game.clock<2.8||game.scr&&game.scr.T===p||rot||p.slamN||p.hot)return false;
   const g=guardOf(p),near=g?dXZ(g.pos,p.pos):9;if(Math.hypot(p.vel.x,p.vel.z)>2.6)return false;
-  p.bkD=true;if(!g||g.stun>0||g.bitT>.3||near>1.8||rimDist(g)>d+.15||P.some(q=>q.team!==p.team&&q!==g&&q.stun<=0&&dXZ(q.pos,p.pos)<1.9)||rnd()>(p.fed?.95:.85))return false;
+  p.bkD=true;if(!g||g.stun>0||g.bitT>.3||near>(rnd()<POSTOPEN?3.6:1.8)||rimDist(g)>d+.15||P.some(q=>q.team!==p.team&&q!==g&&q.stun<=0&&dXZ(q.pos,p.pos)<1.9)||rnd()>(p.fed?.95:.85))return false;
   const rx=-(RIM.z-p.pos.z)/d,rz=(RIM.x-p.pos.x)/d,s=(g.pos.x-p.pos.x)*rx+(g.pos.z-p.pos.z)*rz>0?-1:1;
   p.bk={s,t:0,b:0,n:0,max:1+(rnd()<.5)+(d>3.6)};p.hs0=p.hs1=-1;p.driving=false;p.iso=null;stat('bk'+p.team);sfx.squeak(p);return true;
 }
 /* ball on the right as he would face the rim: his back to it. Ball on the left: side on, the shoulder to it. The ball is in his left hand then either way, away from the defender */
 function postFace(p){const d=rimDist(p)||1,ux=(RIM.x-p.pos.x)/d,uz=(RIM.z-p.pos.z)/d;if(p.bk.s>0)faceTo(p,p.pos.x-ux,p.pos.z-uz);else faceTo(p,p.pos.x+uz-ux*.3,p.pos.z-ux-uz*.3)}
-const POSTFAKE=.3;
+const POSTFAKE=.3,POSTOPEN=.4;   /* POSTOPEN: how often he also turns his back when his man is still a few steps away */
 function postGo(p,dt,d){
   const b=p.bk,g=guardOf(p),ux=(RIM.x-p.pos.x)/(d||1),uz=(RIM.z-p.pos.z)/(d||1),l=g?dXZ(g.pos,p.pos):9;b.t+=dt;
   if(!b.dead&&(!g||d>5.8||b.t>3.4)){p.bk=null;p.decT=0;return}
-  if(!b.dead)if(g.stun>0||g.bitT>.3||l>2.2){p.bk=null;if(d<3)aiFinish(p,nearestDef(p)[0]);else p.driving=true;return}   /* he is gone */
+  if(l<1.4)b.met=true;
+  if(!b.dead)if(g.stun>0||g.bitT>.3||l>2.2&&(b.met||b.t>1.3)){p.bk=null;if(d<3)aiFinish(p,nearestDef(p)[0]);else p.driving=true;return}   /* he is gone */
   postFace(p);
   const touch=l<.95&&!b.dead,down=d>1.9&&b.t>.25&&!b.dead;
   if(down)moveTo(p,RIM.x,RIM.z,touch?1.25:2);
@@ -2333,13 +2339,13 @@ function postDrop(p,kind){   /* spins off the body; every bump makes it likelier
 /* spin off the defender's body into a finish; every bump makes it likelier that they are sealed */
 function dropStep(kind){
   const c=post,jx=input.jx+(input.keys.KeyD?1:0)-(input.keys.KeyA?1:0),g=P.find(q=>guardOf(q)===you),ry=rimYaw(),s=Math.abs(jx)>.25?Math.sign(jx):ball.side;
-  if(!startFinish(you,kind)){pop('TOO FAR','Back them down first',"#ffd23f");return}
+  if(!startFinish(you,kind)){pop('TOO FAR',game.mode==='solo'?'Get closer to the rim':'Back them down first',"#ffd23f");return}
   const sh=you.shoot,rx=Math.cos(ry),rz=-Math.sin(ry);
   sh.cx+=rx*s*.95;sh.cz+=rz*s*.95;if(kind!=='dunk'){sh.x1+=rx*s*.3;sh.z1=Math.max(RIM.z,sh.z1+rz*s*.3)}
   sh.T+=.1;sh.ideal=sh.T;sh.jt+=.1;sh.hand=s;sh.auto=false;post=null;ball.side=s;
   const won=g&&rnd()<Math.min(.7,.4+.1*c.n);stat(won?'drop_ok':'drop');
   if(won){g.bitT=1.3;g.slowT=.9;g.contest=undefined;for(const q of P)if(q.team===1&&rnd()<.5)q.contest=undefined}
-  pop('DROP STEP',won?'You sealed them':'They stayed with you',won?'#38e07b':'#fff');
+  pop('DROP STEP',!g?'':won?'You sealed them':'They stayed with you',won?'#38e07b':'#fff');
 }
 /* The ball in both hands. live: you have not dribbled since you caught it, so you may still drive, also after a pump fake.
    Not live: the dribble is dead and pump.x/z is the pivot foot. t: time held, f: time since the last fake.
@@ -3103,14 +3109,15 @@ function aiDefense(p,dt){
   if(fly&&!p.zone&&!p.trap){const x=RIM.x-ball.pass.tx,z=RIM.z-ball.pass.tz,l=Math.hypot(x,z)||1,g=(l>7.2?1.5:l>4?1.15:.9)+(human(m)?.35:0);tx=ball.pass.tx+x/l*g;tz=ball.pass.tz+z/l*g;const far=Math.hypot(tx-p.pos.x,tz-p.pos.z);
     if(ball.pass.seen!==m){ball.pass.seen=m;if(far>2.4&&game.cov&&rnd()<.6){stat('cov_close');if(slips('late')){p.lose=1.1;p.slowT=Math.max(p.slowT,.35)}}}
     if(far>1&&p.slowT<=0&&!human(m))p.boostT=.1}
-  else if(ball.holder===m){const gap=post&&m===you||m.bk?.6:(rl>7.2?1.7:rl>4?1.25:.95)+(rl>3&&isCold(m)&&!m.shoot?.45:0);   /* he dares a cold hand to shoot, and comes back once it does */tx=m.pos.x+rx/rl*gap;tz=m.pos.z+rz/rl*gap}
+  else if(ball.holder===m){if(backed(m)&&!p.trap){p.helpOn=p.zone=null;if(rnd()<dt*9&&dXZ(p.pos,m.pos)>1.6)stat('postcome'+p.team);if(dXZ(p.pos,m.pos)>1.2&&p.slowT<=0)p.boostT=Math.max(p.boostT,.12)}   /* back to the rim: he comes up to the body at once */
+    const gap=backed(m)?.6:(rl>7.2?1.7:rl>4?1.25:.95)+(rl>3&&isCold(m)&&!m.shoot?.45:0);   /* he dares a cold hand to shoot, and comes back once it does */tx=m.pos.x+rx/rl*gap;tz=m.pos.z+rz/rl*gap}
   else{const near=p.team===1&&m.cns>0&&!(p.lose>0)&&answers()&&!human(m),a=near?.13:.32,b=near?.04:.15;tx=lerp(m.pos.x,RIM.x,a);tz=lerp(m.pos.z,RIM.z,a);if(ball.holder){tx=lerp(tx,ball.holder.pos.x,b);tz=lerp(tz,ball.holder.pos.z,b)}if(near&&p.boostT<=0&&p.slowT<=0&&dXZ(p.pos,m.pos)>1.6)p.boostT=.12}
   if(m===ball.holder&&!p.helpOn&&!p.trap&&!human(p)){const o=floatOf(m);if(o){const [nx,nz]=across(m),q=human(m)?Math.cos(yaw)*nx-Math.sin(yaw)*nz:Math.cos(m.face)*nx-Math.sin(m.face)*nz,k=(q<0?-1:1)*o*GLIDE.lean;tx+=nx*k;tz+=nz*k}}
   if(p.zone){const [a,b]=p.zone;const w=p.near&&rot&&rot.trap?.12:.42;tx=lerp(lerp(a.pos.x,b.pos.x,w),RIM.x,.2);tz=lerp(lerp(a.pos.z,b.pos.z,w),RIM.z,.2)}
   if(p.helpOn&&p.helpOn===ball.holder&&rl>2.2){const s=Math.min(rl-.85,2.1);tx=RIM.x-rx/rl*s;tz=RIM.z-rz/rl*s}   /* meets the drive in front of the rim */
   if(p.trap&&p.helpOn===ball.holder){const a=Math.atan2(rx,rz)+p.trap*.85;tx=m.pos.x+Math.sin(a)*.86;tz=m.pos.z+Math.cos(a)*.86}   /* two on the ball, one on each side */
   if(p.onT>0&&p.on!==ball.holder){const g=Math.min(.95,rl*.5);tx=m.pos.x+rx/rl*g;tz=m.pos.z+rz/rl*g}
-  const k=1-Math.exp(-D.react*(p.helpOn||p.zone||p.onT>0||fly&&!human(m)||p.team===1&&m.cns>0&&answers()&&!(p.lose>0)?2.4:1)*dt);p.lt.x=lerp(p.lt.x,tx,k);p.lt.z=lerp(p.lt.z,tz,k);
+  const k=1-Math.exp(-D.react*(ball.holder===m&&backed(m)||p.helpOn||p.zone||p.onT>0||fly&&!human(m)||p.team===1&&m.cns>0&&answers()&&!(p.lose>0)?2.4:1)*dt);p.lt.x=lerp(p.lt.x,tx,k);p.lt.z=lerp(p.lt.z,tz,k);
   moveTo(p,p.lt.x,p.lt.z,(Math.hypot(p.lt.x-p.pos.x,p.lt.z-p.pos.z)>(p.helpOn?1.2:2.2)?(p.helpOn?6.4:5.7):4.8)*D.spd*p.skill.spd);
   if(p.zone&&ball.holder)faceTo(p,ball.pos.x,ball.pos.z);else faceTo(p,m.pos.x,m.pos.z);
   p.stealCD-=dt;
@@ -4362,14 +4369,14 @@ function layCasts(){
     add(m,()=>{m.visible=p.shadow;m.matrixWorld.setPosition(p.mesh.position.x,0,p.mesh.position.z);if(p.you)mine.uniforms.k.value=clamp((camera.position.y-p.jy+view.low)/EYE,.2,1)})}   /* yours gets short when you go down */
   const b=new THREE.Mesh(new THREE.SphereGeometry(BR,14,9),castMat(true));b.frustumCulled=false;add(b,()=>{b.matrixWorld.copy(ballMesh.matrixWorld)});
   const P=[],I=[];   /* the hoop and the lamp posts, as far as their shadow lies on the roof */
-  for(const g of [block(1.84,1.12,.05,0,3.41,BZ-.02),block(.22,RIM.y,.22,0,RIM.y/2,-.7),block(.14,.14,1.9,0,RIM.y-.07,.225),block(.1,6,.1,POSTS[0][0],3,POSTS[0][1]),block(.7,.12,.35,POSTS[0][0],6,POSTS[0][1]),block(.1,3.3,.1,POSTS[1][0],1.65,POSTS[1][1]),block(.1,3.3,.1,POSTS[2][0],1.65,POSTS[2][1]),block(.1,4.4,.1,POSTS[3][0],2.2,POSTS[3][1])]){const o=P.length/3;P.push(...g.attributes.position.array);for(const i of g.index.array)I.push(i+o)}
+  for(const g of [block(1.84,1.12,.05,0,3.41,BZ-.02),block(.22,RIM.y,.22,0,RIM.y/2,-.7),block(.14,.14,1.9,0,RIM.y-.07,.225),block(.1,6,.1,POSTS[0][0],3,POSTS[0][1]),block(2.1,.5,.22,POSTS[0][0],6.5,POSTS[0][1],Math.atan2(-POSTS[0][0],7-POSTS[0][1])),block(.1,3.3,.1,POSTS[1][0],1.65,POSTS[1][1]),block(.1,3.3,.1,POSTS[2][0],1.65,POSTS[2][1]),block(.1,4.4,.1,POSTS[3][0],2.2,POSTS[3][1])]){const o=P.length/3;P.push(...g.attributes.position.array);for(const i of g.index.array)I.push(i+o)}
   {const x=HUT.x+HUT.w/2,a=x+HUT.h*LEAN[0],z=HUT.z+HUT.h*LEAN[1],o=P.length/3;P.push(x,0,HUT.z,a,0,z,a,0,27,x,0,27);I.push(o,o+1,o+2,o,o+2,o+3)}   /* the house of the stairs, up to the end of the roof */
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);const m=new THREE.Mesh(g,castMat(false));m.frustumCulled=false;add(m,()=>{});
 }
 layCasts();paintSky(skies[0],false);paintSky(skies[1],true);
 {
   const F=floorMat.uniforms,G=[1.59,1.56,1.58],ink=(c,x)=>{c.set(x);c.r*=G[0];c.g*=G[1];c.b*=G[2];return c};   /* a flat painting in the light of the evening */
-  ['#583d74','#285f64','#377772','#6a4184'].forEach((x,i)=>ink(F.c.value[i],x));   /* roof, outside the arc, inside it, the lane */
+  ['#6d5a6c', '#2b5c50', '#3a7d62', '#a8483c'].forEach((x,i)=>ink(F.c.value[i],x));   /* roof, outside the arc, inside it, the lane */
   ink(F.pa.value,'#fff7e0');{const c=ink(rgb('#fff'),'#26104f');F.vg.value.set(c.r,c.g,c.b,.3)}
 }
 Object.assign(ring.material,{blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.OneFactor});
@@ -4680,7 +4687,7 @@ function keepPace(ms){
 }
 {let l=0;try{l=+localStorage.getItem('pickup-lvl')||0}catch(e){}if(l>1)setLevel(Math.min(l,LEVELS.length)-1)}   /* a phone that needed less sharpness last time starts one step above it */
 /* TAP CHECK: five taps on the title in the lobby. A ring where the game reads the finger, a frame round what it hit, and what the phone says about its screen: one screenshot tells why a tap goes beside */
-const VER='v139';
+const VER='v140';
 {const T=[];let e=null;const h=document.querySelector('#menu h1'),I=n=>Math.round(n*10)/10,say=()=>{const v=window.visualViewport,c=getComputedStyle(document.documentElement),b=canvas.getBoundingClientRect(),H=SCR.HOME;
     e.lastChild.textContent=`${VER} ${SCR.lay}${SCR.on?' turned':''} x${I(SCR.k*100)/100}  angle ${screen.orientation?screen.orientation.angle:window.orientation}  ${navigator.standalone?'app':'browser'}\nwindow ${innerWidth}x${innerHeight}  page ${document.documentElement.clientWidth}x${document.documentElement.clientHeight}  screen ${screen.width}x${screen.height}\nview ${v?[v.width,v.height,v.offsetLeft,v.offsetTop,v.scale].map(I).join(' '):'-'}  scroll ${I(scrollX)} ${I(scrollY)}\npicture ${[b.left,b.top,b.right,b.bottom].map(I).join(' ')}\nshift put back ${H.back}x, last ${I(H.last)}${H.tries>=H.max?' STUCK':''}\n`+T.join('\n')};
   const see=ev=>{const m=e.firstChild,f=m.nextSibling,q=ev.target.closest&&ev.target.closest('button,a')||ev.target,r=SCR.rect(q);m.style.left=SCR.x(ev)+'px';m.style.top=SCR.y(ev)+'px';f.style.cssText=q.matches&&q.matches('button,a')?`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`:'display:none';T.unshift(`tap ${I(ev.clientX)} ${I(ev.clientY)} hit ${q.id||q.tagName}`);T.length=Math.min(T.length,3);say()};
