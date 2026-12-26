@@ -4007,7 +4007,7 @@ function updateHUD(){
   const dv=!has&&!!game.out&&!you.dv,dvOk=dv&&canDive(),cs=!has&&(coming()||!!input.arm);const fdo=!!post||!!(you.shoot&&you.shoot.fd);lbl('bShoot',has?(fdo?$('btns').classList.contains('pc')?'FADEAWAY':'FADE\nAWAY':'SHOOT'):cs?'SHOOT':dvOk?'DIVE':dv&&you.dvCD>0?'DIVE '+Math.ceil(you.dvCD):blockMode()?'BLOCK':!ball.holder&&!ball.pass&&game.mode==='match'?'REBOUND':'JUMP',!has&&you.rec>0);$('bShoot').classList.toggle('save',dvOk&&!cs);
   put('bPost',has&&fdo||canPost()?5:-1);$('bPost').classList.toggle('act',fdo);lbl('bPost',fdo?'FACE UP':'POST');
   const two=has&&game.mode==='match'&&!(you.shoot&&you.shoot.kind==='dunk'),kick=two&&airborne(you);
-  const brd=boardUp()&&inPaint(you)&&!you.shoot;put('bPass',two||has&&game.mode==='match'?-1:has?3:0);$('bPass').classList.toggle('act',brd);$('bShoot').classList.toggle('hotb',brd);put('bPA',two?3:-1);put('bPB',two?4:-1);
+  const brd=boardUp()&&inPaint(you)&&!you.shoot;passKey();put('bPass',two||has&&game.mode==='match'?-1:has?3:0);$('bPass').classList.toggle('act',brd);$('bShoot').classList.toggle('hotb',brd);put('bPA',two?3:-1);put('bPB',two?4:-1);
   if(two){const s=$('btns').classList.contains('pc')?' ':'\n',w=t=>kick?'KICK':!you.shoot&&lobTo(t)?'LOB':'PASS';lbl('bPA',w(side[0])+s+'A');lbl('bPB',w(side[1])+s+'B')}   /* LOB: the stick is up and he can get it over the rim */
   lbl('bPass',game.mode==='duel'?'RESET':game.mode==='solo'?'CALL':has?(airborne(you)?'KICK\nOUT':'PASS'):off?'CALL':'STEAL',game.mode==='match'?!has&&!off&&stealCD>0:has);
   if(brd)lbl('bPass',you.box?'HOLD':'BOX\nOUT',false);
@@ -4069,6 +4069,8 @@ const KEY={bFollow:actFollow,bStay:actStay,bSwitch:actSwitch,bPass:()=>actPass()
 for(const id in KEY)btn(id,KEY[id]);
 /* A computer: a key for every place on the pad, written small under the button's name. Buttons that take turns in one place share its key. Phones and tablets see nothing of it. */
 const KEYS={bMove:'KeyJ',bPass:'KeyJ',bSprint:'KeyK',bScreen:'KeyL',bFollow:'KeyL',bPA:'KeyY',bStay:'KeyY',bPB:'KeyU',bSwitch:'KeyU',bPost:'KeyI',bDunk:'KeyO',bLay:'KeyP'};
+/* RESET and CALL in practice stand beside DRIBBLE, so there they have a key of their own */
+const passKey=()=>{const k=game.mode==='match'?'KeyJ':'KeyH',b=$('bPass');if(KEYS.bPass===k)return;KEYS.bPass=k;b.classList.remove('dn');if(b.dataset.k)b.dataset.k=k.slice(3)};
 const keyOf=new Proxy({},{get:(_,c)=>{let r;for(const id in KEYS)if(KEYS[id]===c&&(!r||placed[id]>=0))r=id;return r}});
 if(!matchMedia('(pointer:coarse)').matches&&!/Android|iPhone|iPad|iPod|Mobile/.test(navigator.userAgent)){$('btns').classList.add('pc');for(const id in KEYS)$(id).dataset.k=KEYS[id].slice(3);$('bShoot').dataset.k='SPACE'}
 document.addEventListener('touchmove',e=>{if(!e.target.closest('.scr,#reel'))e.preventDefault()},{passive:false});  /* menus still scroll, and a tap that moves a little still counts there */
